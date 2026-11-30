@@ -66,6 +66,15 @@ extern NSString *const FINDER_BUNDLE_ID;
 - (void)kill;
 
 /**
+ Returns a stable, session-scoped W3C window handle for the given window element
+ without storing the element in the LRU elementCache.
+
+ @param window The window element to obtain a handle for
+ @return A stable window handle string, or nil if the window no longer exists
+ */
+- (nullable NSString *)windowHandleForWindow:(XCUIElement *)window;
+
+/**
  Launch an application with given bundle identifier in scope of current session.
 
  @param bundleIdentifier Valid bundle identifier of the application to be launched

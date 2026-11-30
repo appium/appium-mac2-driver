@@ -15,10 +15,12 @@
 #import "FBConfiguration.h"
 #import "FBElementCache.h"
 #import "FBExceptions.h"
+#import "FBLogger.h"
 #import "FBMacros.h"
 #import "XCUIApplication+AMHelpers.h"
 #import "FBScreenRecordingContainer.h"
 #import "FBScreenRecordingPromise.h"
+#import "AMSnapshotUtils.h"
 #import "AMVideoRecorder.h"
 #import "AMGatekeeperUtils.h"
 
@@ -26,9 +28,18 @@ NSString *const FINDER_BUNDLE_ID = @"com.apple.finder";
 
 @interface FBSession ()
 @property (nonatomic, nullable) XCUIApplication *testedApplication;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *windowHandles;
 @end
 
 @implementation FBSession
+
+- (instancetype)init
+{
+  if ((self = [super init])) {
+    _windowHandles = [NSMutableDictionary dictionary];
+  }
+  return self;
+}
 
 static FBSession *_activeSession = nil;
 
@@ -74,6 +85,9 @@ static FBSession *_activeSession = nil;
   }
   self.testedApplication = nil;
   [self.elementCache reset];
+  @synchronized (self) {
+    [self.windowHandles removeAllObjects];
+  }
   // The recording belongs to the active session, so a stale one must not touch it
   if (_activeSession != self) {
     return;
@@ -90,6 +104,32 @@ static FBSession *_activeSession = nil;
     [screenRecordingContainer reset];
   }
   _activeSession = nil;
+}
+
+- (nullable NSString *)windowHandleForWindow:(XCUIElement *)window
+{
+  id<XCUIElementSnapshot> snapshot = [window snapshotWithError:nil];
+  if (nil == snapshot) {
+    return nil;
+  }
+  NSString *snapshotHash = nil;
+  @try {
+    snapshotHash = [AMSnapshotUtils hashWithSnapshot:snapshot];
+  } @catch (NSException *e) {
+    [FBLogger logFmt:@"Cannot compute stable window hash. Original error: %@", e.reason];
+  }
+  if (0 == snapshotHash.length) {
+    return [[NSUUID UUID] UUIDString];
+  }
+  @synchronized (self) {
+    NSString *existingHandle = self.windowHandles[snapshotHash];
+    if (nil != existingHandle) {
+      return existingHandle;
+    }
+    NSString *newHandle = [[NSUUID UUID] UUIDString];
+    self.windowHandles[snapshotHash] = newHandle;
+    return newHandle;
+  }
 }
 
 - (XCUIApplication *)currentApplication

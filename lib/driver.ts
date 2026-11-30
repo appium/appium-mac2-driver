@@ -81,8 +81,6 @@ const NO_PROXY: RouteMatcher[] = [
   ['POST', new RegExp('^/session/[^/]+/execute/sync')],
   ['GET', new RegExp('^/session/[^/]+/timeouts$')],
   ['POST', new RegExp('^/session/[^/]+/timeouts$')],
-  ['GET', new RegExp('^/session/[^/]+/window$')],
-  ['GET', new RegExp('^/session/[^/]+/window/handles$')],
 ];
 
 // In a web view everything but these routes goes to Chromedriver, including find and timeouts

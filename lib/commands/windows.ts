@@ -1,5 +1,3 @@
-import {errors} from 'appium/driver.js';
-
 import type {Mac2Driver} from '../driver.js';
 import type {AdjustedWindowInfo, WindowInfo, WindowState} from '../types.js';
 
@@ -12,57 +10,30 @@ declare module '../driver.js' {
   }
 }
 
-function extractValidWindows(windows: readonly WindowInfo[]): WindowInfo[] {
-  if (!Array.isArray(windows)) {
-    return [];
-  }
-  const seen = new Set<string>();
-  const valid: WindowInfo[] = [];
-  for (const win of windows) {
-    if (typeof win?.windowId === 'string' && win.windowId.length > 0 && !seen.has(win.windowId)) {
-      seen.add(win.windowId);
-      valid.push(win);
-    }
-  }
-  return valid;
-}
-
-function selectActiveWindow(windows: WindowInfo[]): WindowInfo | undefined {
-  return windows.find((w) => w.isMain === true) ?? windows.find((w) => w.isFocused === true) ?? windows[0];
-}
-
 /**
  * Returns the handle of the active window of the current application.
  *
- * Selects the main window first, falling back to the focused window and then
- * the first available window, matching WDA's `mainWindowOfApplication:` logic.
+ * HTTP `GET /session/:sessionId/window` requests are proxied directly to WDA
+ * (or Chromedriver in a web view context); this method exists for programmatic
+ * and plugin callers.
  *
- * @returns The window identifier of the active window
- * @throws {errors.NoSuchWindowError} If the current application has no open windows
+ * @returns The window handle of the active window
  */
 export async function getWindowHandle(this: Mac2Driver): Promise<string> {
-  if (this.chromedriver) {
-    return (await this.chromedriver.jwproxy.command('/window', 'GET')) as string;
-  }
-  const windows = extractValidWindows(await this.macosListWindows());
-  const activeWindow = selectActiveWindow(windows);
-  if (!activeWindow) {
-    throw new errors.NoSuchWindowError('The current application has no open windows');
-  }
-  return activeWindow.windowId;
+  return (await this.proxyCommand('/window', 'GET')) as string;
 }
 
 /**
  * Returns the handles of all open windows of the current application.
  *
- * @returns A list of unique window identifiers
+ * HTTP `GET /session/:sessionId/window/handles` requests are proxied directly to
+ * WDA (or Chromedriver in a web view context); this method exists for
+ * programmatic and plugin callers.
+ *
+ * @returns A list of unique window handles
  */
 export async function getWindowHandles(this: Mac2Driver): Promise<string[]> {
-  if (this.chromedriver) {
-    return (await this.chromedriver.jwproxy.command('/window/handles', 'GET')) as string[];
-  }
-  const windows = extractValidWindows(await this.macosListWindows());
-  return windows.map((w) => w.windowId);
+  return (await this.proxyCommand('/window/handles', 'GET')) as string[];
 }
 
 /**

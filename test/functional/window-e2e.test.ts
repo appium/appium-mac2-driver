@@ -35,6 +35,16 @@ describe('Mac2Driver - windows', {timeout: TEST_TIMEOUT}, () => {
     assert.ok(windows[0].rect.width > 0);
   });
 
+  it('should return stable window handles', async () => {
+    const handle = await driver.getWindowHandle();
+    const handles = await driver.getWindowHandles();
+    assert.equal(typeof handle, 'string');
+    assert.ok(handle.length > 0);
+    assert.ok(handles.includes(handle));
+    assert.equal(await driver.getWindowHandle(), handle);
+    assert.deepEqual(await driver.getWindowHandles(), handles);
+  });
+
   it('should resize and move a window', async () => {
     const win = (await driver.executeScript('macos: adjustWindow', [{x: 120, y: 140, width: 640, height: 480}])) as any;
     assert.deepEqual(win.rect, {x: 120, y: 140, width: 640, height: 480});

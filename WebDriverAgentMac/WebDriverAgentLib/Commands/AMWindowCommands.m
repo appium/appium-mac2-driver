@@ -22,6 +22,8 @@
 {
   return
   @[
+    [[FBRoute GET:@"/window"] respondWithTarget:self action:@selector(handleGetWindowHandle:)],
+    [[FBRoute GET:@"/window/handles"] respondWithTarget:self action:@selector(handleGetWindowHandles:)],
     [[FBRoute POST:@"/window/maximize"] respondWithTarget:self action:@selector(handleMaximizeWindow:)],
     [[FBRoute POST:@"/window/fullscreen"] respondWithTarget:self action:@selector(handleFullscreenWindow:)],
     [[FBRoute POST:@"/window/minimize"] respondWithTarget:self action:@selector(handleMinimizeWindow:)],
@@ -31,6 +33,34 @@
 }
 
 #pragma mark - Commands
+
++ (id<FBResponsePayload>)handleGetWindowHandle:(FBRouteRequest *)request
+{
+  XCUIElement *window = [AMWindowUtils mainWindowOfApplication:request.session.currentApplication];
+  NSString *handle = nil;
+  if (nil != window) {
+    handle = [request.session windowHandleForWindow:window];
+  }
+  if (nil == handle) {
+    return FBResponseWithStatus([FBCommandStatus noSuchWindowErrorWithMessage:@"The current application has no open windows"
+                                                                    traceback:nil]);
+  }
+  return FBResponseWithObject(handle);
+}
+
++ (id<FBResponsePayload>)handleGetWindowHandles:(FBRouteRequest *)request
+{
+  NSMutableArray<NSString *> *handles = [NSMutableArray array];
+  NSMutableSet<NSString *> *seen = [NSMutableSet set];
+  for (XCUIElement *window in [AMWindowUtils windowsOfApplication:request.session.currentApplication]) {
+    NSString *handle = [request.session windowHandleForWindow:window];
+    if (nil != handle && ![seen containsObject:handle]) {
+      [seen addObject:handle];
+      [handles addObject:handle];
+    }
+  }
+  return FBResponseWithObject(handles.copy);
+}
 
 + (id<FBResponsePayload>)handleMaximizeWindow:(FBRouteRequest *)request
 {
