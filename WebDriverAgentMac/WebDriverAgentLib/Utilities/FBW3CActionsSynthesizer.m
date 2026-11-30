@@ -24,6 +24,9 @@
 #import "XCSynthesizedEventRecord.h"
 
 
+// Only values below 10 change the typing duration on macOS, and zero is not allowed
+static const NSUInteger FB_TYPING_SPEED = 60;
+
 static NSString *const FB_KEY_TYPE = @"type";
 static NSString *const FB_ACTION_TYPE_POINTER = @"pointer";
 static NSString *const FB_ACTION_TYPE_KEY = @"key";
@@ -481,13 +484,6 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
   return result;
 }
 
-+ (NSUInteger)defaultTypingFrequency
-{
-  NSInteger defaultFreq = [[NSUserDefaults standardUserDefaults]
-                           integerForKey:@"com.apple.xctest.iOSMaximumTypingFrequency"];
-  return defaultFreq > 0 ? defaultFreq : 60;
-}
-
 - (XCPointerEventPath *)typeKey:(NSString *)value
                     inEventPath:(nullable XCPointerEventPath *)eventPath
                       modifiers:(NSUInteger)modifiers
@@ -522,7 +518,7 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
       // while the typeKey API can only enter keys
       [result typeText:oneChar
               atOffset:offsetSeconds
-           typingSpeed:[self.class defaultTypingFrequency]
+           typingSpeed:FB_TYPING_SPEED
           shouldRedact:NO];
     }
   }
