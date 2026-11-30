@@ -338,6 +338,40 @@ static const CGFloat AM_GEOMETRY_ACCURACY = 1.0;
   FBAssertWaitTillBecomesTrue(nil != [AMWindowUtils mainWindowOfApplication:application]);
 }
 
+- (void)testWindowIdentityPersistsAcrossMinimizeAndRestore
+{
+  [self skipUnlessStateRoutesAvailable];
+
+  XCUIApplication *application = self.testedApplication;
+  NSError *error = nil;
+  NSString *originalIdentity = [AMWindowUtils windowIdentityForWindow:[self mainWindow] error:&error];
+  XCTAssertNotNil(originalIdentity, @"%@", error);
+  NSArray<NSString *> *initialIdentities = [AMWindowUtils windowIdentitiesOfApplication:application error:&error];
+  XCTAssertTrue([initialIdentities containsObject:originalIdentity], @"%@ missing %@", initialIdentities, originalIdentity);
+
+  [self adjustMainWindowWithArguments:@{@"state": AMWindowStateMinimized}];
+  FBAssertWaitTillBecomesTrue(1 == [AMWindowUtils minimizedWindowsCountOfApplication:application]);
+
+  error = nil;
+  NSArray<NSString *> *minimizedIdentities = [AMWindowUtils windowIdentitiesOfApplication:application error:&error];
+  XCTAssertNotNil(minimizedIdentities, @"%@", error);
+  XCTAssertTrue([minimizedIdentities containsObject:originalIdentity], @"%@ missing %@", minimizedIdentities, originalIdentity);
+
+  error = nil;
+  NSDictionary *restored = [AMWindowUtils adjustMinimizedWindowOfApplication:application
+                                                               withArguments:@{@"state": AMWindowStateNormal}
+                                                                       error:&error];
+  XCTAssertNotNil(restored, @"The call has failed: %@", error);
+  FBAssertWaitTillBecomesTrue(0 == [AMWindowUtils minimizedWindowsCountOfApplication:application]);
+  FBAssertWaitTillBecomesTrue(nil != [AMWindowUtils mainWindowOfApplication:application]);
+
+  error = nil;
+  NSString *restoredIdentity = [AMWindowUtils windowIdentityForWindow:[self mainWindow] error:&error];
+  XCTAssertEqualObjects(restoredIdentity, originalIdentity, @"%@", error);
+  NSArray<NSString *> *restoredIdentities = [AMWindowUtils windowIdentitiesOfApplication:application error:&error];
+  XCTAssertTrue([restoredIdentities containsObject:originalIdentity], @"%@ missing %@", restoredIdentities, originalIdentity);
+}
+
 - (void)testMinimizedWindowIsRestoredByGeometryChange
 {
   [self skipUnlessAccessibilityTrusted];

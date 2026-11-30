@@ -393,6 +393,95 @@ static BOOL AMWaitForWindowFlag(AMWindowHandle *handle, NSString *key, BOOL expe
   return [self minimizedWindowsOfApplication:application].count;
 }
 
++ (nullable NSString *)windowIdentityForSnapshot:(id)snapshot error:(NSError **)error
+{
+  if (gUsesUnprivilegedRoutes) {
+    id accessibilityElement = [AMXCTAccessibility accessibilityElementWithSnapshot:snapshot];
+    NSString *tokenHash = [AMSnapshotUtils hashWithAccessibilityElement:accessibilityElement];
+    if (tokenHash.length > 0) {
+      return tokenHash;
+    }
+  }
+  AXUIElementRef axElement = [AMSnapshotUtils createAXElementWithSnapshot:snapshot];
+  if (NULL != axElement) {
+    NSString *axIdentity = [AMSnapshotUtils windowIdentityForAXElement:axElement];
+    CFRelease(axElement);
+    if (axIdentity.length > 0) {
+      return axIdentity;
+    }
+  }
+  AMAssignError(error, [self windowErrorWithCode:AMWindowErrorFailure
+                                          format:@"Cannot determine a stable identifier for the window"]);
+  return nil;
+}
+
++ (nullable NSString *)windowIdentityForWindow:(XCUIElement *)window error:(NSError **)error
+{
+  id<XCUIElementSnapshot> snapshot = [window snapshotWithError:nil];
+  if (nil == snapshot) {
+    return nil;
+  }
+  return [self windowIdentityForSnapshot:snapshot error:error];
+}
+
++ (nullable NSString *)windowIdentityForHandle:(AMWindowHandle *)handle error:(NSError **)error
+{
+  if (gUsesUnprivilegedRoutes && nil != handle.accessibilityElement) {
+    NSString *tokenHash = [AMSnapshotUtils hashWithAccessibilityElement:handle.accessibilityElement];
+    if (tokenHash.length > 0) {
+      return tokenHash;
+    }
+  }
+  NSString *axIdentity = [AMSnapshotUtils windowIdentityForAXElement:[handle axElement]];
+  if (axIdentity.length > 0) {
+    return axIdentity;
+  }
+  AMAssignError(error, [self windowErrorWithCode:AMWindowErrorFailure
+                                          format:@"Cannot determine a stable identifier for the window"]);
+  return nil;
+}
+
++ (nullable NSArray<NSString *> *)windowIdentitiesOfApplication:(XCUIApplication *)application
+                                                          error:(NSError **)error
+{
+  NSMutableArray<NSString *> *identities = [NSMutableArray array];
+  NSMutableSet<NSString *> *seen = [NSMutableSet set];
+
+  for (XCUIElement *window in [self windowsOfApplication:application]) {
+    NSError *windowError = nil;
+    NSString *identity = [self windowIdentityForWindow:window error:&windowError];
+    if (nil == identity) {
+      if (nil != windowError) {
+        AMAssignError(error, windowError);
+        return nil;
+      }
+      continue;
+    }
+    if (![seen containsObject:identity]) {
+      [seen addObject:identity];
+      [identities addObject:identity];
+    }
+  }
+
+  for (AMWindowHandle *handle in [self minimizedWindowsOfApplication:application]) {
+    NSError *windowError = nil;
+    NSString *identity = [self windowIdentityForHandle:handle error:&windowError];
+    if (nil == identity) {
+      if (nil != windowError) {
+        AMAssignError(error, windowError);
+        return nil;
+      }
+      continue;
+    }
+    if (![seen containsObject:identity]) {
+      [seen addObject:identity];
+      [identities addObject:identity];
+    }
+  }
+
+  return identities.copy;
+}
+
 #pragma mark - Private
 
 + (NSError *)windowErrorWithCode:(AMWindowErrorCode)code format:(NSString *)format, ... NS_FORMAT_FUNCTION(2,3)

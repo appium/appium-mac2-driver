@@ -66,13 +66,26 @@ extern NSString *const FINDER_BUNDLE_ID;
 - (void)kill;
 
 /**
+ Returns a stable, session-scoped W3C window handle for the given stable window identity
+ without storing any element in the LRU elementCache.
+
+ @param identity Opaque stable window identity key (for example from AMWindowUtils)
+ @param error Populated if identity is nil or empty
+ @return A stable window handle string, or nil if identity is unavailable
+ */
+- (nullable NSString *)windowHandleForIdentity:(nullable NSString *)identity
+                                         error:(NSError **)error;
+
+/**
  Returns a stable, session-scoped W3C window handle for the given window element
  without storing the element in the LRU elementCache.
 
  @param window The window element to obtain a handle for
- @return A stable window handle string, or nil if the window no longer exists
+ @param error Populated if the window exists but no stable identity can be obtained
+ @return A stable window handle string, or nil if the window no longer exists or cannot be identified
  */
-- (nullable NSString *)windowHandleForWindow:(XCUIElement *)window;
+- (nullable NSString *)windowHandleForWindow:(XCUIElement *)window
+                                       error:(NSError **)error;
 
 /**
  Launch an application with given bundle identifier in scope of current session.

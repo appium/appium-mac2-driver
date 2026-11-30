@@ -37,11 +37,17 @@
 + (id<FBResponsePayload>)handleGetWindowHandle:(FBRouteRequest *)request
 {
   XCUIElement *window = [AMWindowUtils mainWindowOfApplication:request.session.currentApplication];
-  NSString *handle = nil;
-  if (nil != window) {
-    handle = [request.session windowHandleForWindow:window];
+  if (nil == window) {
+    return FBResponseWithStatus([FBCommandStatus noSuchWindowErrorWithMessage:@"The current application has no open windows"
+                                                                    traceback:nil]);
   }
+  NSError *error = nil;
+  NSString *handle = [request.session windowHandleForWindow:window error:&error];
   if (nil == handle) {
+    if (nil != error) {
+      return FBResponseWithStatus([FBCommandStatus unknownErrorWithMessage:error.localizedDescription
+                                                                 traceback:nil]);
+    }
     return FBResponseWithStatus([FBCommandStatus noSuchWindowErrorWithMessage:@"The current application has no open windows"
                                                                     traceback:nil]);
   }
@@ -50,14 +56,21 @@
 
 + (id<FBResponsePayload>)handleGetWindowHandles:(FBRouteRequest *)request
 {
-  NSMutableArray<NSString *> *handles = [NSMutableArray array];
-  NSMutableSet<NSString *> *seen = [NSMutableSet set];
-  for (XCUIElement *window in [AMWindowUtils windowsOfApplication:request.session.currentApplication]) {
-    NSString *handle = [request.session windowHandleForWindow:window];
-    if (nil != handle && ![seen containsObject:handle]) {
-      [seen addObject:handle];
-      [handles addObject:handle];
+  NSError *error = nil;
+  NSArray<NSString *> *identities = [AMWindowUtils windowIdentitiesOfApplication:request.session.currentApplication
+                                                                           error:&error];
+  if (nil == identities) {
+    return FBResponseWithStatus([FBCommandStatus unknownErrorWithMessage:error.localizedDescription ?: @"Cannot list window handles"
+                                                               traceback:nil]);
+  }
+  NSMutableArray<NSString *> *handles = [NSMutableArray arrayWithCapacity:identities.count];
+  for (NSString *identity in identities) {
+    NSString *handle = [request.session windowHandleForIdentity:identity error:&error];
+    if (nil == handle) {
+      return FBResponseWithStatus([FBCommandStatus unknownErrorWithMessage:error.localizedDescription ?: @"Cannot determine a stable window identifier"
+                                                                 traceback:nil]);
     }
+    [handles addObject:handle];
   }
   return FBResponseWithObject(handles.copy);
 }

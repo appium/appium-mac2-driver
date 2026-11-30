@@ -45,6 +45,23 @@ describe('Mac2Driver - windows', {timeout: TEST_TIMEOUT}, () => {
     assert.deepEqual(await driver.getWindowHandles(), handles);
   });
 
+  it('should keep the same window handle while minimized and after restoration', async () => {
+    const handle = await driver.getWindowHandle();
+    let restored: boolean | undefined;
+    try {
+      const minimized = (await driver.executeScript('macos: adjustWindow', [{state: 'minimized'}])) as any;
+      assert.equal(minimized.isMinimized, true);
+      const handlesWhileMinimized = await driver.getWindowHandles();
+      assert.ok(handlesWhileMinimized.includes(handle));
+    } finally {
+      const result = (await driver.executeScript('macos: adjustWindow', [{state: 'normal'}])) as any;
+      restored = result.isMinimized === false;
+    }
+    assert.equal(restored, true);
+    assert.equal(await driver.getWindowHandle(), handle);
+    assert.ok((await driver.getWindowHandles()).includes(handle));
+  });
+
   it('should resize and move a window', async () => {
     const win = (await driver.executeScript('macos: adjustWindow', [{x: 120, y: 140, width: 640, height: 480}])) as any;
     assert.deepEqual(win.rect, {x: 120, y: 140, width: 640, height: 480});

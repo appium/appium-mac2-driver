@@ -106,6 +106,33 @@ extern NSString *const AMWindowStateFullscreen;
  */
 + (NSUInteger)minimizedWindowsCountOfApplication:(XCUIApplication *)application;
 
+/**
+ Returns a stable opaque identity string for the given window snapshot.
+ Populates error with AMWindowErrorFailure if neither the accessibility token nor
+ the CGWindowID can be obtained.
+
+ @returns A stable window identity string, or nil on failure
+ */
++ (nullable NSString *)windowIdentityForSnapshot:(id)snapshot error:(NSError **)error;
+
+/**
+ Returns a stable opaque identity string for the given window element.
+ Returns nil without setting error if the window no longer exists; populates error
+ with AMWindowErrorFailure if the window exists but cannot be stably identified.
+
+ @returns A stable window identity string, or nil if unavailable
+ */
++ (nullable NSString *)windowIdentityForWindow:(XCUIElement *)window error:(NSError **)error;
+
+/**
+ Returns stable opaque identity strings for all open windows of the application,
+ including minimized windows, in order without duplicates.
+
+ @returns Array of window identity strings, or nil if an open window cannot be stably identified
+ */
++ (nullable NSArray<NSString *> *)windowIdentitiesOfApplication:(XCUIApplication *)application
+                                                          error:(NSError **)error;
+
 @end
 
 NS_ASSUME_NONNULL_END

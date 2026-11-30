@@ -15,12 +15,11 @@
 #import "FBConfiguration.h"
 #import "FBElementCache.h"
 #import "FBExceptions.h"
-#import "FBLogger.h"
 #import "FBMacros.h"
 #import "XCUIApplication+AMHelpers.h"
 #import "FBScreenRecordingContainer.h"
 #import "FBScreenRecordingPromise.h"
-#import "AMSnapshotUtils.h"
+#import "AMWindowUtils.h"
 #import "AMVideoRecorder.h"
 #import "AMGatekeeperUtils.h"
 
@@ -106,30 +105,36 @@ static FBSession *_activeSession = nil;
   _activeSession = nil;
 }
 
-- (nullable NSString *)windowHandleForWindow:(XCUIElement *)window
+- (nullable NSString *)windowHandleForIdentity:(nullable NSString *)identity
+                                         error:(NSError **)error
 {
-  id<XCUIElementSnapshot> snapshot = [window snapshotWithError:nil];
-  if (nil == snapshot) {
+  if (0 == identity.length) {
+    if (NULL != error) {
+      *error = [NSError errorWithDomain:AMWindowErrorDomain
+                                   code:AMWindowErrorFailure
+                               userInfo:@{NSLocalizedDescriptionKey: @"Cannot determine a stable window identifier"}];
+    }
     return nil;
   }
-  NSString *snapshotHash = nil;
-  @try {
-    snapshotHash = [AMSnapshotUtils hashWithSnapshot:snapshot];
-  } @catch (NSException *e) {
-    [FBLogger logFmt:@"Cannot compute stable window hash. Original error: %@", e.reason];
-  }
-  if (0 == snapshotHash.length) {
-    return [[NSUUID UUID] UUIDString];
-  }
   @synchronized (self) {
-    NSString *existingHandle = self.windowHandles[snapshotHash];
+    NSString *existingHandle = self.windowHandles[identity];
     if (nil != existingHandle) {
       return existingHandle;
     }
     NSString *newHandle = [[NSUUID UUID] UUIDString];
-    self.windowHandles[snapshotHash] = newHandle;
+    self.windowHandles[identity] = newHandle;
     return newHandle;
   }
+}
+
+- (nullable NSString *)windowHandleForWindow:(XCUIElement *)window
+                                       error:(NSError **)error
+{
+  NSString *identity = [AMWindowUtils windowIdentityForWindow:window error:error];
+  if (nil == identity) {
+    return nil;
+  }
+  return [self windowHandleForIdentity:identity error:error];
 }
 
 - (XCUIApplication *)currentApplication

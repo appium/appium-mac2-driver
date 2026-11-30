@@ -67,7 +67,7 @@ In the native context, only reading window handles (`GET /session/:sessionId/win
 GET /session/:sessionId/window/handles
 ```
 
-Returns session-scoped stable handles for all open windows of the current application.
+Returns session-scoped stable handles for all open windows of the current application, including minimized windows.
 
 See [`getWindowHandle`](#getwindowhandle) for native context limitations regarding `switchToWindow` and `closeWindow`.
 

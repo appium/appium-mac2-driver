@@ -17,9 +17,41 @@
 #import <XCTest/XCTest.h>
 
 #import "AMIntegrationTestCase.h"
+#import "AMWindowUtils.h"
+#import "FBElementCache.h"
 #import "FBSession.h"
 #import "FBTestMacros.h"
 #import "XCUIApplication+AMHelpers.h"
+
+@interface AMTokenlessAccessibilityElement : NSObject
+@end
+
+@implementation AMTokenlessAccessibilityElement
+- (NSData *)_token
+{
+  return nil;
+}
+@end
+
+@interface AMTokenlessSnapshot : NSObject
+@end
+
+@implementation AMTokenlessSnapshot
+- (id)_accessibilityElement
+{
+  return [AMTokenlessAccessibilityElement new];
+}
+@end
+
+@interface AMThrowingTokenSnapshot : NSObject
+@end
+
+@implementation AMThrowingTokenSnapshot
+- (id)valueForKey:(NSString *)key
+{
+  @throw [NSException exceptionWithName:NSUndefinedKeyException reason:@"token unavailable" userInfo:nil];
+}
+@end
 
 @interface AMSessionTests : AMIntegrationTestCase
 @property (nonatomic) FBSession *session;
@@ -112,6 +144,40 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
                                   environment:nil];
   XCTAssertEqualObjects(testedAppBundleId, self.session.currentApplication.am_bundleID);
   XCTAssertEqualObjects(testedAppPath, self.session.currentApplication.am_path);
+}
+
+- (void)testWindowHandleErrorsWhenTokenIsUnavailable
+{
+  NSError *error = nil;
+  XCTAssertNil([AMWindowUtils windowIdentityForSnapshot:[AMTokenlessSnapshot new] error:&error]);
+  XCTAssertEqualObjects(error.domain, AMWindowErrorDomain);
+  XCTAssertEqual(error.code, AMWindowErrorFailure);
+
+  error = nil;
+  XCTAssertNil([AMWindowUtils windowIdentityForSnapshot:[AMThrowingTokenSnapshot new] error:&error]);
+  XCTAssertEqualObjects(error.domain, AMWindowErrorDomain);
+  XCTAssertEqual(error.code, AMWindowErrorFailure);
+
+  error = nil;
+  XCTAssertNil([self.session windowHandleForIdentity:nil error:&error]);
+  XCTAssertEqualObjects(error.domain, AMWindowErrorDomain);
+  XCTAssertEqual(error.code, AMWindowErrorFailure);
+
+  error = nil;
+  XCTAssertNil([self.session windowHandleForIdentity:@"" error:&error]);
+  XCTAssertEqualObjects(error.domain, AMWindowErrorDomain);
+  XCTAssertEqual(error.code, AMWindowErrorFailure);
+
+  error = nil;
+  NSString *firstHandle = [self.session windowHandleForIdentity:@"stable-token-a" error:&error];
+  XCTAssertNotNil(firstHandle);
+  XCTAssertNil(error);
+  XCTAssertEqualObjects(firstHandle, [self.session windowHandleForIdentity:@"stable-token-a" error:&error]);
+  XCTAssertNil(error);
+  NSString *secondHandle = [self.session windowHandleForIdentity:@"stable-token-b" error:&error];
+  XCTAssertNotNil(secondHandle);
+  XCTAssertNotEqualObjects(firstHandle, secondHandle);
+  XCTAssertNil([self.session.elementCache elementForUUID:firstHandle]);
 }
 
 @end
