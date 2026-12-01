@@ -139,6 +139,16 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
   [self assertItems:@[Down(shift), Down(null), Up(null), Down(@"a"), Up(@"a"), Up(shift)] plan:expected];
 }
 
+- (void)testNullKeyUpDoesNotReleaseModifiers
+{
+  NSString *shift = @"\uE008";
+  NSString *null = @"\uE000";
+  NSString *held = [NSString stringWithFormat:@"mod:%@", @(XCUIKeyModifierShift)];
+  NSString *typed = [NSString stringWithFormat:@"a@%@", @(XCUIKeyModifierShift)];
+  [self assertItems:@[Down(null), Down(shift), Up(null), Down(@"a"), Up(@"a"), Up(shift)]
+               plan:@[held, typed, @"mod:0"]];
+}
+
 - (void)testPauseWithoutDurationIsAccepted
 {
   [self assertItems:@[Down(@"a"), @{@"type": @"pause"}, Up(@"a")] plan:@[@"a@0", @"delay:0"]];

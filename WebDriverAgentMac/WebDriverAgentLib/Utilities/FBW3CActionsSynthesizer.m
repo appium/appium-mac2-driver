@@ -426,11 +426,13 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
 
 
 // Left and right modifier keys share one flag, so the pressed keys are tracked by their values.
-// The NULL key (zero modifier) releases all modifiers
+// The NULL key (zero modifier) releases all modifiers when it goes down
 static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSString *value, NSNumber *modifier, BOOL isKeyDown)
 {
   if (0 == [modifier unsignedIntValue]) {
-    [pressedKeys removeAllObjects];
+    if (isKeyDown) {
+      [pressedKeys removeAllObjects];
+    }
   } else if (isKeyDown) {
     [pressedKeys addObject:value];
   } else {
