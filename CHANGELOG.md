@@ -1,3 +1,9 @@
+## [5.2.2](https://github.com/appium/appium-mac2-driver/compare/v5.2.1...v5.2.2) (2026-12-02)
+
+### Bug Fixes
+
+* track pressed keys per physical key in W3C key actions ([#470](https://github.com/appium/appium-mac2-driver/issues/470)) ([435d4cd](https://github.com/appium/appium-mac2-driver/commit/435d4cdb9c9817857b80a5524d8d51961696dec9))
+
 ## [5.2.1](https://github.com/appium/appium-mac2-driver/compare/v5.2.0...v5.2.1) (2026-11-27)
 
 ### Bug Fixes
