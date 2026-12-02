@@ -1,0 +1,157 @@
+/*
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#import <XCTest/XCTest.h>
+
+#import "FBW3CActionsSynthesizer.h"
+#import "XCPointerEvent.h"
+#import "XCPointerEventPath.h"
+#import "XCSynthesizedEventRecord.h"
+
+@interface FBKeyActionStep : NSObject
+@property (nullable, nonatomic) XCSynthesizedEventRecord *record;
+@property (nonatomic) NSTimeInterval delay;
+@end
+
+@interface FBW3CActionsSynthesizer (AMW3CKeyActionsTests)
+- (nullable NSArray<FBKeyActionStep *> *)keyActionStepsWithError:(NSError **)error;
+@end
+
+static NSDictionary<NSString *, id> *Down(NSString *value) { return @{@"type": @"keyDown", @"value": value}; }
+static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"keyUp", @"value": value}; }
+
+@interface AMW3CKeyActionsTests : XCTestCase
+@end
+
+@implementation AMW3CKeyActionsTests
+
+// Compact representation of the performed steps: 'delay:sec', 'mod:flags' or 'key@flags'
+- (nullable NSArray<NSString *> *)planForItems:(NSArray<NSDictionary<NSString *, id> *> *)items
+                                         error:(NSError **)error
+{
+  NSArray *actions = @[@{@"type": @"key", @"id": @"keyboard", @"actions": items}];
+  FBW3CActionsSynthesizer *synthesizer = [[FBW3CActionsSynthesizer alloc] initWithActions:actions
+                                                                           forApplication:(id)nil
+                                                                             elementCache:nil
+                                                                                    error:error];
+  NSArray<FBKeyActionStep *> *steps = [synthesizer keyActionStepsWithError:error];
+  if (nil == steps) {
+    return nil;
+  }
+  NSMutableArray<NSString *> *result = [NSMutableArray array];
+  for (FBKeyActionStep *step in steps) {
+    if (nil == step.record) {
+      [result addObject:[NSString stringWithFormat:@"delay:%@", @(step.delay)]];
+      continue;
+    }
+    for (XCPointerEventPath *path in step.record.eventPaths) {
+      for (XCPointerEvent *event in path.pointerEvents) {
+        [result addObject:nil == event.key
+         ? [NSString stringWithFormat:@"mod:%@", @(event.keyModifierFlags)]
+         : [NSString stringWithFormat:@"%@@%@", event.key, @(event.keyModifierFlags)]];
+      }
+    }
+  }
+  return result.copy;
+}
+
+- (void)assertItems:(NSArray<NSDictionary<NSString *, id> *> *)items plan:(NSArray<NSString *> *)expected
+{
+  NSError *error;
+  XCTAssertEqualObjects([self planForItems:items error:&error], expected, @"%@", error);
+}
+
+- (void)assertItemsAreRejected:(NSArray<NSDictionary<NSString *, id> *> *)items message:(NSString *)message
+{
+  NSError *error;
+  XCTAssertNil([self planForItems:items error:&error]);
+  XCTAssertTrue([error.localizedDescription containsString:message], @"%@", error);
+}
+
+- (void)testPlainKeysAreTypedOnKeyDown
+{
+  [self assertItems:@[Down(@"a"), Up(@"a"), Down(@"b"), Up(@"b")] plan:@[@"a@0", @"b@0"]];
+}
+
+- (void)testRepeatedKeyDownTypesTheKeyEachTime
+{
+  [self assertItems:@[Down(@"a"), Down(@"a"), Up(@"a")] plan:@[@"a@0", @"a@0"]];
+}
+
+- (void)testKeyUpOfReleasedKeyIsRejected
+{
+  [self assertItemsAreRejected:@[Down(@"a"), Down(@"a"), Up(@"a"), Up(@"a")] message:@"is not balanced"];
+  [self assertItemsAreRejected:@[Down(@"a"), Up(@"a"), Up(@"b")] message:@"is not balanced"];
+}
+
+- (void)testKeyDownWithoutKeyUpIsRejected
+{
+  [self assertItemsAreRejected:@[Down(@"a"), Down(@"b"), Up(@"b")] message:@"must have a closing Key Up"];
+}
+
+- (void)testKeyIsTypedWithModifiersPressedAtKeyDown
+{
+  NSString *command = @"";
+  NSUInteger flags = XCUIKeyModifierCommand;
+  NSArray *expected = @[[NSString stringWithFormat:@"mod:%@", @(flags)],
+                        [NSString stringWithFormat:@"a@%@", @(flags)],
+                        @"mod:0"];
+  // The order of the releases must not matter
+  [self assertItems:@[Down(command), Down(@"a"), Up(command), Up(@"a")] plan:expected];
+  [self assertItems:@[Down(command), Down(@"a"), Up(@"a"), Up(command)] plan:expected];
+  // The modifier pressed after the key does not apply to it
+  NSArray *late = @[@"a@0", [NSString stringWithFormat:@"mod:%@", @(flags)], @"mod:0"];
+  [self assertItems:@[Down(@"a"), Down(command), Up(@"a"), Up(command)] plan:late];
+}
+
+- (void)testRepeatedModifierPressIsARepeat
+{
+  NSString *shift = @"";
+  NSString *flags = [NSString stringWithFormat:@"mod:%@", @(XCUIKeyModifierShift)];
+  [self assertItems:@[Down(shift), Down(shift), Up(shift), Down(@"a"), Up(@"a")]
+               plan:@[flags, @"mod:0", @"a@0"]];
+}
+
+- (void)testNullKeyReleasesAllModifiers
+{
+  NSString *shift = @"";
+  NSString *null = @"";
+  NSString *held = [NSString stringWithFormat:@"mod:%@", @(XCUIKeyModifierShift)];
+  NSArray *expected = @[held, @"mod:0", @"a@0"];
+  // No closing key up for the released modifier is needed
+  [self assertItems:@[Down(shift), Down(null), Up(null), Down(@"a"), Up(@"a")] plan:expected];
+  // Repeated NULL keys release the modifiers pressed in between
+  [self assertItems:@[Down(null), Down(shift), Down(null), Up(null), Down(@"a"), Up(@"a")] plan:expected];
+  // The key up of the released modifier is still accepted
+  [self assertItems:@[Down(shift), Down(null), Up(null), Down(@"a"), Up(@"a"), Up(shift)] plan:expected];
+}
+
+- (void)testNullKeyUpDoesNotReleaseModifiers
+{
+  NSString *shift = @"\uE008";
+  NSString *null = @"\uE000";
+  NSString *held = [NSString stringWithFormat:@"mod:%@", @(XCUIKeyModifierShift)];
+  NSString *typed = [NSString stringWithFormat:@"a@%@", @(XCUIKeyModifierShift)];
+  [self assertItems:@[Down(null), Down(shift), Up(null), Down(@"a"), Up(@"a"), Up(shift)]
+               plan:@[held, typed, @"mod:0"]];
+}
+
+- (void)testPauseWithoutDurationIsAccepted
+{
+  [self assertItems:@[Down(@"a"), @{@"type": @"pause"}, Up(@"a")] plan:@[@"a@0", @"delay:0"]];
+}
+
+@end

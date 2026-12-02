@@ -110,6 +110,15 @@ same request is supported, but modifiers are not reliably kept pressed between t
 
 This snippet presses the Control key (`\uE009`), types `d` and `e` while it is held, and then
 releases it. The supported modifiers are Control (`\uE009`), Shift (`\uE008`), Option (`\uE00A`)
-and Command (`\uE03D`). Every `keyDown` must have a matching `keyUp`.
+and Command (`\uE03D`). The NULL key (`\uE000`) releases all the pressed modifiers when it goes down.
 
-Regular keys are typed when their `keyUp` is processed.
+In key-only requests, every key is either pressed or released. A repeated `keyDown` of a pressed key
+is a key repeat, and a single `keyUp` releases the key, so `a↓ a↓ a↑` is valid. A `keyUp` of a key
+that is not pressed is rejected, and every pressed key must be released at the end. The only exception
+is a modifier released by the NULL key: `Shift↓ NULL↓ NULL↑ Shift↑` is valid, as the trailing `keyUp`
+of Shift is still accepted.
+
+In key-only requests, regular keys are typed when their `keyDown` is processed, with the modifiers
+pressed at that moment, so `keyDown` of `a` twice types `a` twice. If a `key` source is combined with
+a `pointer` source, regular keys are typed when their `keyUp` is processed instead, and every
+`keyDown` must have a matching `keyUp`, so a repeated `keyDown` such as `a↓ a↓ a↑` is rejected.

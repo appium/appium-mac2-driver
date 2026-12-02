@@ -24,6 +24,9 @@
 #import "XCSynthesizedEventRecord.h"
 
 
+// Only values below 10 change the typing duration on macOS, and zero is not allowed
+static const NSUInteger FB_TYPING_SPEED = 60;
+
 static NSString *const FB_KEY_TYPE = @"type";
 static NSString *const FB_ACTION_TYPE_POINTER = @"pointer";
 static NSString *const FB_ACTION_TYPE_KEY = @"key";
@@ -83,15 +86,15 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
 
 - (NSUInteger)calculateModifiersForChain:(NSArray *)allItems
                           lastItemIndex:(NSUInteger)lastItemIndex;
+- (XCPointerEventPath *)typeKey:(NSString *)value
+                    inEventPath:(nullable XCPointerEventPath *)eventPath
+                      modifiers:(NSUInteger)modifiers;
 
 @end
 
 @interface FBKeyUpItem : FBW3CKeyItem
 
 @property (readonly, nonatomic) NSString *value;
-
-- (XCPointerEventPath *)typeKeyInEventPath:(nullable XCPointerEventPath *)eventPath
-                                 modifiers:(NSUInteger)modifiers;
 
 @end
 
@@ -423,11 +426,13 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
 
 
 // Left and right modifier keys share one flag, so the pressed keys are tracked by their values.
-// The NULL key (zero modifier) releases all modifiers
+// The NULL key (zero modifier) releases all modifiers when it goes down
 static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSString *value, NSNumber *modifier, BOOL isKeyDown)
 {
   if (0 == [modifier unsignedIntValue]) {
-    [pressedKeys removeAllObjects];
+    if (isKeyDown) {
+      [pressedKeys removeAllObjects];
+    }
   } else if (isKeyDown) {
     [pressedKeys addObject:value];
   } else {
@@ -478,6 +483,48 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
     }
     result = FBApplyModifier(pressedKeys, value, modifier, isKeyDown);
   }
+  return result;
+}
+
+- (XCPointerEventPath *)typeKey:(NSString *)value
+                    inEventPath:(nullable XCPointerEventPath *)eventPath
+                      modifiers:(NSUInteger)modifiers
+{
+  NSTimeInterval offsetSeconds = FBMillisToSeconds(self.offset);
+  XCPointerEventPath *result = nil == eventPath ? [[XCPointerEventPath alloc] initForTextInput] : eventPath;
+
+  NSString *specialKey = AMToSpecialKey(value);
+  if (nil != specialKey) {
+    if (specialKey.length > 0) {
+      [result typeKey:specialKey
+            modifiers:modifiers
+             atOffset:offsetSeconds];
+    }
+    return result;
+  }
+
+  NSUInteger len = [value length];
+  unichar buffer[len + 1];
+  [value getCharacters:buffer range:NSMakeRange(0, len)];
+  for (int i = 0; i < 1; i++) {
+    unichar charCode = buffer[i];
+    NSString *oneChar = [NSString stringWithFormat:@"%C", charCode];
+    // 0x7F is the end of the first half of the ASCII table, where (almoust) all
+    // chars have their own key representations
+    if (charCode <= 0x7F) {
+      [result typeKey:oneChar
+            modifiers:modifiers
+             atOffset:offsetSeconds];
+    } else {
+      // The typeText API does not respect modifiers
+      // while the typeKey API can only enter keys
+      [result typeText:oneChar
+              atOffset:offsetSeconds
+           typingSpeed:FB_TYPING_SPEED
+          shouldRedact:NO];
+    }
+  }
+
   return result;
 }
 
@@ -535,13 +582,6 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
   return 0 == balance;
 }
 
-+ (NSUInteger)defaultTypingFrequency
-{
-  NSInteger defaultFreq = [[NSUserDefaults standardUserDefaults]
-                           integerForKey:@"com.apple.xctest.iOSMaximumTypingFrequency"];
-  return defaultFreq > 0 ? defaultFreq : 60;
-}
-
 - (NSArray<XCPointerEventPath *> *)addToEventPath:(XCPointerEventPath *)eventPath
                                          allItems:(NSArray *)allItems
                                  currentItemIndex:(NSUInteger)currentItemIndex
@@ -560,49 +600,9 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
     return @[];
   }
 
-  return @[[self typeKeyInEventPath:eventPath
-                          modifiers:[self calculateModifiersForChain:allItems lastItemIndex:currentItemIndex]]];
-}
-
-- (XCPointerEventPath *)typeKeyInEventPath:(nullable XCPointerEventPath *)eventPath
-                                 modifiers:(NSUInteger)modifiers
-{
-  NSTimeInterval offsetSeconds = FBMillisToSeconds(self.offset);
-  XCPointerEventPath *result = nil == eventPath ? [[XCPointerEventPath alloc] initForTextInput] : eventPath;
-
-  NSString *specialKey = AMToSpecialKey(self.value);
-  if (nil != specialKey) {
-    if (specialKey.length > 0) {
-      [result typeKey:specialKey
-            modifiers:modifiers
-             atOffset:offsetSeconds];
-    }
-    return result;
-  }
-
-  NSUInteger len = [self.value length];
-  unichar buffer[len + 1];
-  [self.value getCharacters:buffer range:NSMakeRange(0, len)];
-  for (int i = 0; i < 1; i++) {
-    unichar charCode = buffer[i];
-    NSString *oneChar = [NSString stringWithFormat:@"%C", charCode];
-    // 0x7F is the end of the first half of the ASCII table, where (almoust) all
-    // chars have their own key representations
-    if (charCode <= 0x7F) {
-      [result typeKey:oneChar
-            modifiers:modifiers
-             atOffset:offsetSeconds];
-    } else {
-      // The typeText API does not respect modifiers
-      // while the typeKey API can only enter keys
-      [result typeText:oneChar
-              atOffset:offsetSeconds
-           typingSpeed:[self.class defaultTypingFrequency]
-          shouldRedact:NO];
-    }
-  }
-
-  return result;
+  return @[[self typeKey:self.value
+             inEventPath:eventPath
+               modifiers:[self calculateModifiersForChain:allItems lastItemIndex:currentItemIndex]]];
 }
 
 @end
@@ -1004,36 +1004,52 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
   return [actionType isKindOfClass:NSString.class] && [actionType isEqualToString:FB_ACTION_TYPE_KEY];
 }
 
+// Every physical key is either pressed or released: a repeated key down does not press
+// the key again, and the NULL key releases all the pressed modifiers
 - (BOOL)verifyPairedKeyItems:(NSArray<FBW3CKeyItem *> *)items
                        error:(NSError **)error
 {
-  NSMutableDictionary<NSString *, NSMutableArray<FBKeyDownItem *> *> *openItems = [NSMutableDictionary dictionary];
+  NSMutableOrderedSet<FBKeyDownItem *> *pressedItems = [NSMutableOrderedSet orderedSet];
+  NSMutableDictionary<NSString *, FBKeyDownItem *> *pressedByValue = [NSMutableDictionary dictionary];
+  NSMutableSet<NSString *> *releasedByNull = [NSMutableSet set];
   for (FBW3CKeyItem *item in items) {
     if ([item isKindOfClass:FBKeyDownItem.class]) {
-      NSString *value = ((FBKeyDownItem *)item).value;
-      NSMutableArray *stack = openItems[value] ?: [NSMutableArray array];
-      [stack addObject:item];
-      openItems[value] = stack;
+      FBKeyDownItem *downItem = (FBKeyDownItem *)item;
+      [releasedByNull removeObject:downItem.value];
+      if (nil == pressedByValue[downItem.value]) {
+        pressedByValue[downItem.value] = downItem;
+        [pressedItems addObject:downItem];
+      }
+      NSNumber *modifier = AMToMetaModifier(downItem.value);
+      if (nil != modifier && 0 == modifier.unsignedIntValue) {
+        for (NSString *value in pressedByValue.allKeys) {
+          if ([AMToMetaModifier(value) unsignedIntValue] > 0) {
+            [pressedItems removeObject:pressedByValue[value]];
+            [pressedByValue removeObjectForKey:value];
+            [releasedByNull addObject:value];
+          }
+        }
+      }
     } else if ([item isKindOfClass:FBKeyUpItem.class]) {
       FBKeyUpItem *upItem = (FBKeyUpItem *)item;
-      NSMutableArray *stack = openItems[upItem.value];
-      if (0 == stack.count) {
+      FBKeyDownItem *downItem = pressedByValue[upItem.value];
+      if (nil == downItem && [releasedByNull containsObject:upItem.value]) {
+        // The modifier has been already released by the NULL key
+        [releasedByNull removeObject:upItem.value];
+        continue;
+      }
+      if (nil == downItem) {
         NSString *description = [NSString stringWithFormat:@"Key Up action '%@' is not balanced with a preceding Key Down one in '%@'", upItem.value, upItem.actionItem];
         return [[FBErrorBuilder.builder withDescription:description] buildError:error];
       }
-      [stack removeLastObject];
+      [pressedByValue removeObjectForKey:upItem.value];
+      [pressedItems removeObject:downItem];
     }
   }
-  NSMutableSet<FBW3CKeyItem *> *unclosed = [NSMutableSet set];
-  for (NSArray *stack in openItems.allValues) {
-    [unclosed addObjectsFromArray:stack];
-  }
-  for (FBW3CKeyItem *item in items) {
-    if ([unclosed containsObject:item]) {
-      FBKeyDownItem *downItem = (FBKeyDownItem *)item;
-      NSString *description = [NSString stringWithFormat:@"Key Down action '%@' must have a closing Key Up successor in '%@'", downItem.value, downItem.actionItem];
-      return [[FBErrorBuilder.builder withDescription:description] buildError:error];
-    }
+  if (pressedItems.count > 0) {
+    FBKeyDownItem *downItem = pressedItems.firstObject;
+    NSString *description = [NSString stringWithFormat:@"Key Down action '%@' must have a closing Key Up successor in '%@'", downItem.value, downItem.actionItem];
+    return [[FBErrorBuilder.builder withDescription:description] buildError:error];
   }
   return YES;
 }
@@ -1084,8 +1100,7 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
     }
 
     BOOL isKeyDown = [item isKindOfClass:FBKeyDownItem.class];
-    FBKeyUpItem *keyUpItem = isKeyDown ? nil : (FBKeyUpItem *)item;
-    NSString *value = isKeyDown ? ((FBKeyDownItem *)item).value : keyUpItem.value;
+    NSString *value = isKeyDown ? ((FBKeyDownItem *)item).value : ((FBKeyUpItem *)item).value;
     NSNumber *modifier = AMToMetaModifier(value);
     XCSynthesizedEventRecord *record = [[XCSynthesizedEventRecord alloc] initWithName:@"W3C Key Action"];
     if (nil != modifier) {
@@ -1097,16 +1112,16 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
       step.beginsPersistentState = 0 == heldModifiers;
       step.endsPersistentState = 0 == newModifiers;
       heldModifiers = newModifiers;
-    } else if (!isKeyDown) {
+    } else if (isKeyDown) {
+      // Keys are typed on key down with the modifiers pressed at that moment.
       // The records are performed one after another, so the offset must be relative to the record
-      keyUpItem.offset = 0;
-      XCPointerEventPath *path = [keyUpItem typeKeyInEventPath:nil modifiers:heldModifiers];
+      item.offset = 0;
+      XCPointerEventPath *path = [item typeKey:value inEventPath:nil modifiers:heldModifiers];
       if (0 == path.pointerEvents.count) {
         continue;
       }
       [record addPointerEventPath:path];
     } else {
-      // Regular keys are typed on key up
       continue;
     }
     if (step.beginsPersistentState) {
