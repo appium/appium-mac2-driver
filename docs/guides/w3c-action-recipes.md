@@ -138,8 +138,10 @@ or to the center of the `origin` element if one is given. The `pointer` origin i
 ```
 
 The deltas are in pixels and follow W3C: positive `deltaY` scrolls down and positive `deltaX` scrolls
-right, regardless of the natural scrolling system setting. Note that the [macos: scroll](../reference/execute-methods.md#macos-scroll)
-extension uses the raw XCTest deltas instead, where the directions are opposite.
+right, regardless of the natural scrolling system setting. Note that the [`macos: scroll`](../reference/execute-methods.md#macos-scroll)
+execute method uses the raw XCTest deltas instead, where the directions are opposite.
+
 The cursor is moved to the given position before every scroll. A `pause` only has an effect between
 two scrolls, as the trailing pauses are dropped. The action must contain at least one `scroll` item.
+
 Wheel actions can be combined with `pointer` sources, but not with held `key` modifiers.
