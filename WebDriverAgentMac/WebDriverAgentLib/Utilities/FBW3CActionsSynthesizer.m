@@ -8,6 +8,7 @@
  */
 
 #import "FBW3CActionsSynthesizer.h"
+#import <CoreGraphics/CoreGraphics.h>
 #import "AMXCUIDeviceWrapper.h"
 
 #import "FBErrorBuilder.h"
@@ -27,9 +28,16 @@
 // Only values below 10 change the typing duration on macOS, and zero is not allowed
 static const NSUInteger FB_TYPING_SPEED = 60;
 
+// XCTest does not accept events that last 1ms or less
+static const NSTimeInterval FB_MIN_EVENT_DURATION = 0.002;
+// The values used by XCTest itself for the native scroll (see _XCUIScrollAtPointEvent)
+static const NSTimeInterval FB_SCROLL_MOVE_DURATION = 0.1;
+static const NSTimeInterval FB_SCROLL_SETTLE_OFFSET = 0.2;
+
 static NSString *const FB_KEY_TYPE = @"type";
 static NSString *const FB_ACTION_TYPE_POINTER = @"pointer";
 static NSString *const FB_ACTION_TYPE_KEY = @"key";
+static NSString *const FB_ACTION_TYPE_WHEEL = @"wheel";
 static NSString *const FB_ACTION_TYPE_NONE = @"none";
 
 static NSString *const FB_PARAMETERS_KEY_POINTER_TYPE = @"pointerType";
@@ -49,10 +57,13 @@ static NSString *const FB_ACTION_ITEM_TYPE_POINTER_CANCEL = @"pointerCancel";
 static NSString *const FB_ACTION_ITEM_TYPE_PAUSE = @"pause";
 static NSString *const FB_ACTION_ITEM_TYPE_KEY_UP = @"keyUp";
 static NSString *const FB_ACTION_ITEM_TYPE_KEY_DOWN = @"keyDown";
+static NSString *const FB_ACTION_ITEM_TYPE_SCROLL = @"scroll";
 
 static NSString *const FB_ACTION_ITEM_KEY_X = @"x";
 static NSString *const FB_ACTION_ITEM_KEY_Y = @"y";
 static NSString *const FB_ACTION_ITEM_KEY_BUTTON = @"button";
+static NSString *const FB_ACTION_ITEM_KEY_DELTA_X = @"deltaX";
+static NSString *const FB_ACTION_ITEM_KEY_DELTA_Y = @"deltaY";
 
 static NSString *const FB_KEY_ID = @"id";
 static NSString *const FB_KEY_PARAMETERS = @"parameters";
@@ -77,6 +88,14 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
 @end
 
 @interface FBPointerPauseItem : FBW3CGestureItem
+
+@end
+
+@interface FBWheelScrollItem : FBW3CGestureItem
+@property (readonly, nonatomic) CGVector delta;
+@end
+
+@interface FBWheelPauseItem : FBW3CGestureItem
 
 @end
 
@@ -425,6 +444,123 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
 @end
 
 
+@implementation FBWheelScrollItem
+
+- (nullable instancetype)initWithActionItem:(NSDictionary<NSString *, id> *)actionItem
+                                application:(XCUIApplication *)application
+                               previousItem:(nullable FBBaseGestureItem *)previousItem
+                                     offset:(double)offset
+                                      error:(NSError **)error
+{
+  self = [super initWithActionItem:actionItem
+                       application:application
+                      previousItem:previousItem
+                            offset:offset
+                             error:error];
+  if (self) {
+    id deltaX = [actionItem objectForKey:FB_ACTION_ITEM_KEY_DELTA_X];
+    id deltaY = [actionItem objectForKey:FB_ACTION_ITEM_KEY_DELTA_Y];
+    if (![deltaX isKindOfClass:NSNumber.class] || ![deltaY isKindOfClass:NSNumber.class]) {
+      NSString *description = [NSString stringWithFormat:@"Both '%@' and '%@' must be numbers for '%@' action item",
+                               FB_ACTION_ITEM_KEY_DELTA_X, FB_ACTION_ITEM_KEY_DELTA_Y, actionItem];
+      [[FBErrorBuilder.builder withDescription:description] buildError:error];
+      return nil;
+    }
+    _delta = CGVectorMake([deltaX doubleValue], [deltaY doubleValue]);
+  }
+  return self;
+}
+
++ (NSString *)actionName
+{
+  return FB_ACTION_ITEM_TYPE_SCROLL;
+}
+
+// The wheel is not a pointer, so unlike pointerMove it has neither the pointer origin nor a previous position
+- (nullable NSValue *)positionWithError:(NSError **)error
+{
+  id origin = [self.actionItem objectForKey:FB_ACTION_ITEM_KEY_ORIGIN] ?: FB_ORIGIN_TYPE_VIEWPORT;
+  BOOL isOriginAnElement = [origin isKindOfClass:XCUIElement.class];
+  BOOL isViewport = [origin isKindOfClass:NSString.class] && [origin isEqualToString:FB_ORIGIN_TYPE_VIEWPORT];
+  if (isOriginAnElement && ![(XCUIElement *)origin exists]) {
+    NSString *description = [NSString stringWithFormat:@"The origin element of '%@' action item does not exist", self.actionItem];
+    [[FBErrorBuilder.builder withDescription:description] buildError:error];
+    return nil;
+  }
+  if (!isOriginAnElement && !isViewport) {
+    NSString *description = [NSString stringWithFormat:@"Unsupported %@ type '%@' is set for '%@' action item. Supported origin types: %@ or an element instance",
+                             FB_ACTION_ITEM_KEY_ORIGIN, origin, self.actionItem, @[FB_ORIGIN_TYPE_VIEWPORT]];
+    [[FBErrorBuilder.builder withDescription:description] buildError:error];
+    return nil;
+  }
+
+  id x = [self.actionItem objectForKey:FB_ACTION_ITEM_KEY_X];
+  id y = [self.actionItem objectForKey:FB_ACTION_ITEM_KEY_Y];
+  BOOL hasX = [x isKindOfClass:NSNumber.class];
+  BOOL hasY = [y isKindOfClass:NSNumber.class];
+  if (hasX != hasY || (isViewport && !hasX) || (nil != x && !hasX) || (nil != y && !hasY)) {
+    NSString *description = [NSString stringWithFormat:@"Both 'x' and 'y' must be numbers for '%@' action item", self.actionItem];
+    [[FBErrorBuilder.builder withDescription:description] buildError:error];
+    return nil;
+  }
+
+  NSValue *offset = hasX ? [NSValue am_valueWithCGPoint:CGPointMake([x doubleValue], [y doubleValue])] : nil;
+  return [self hitpointWithElement:isOriginAnElement ? origin : nil
+                    positionOffset:offset
+                             error:error];
+}
+
+- (NSArray<XCPointerEventPath *> *)addToEventPath:(XCPointerEventPath *)eventPath
+                                         allItems:(NSArray *)allItems
+                                 currentItemIndex:(NSUInteger)currentItemIndex
+                                            error:(NSError **)error
+{
+  XCPointerEventPath *result = eventPath;
+  NSTimeInterval offset = FBMillisToSeconds(self.offset);
+  if (nil == result) {
+    // Same as XCUIElement/XCUICoordinate scrollByDeltaX:deltaY: - start at the real cursor position
+    CGEventRef cursorEvent = CGEventCreate(NULL);
+    CGPoint cursor = CGEventGetLocation(cursorEvent);
+    CFRelease(cursorEvent);
+    result = [[XCPointerEventPath alloc] initForMouseEventsAtLocation:cursor];
+  }
+  // The wheel scrolls whatever is under the cursor, which other sources could have moved,
+  // so XCTest moves it first and lets it settle
+  [result moveMouseToPoint:self.atPosition atOffset:offset duration:FB_SCROLL_MOVE_DURATION];
+  offset += FB_SCROLL_SETTLE_OFFSET;
+  // XCTest scrolls in the opposite direction to W3C: positive deltas scroll up and left there
+  [result scrollWithDeltaVector:CGVectorMake(-round(self.delta.dx), -round(self.delta.dy))
+                       atOffset:offset
+                       duration:MAX(FBMillisToSeconds(self.duration), FB_MIN_EVENT_DURATION)];
+  return nil == eventPath ? @[result] : @[];
+}
+
+@end
+
+@implementation FBWheelPauseItem
+
++ (NSString *)actionName
+{
+  return FB_ACTION_ITEM_TYPE_PAUSE;
+}
+
+// The pause keeps the previous position, so the next scroll can tell whether the wheel has moved
+- (nullable NSValue *)positionWithError:(NSError **)error
+{
+  return [NSValue am_valueWithCGPoint:nil == self.previousItem ? CGPointZero : self.previousItem.atPosition];
+}
+
+- (NSArray<XCPointerEventPath *> *)addToEventPath:(XCPointerEventPath *)eventPath
+                                         allItems:(NSArray *)allItems
+                                 currentItemIndex:(NSUInteger)currentItemIndex
+                                            error:(NSError **)error
+{
+  return @[];
+}
+
+@end
+
+
 // Left and right modifier keys share one flag, so the pressed keys are tracked by their values.
 // The NULL key (zero modifier) releases all modifiers when it goes down
 static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSString *value, NSNumber *modifier, BOOL isKeyDown)
@@ -730,6 +866,25 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
 @end
 
 
+@interface FBW3CWheelItemsChain : FBW3CGestureItemsChain
+
+@end
+
+@implementation FBW3CWheelItemsChain
+
+// The cursor move before a scroll and the minimum scroll duration take time, which shifts all the following items
+- (void)addItem:(FBBaseActionItem *)item
+{
+  if ([item isKindOfClass:FBWheelScrollItem.class]) {
+    FBWheelScrollItem *scrollItem = (FBWheelScrollItem *)item;
+    self.durationOffset += FB_SCROLL_SETTLE_OFFSET * 1000 + MAX(0, FB_MIN_EVENT_DURATION * 1000 - scrollItem.duration);
+  }
+  [super addItem:item];
+}
+
+@end
+
+
 @interface FBKeyActionStep : NSObject
 
 /*! The record to perform. A delay is performed instead if the record is nil */
@@ -976,12 +1131,71 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
   return [chain asEventPathsWithError:error];
 }
 
+- (nullable NSArray<XCPointerEventPath *> *)eventPathsWithWheelAction:(NSDictionary<NSString *, id> *)actionDescription
+                                                         forActionId:(NSString *)actionId
+                                                               error:(NSError **)error
+{
+  static NSDictionary<NSString *, Class> *wheelItemsMapping;
+  static NSArray<NSString *> *supportedActionItemTypes;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    NSMutableDictionary<NSString *, Class> *itemsMapping = [NSMutableDictionary dictionary];
+    for (Class cls in @[FBWheelScrollItem.class, FBWheelPauseItem.class]) {
+      [itemsMapping setObject:cls forKey:[cls actionName]];
+    }
+    wheelItemsMapping = itemsMapping.copy;
+    supportedActionItemTypes = @[FB_ACTION_ITEM_TYPE_PAUSE, FB_ACTION_ITEM_TYPE_SCROLL];
+  });
+
+  NSArray<NSDictionary<NSString *, id> *> *actionItems = [actionDescription objectForKey:FB_KEY_ACTIONS];
+  if (nil == actionItems || 0 == actionItems.count) {
+    NSString *description = [NSString stringWithFormat:@"It is mandatory to have at least one item defined for each action. Action with id '%@' contains none", actionId];
+    [[FBErrorBuilder.builder withDescription:description] buildError:error];
+    return nil;
+  }
+
+  // The types must be checked before the preprocessing, which treats pointerCancel in its own way
+  BOOL hasScroll = NO;
+  for (NSDictionary<NSString *, id> *actionItem in actionItems) {
+    id actionItemType = [actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE];
+    if (![actionItemType isKindOfClass:NSString.class] || nil == [wheelItemsMapping objectForKey:actionItemType]) {
+      NSString *description = [NSString stringWithFormat:@"'%@' action item type '%@' is not supported. Only the following action item types are supported: %@",
+                               actionId, actionItemType, supportedActionItemTypes];
+      [[FBErrorBuilder.builder withDescription:description] buildError:error];
+      return nil;
+    }
+    hasScroll |= [actionItemType isEqualToString:FB_ACTION_ITEM_TYPE_SCROLL];
+  }
+  if (!hasScroll) {
+    NSString *description = [NSString stringWithFormat:@"Action with id '%@' must contain at least one '%@' item", actionId, FB_ACTION_ITEM_TYPE_SCROLL];
+    [[FBErrorBuilder.builder withDescription:description] buildError:error];
+    return nil;
+  }
+
+  FBW3CWheelItemsChain *chain = [[FBW3CWheelItemsChain alloc] init];
+  for (NSDictionary<NSString *, id> *actionItem in [self preprocessedActionItemsWith:actionItems]) {
+    Class itemClass = [wheelItemsMapping objectForKey:[actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE]];
+
+    FBW3CGestureItem *item = [[itemClass alloc] initWithActionItem:actionItem
+                                                       application:self.application
+                                                      previousItem:[chain.items lastObject]
+                                                            offset:chain.durationOffset
+                                                             error:error];
+    if (nil == item) {
+      return nil;
+    }
+    [chain addItem:item];
+  }
+
+  return [chain asEventPathsWithError:error];
+}
+
 - (nullable NSArray<XCPointerEventPath *> *)eventPathsWithActionDescription:(NSDictionary<NSString *, id> *)actionDescription forActionId:(NSString *)actionId error:(NSError **)error
 {
   id actionType = [actionDescription objectForKey:FB_KEY_TYPE];
-  if (![actionType isKindOfClass:NSString.class] ||
-      !([actionType isEqualToString:FB_ACTION_TYPE_POINTER] || [actionType isEqualToString:FB_ACTION_TYPE_KEY])) {
-    NSString *description = [NSString stringWithFormat:@"Only actions of '%@' types are supported. '%@' is given instead for action with id '%@'", @[FB_ACTION_TYPE_POINTER, FB_ACTION_TYPE_KEY], actionType, actionId];
+  NSArray<NSString *> *supportedTypes = @[FB_ACTION_TYPE_POINTER, FB_ACTION_TYPE_KEY, FB_ACTION_TYPE_WHEEL];
+  if (![actionType isKindOfClass:NSString.class] || ![supportedTypes containsObject:actionType]) {
+    NSString *description = [NSString stringWithFormat:@"Only actions of '%@' types are supported. '%@' is given instead for action with id '%@'", supportedTypes, actionType, actionId];
     if (error) {
       *error = [[FBErrorBuilder.builder withDescription:description] build];
     }
@@ -990,6 +1204,10 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
 
   if ([actionType isEqualToString:FB_ACTION_TYPE_POINTER]) {
     return [self eventPathsWithGestureAction:actionDescription forActionId:actionId error:error];
+  }
+
+  if ([actionType isEqualToString:FB_ACTION_TYPE_WHEEL]) {
+    return [self eventPathsWithWheelAction:actionDescription forActionId:actionId error:error];
   }
 
   return [self eventPathsWithKeyAction:actionDescription forActionId:actionId error:error];
