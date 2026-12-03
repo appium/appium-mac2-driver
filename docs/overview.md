@@ -15,6 +15,9 @@ The driver supports the following Apple platforms as automation targets:
 |Platform|Supported|
 |--|--|
 |macOS|:white_check_mark:|
+|OS X|:x: [^os-x]|
+|Mac OS X|:x:|
+|iOS|:x: [^other-apple-platforms]|
 
 ## Contexts
 
@@ -40,3 +43,6 @@ functionality:
 * Additional tools
     * Communication with Xcode is handled by the [`appium-xcode`](https://github.com/appium/appium-ios/tree/main/packages/xcode)
     library
+
+[^os-x]: Supported by the deprecated [Mac driver](https://github.com/appium/appium-mac-driver)
+[^other-apple-platforms]: Supported by the [XCUITest driver](https://appium.github.io/appium-xcuitest-driver)
