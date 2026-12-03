@@ -22,8 +22,8 @@ for more details.
 
 ## `chromedriver_autodownload`
 
-Enables automatic download of a Chromedriver binary compatible with the active web view. Only relevant in a web view context.
+Enables automatic download of a Chromedriver binary compatible with the active web view. Only
+relevant in a web view context.
 
-Refer to [the Hybrid Applications guide](../guides/hybrid.md#managing-chromedriver) for more details.
-
-Available since driver version 4.6.0.
+Refer to [the Hybrid Applications guide](../guides/hybrid.md#managing-chromedriver) for more
+details.

@@ -85,7 +85,7 @@ capability only applies if the application is not running or is relaunched on se
 | `appium:skipAppKill` | `boolean` | `false` |
 
 Whether to skip the termination of the application under test when the session is deleted. This
-capability only applies if the `appium:bundleId` capability is provided.
+capability only applies if the [`appium:bundleId`](#bundleid) capability is provided.
 
 ### noReset
 
@@ -94,8 +94,8 @@ capability only applies if the `appium:bundleId` capability is provided.
 | `appium:noReset` | `boolean` | `false` |
 
 Whether to skip relaunching the application under test upon session start, and just attach to the
-application in its current state. Note that the `appium:arguments` and `appium:environment`
-capabilities will not take effect if this capability is set to `true`.
+application in its current state. If set to `true`, the [`appium:arguments`](#arguments) and
+[`appium:environment`](#environment) capabilities will not take effect.
 
 ### appPath
 
@@ -108,9 +108,6 @@ application is damaged.
 
 This capability can be useful when running tests on devices with multiple builds of the same
 application, using the same bundle identifier.
-
-Available since driver version 1.8.0. On driver versions 1.12.0 and earlier, this capability is
-ignored if `appium:bundleId` is not set.
 
 ### appLocale
 
@@ -126,11 +123,9 @@ locale properties. The following properties are supported:
 * `useMetricUnits`: whether to use measurement units in metric (`true`, the default value) or imperial (`false`)
 * `measurementUnits`: the name of measurement units to use (e.g. `Inches`)
 
-All of the above properties can also be provided using the `appium:arguments` capability, using
-arguments like `-AppleLanguages`, `-AppleLocale`, `-AppleMetricUnits` and `-AppleMeasurementUnits`,
-respectively.
-
-Available since driver version 1.11.0.
+All of the above properties can also be provided using the [`appium:arguments`](#arguments)
+capability, using arguments like `-AppleLanguages`, `-AppleLocale`, `-AppleMetricUnits` and
+`-AppleMeasurementUnits`, respectively.
 
 ### appTimeZone
 
@@ -145,9 +140,7 @@ more information.
 
 This capability only applies if the application is not running or is relaunched on session startup.
 The app timezone can also be set using [the `TZ` environment variable](https://developer.apple.com/forums/thread/86951?answerId=263395022#263395022)
-via the `appium:environment` capability.
-
-Available since driver version 1.14.0.
+via the [`appium:environment`](#environment) capability.
 
 ### initialDeeplinkUrl
 
@@ -155,11 +148,9 @@ Available since driver version 1.14.0.
 | -- | -- | -- |
 | `appium:initialDeeplinkUrl` | `string` | Not specified |
 
-A deeplink URL used to run the application under test, or, if `appium:bundleId` is omitted, the
-default application assigned to handle the specified deeplink protocol. Xcode 14.3 or later is
-required. An error is thrown if the URL is invalid or cannot be associeted with any app.
-
-Available since driver version 1.16.0.
+A deeplink URL used to run the application under test, or, if [`appium:bundleId`](#bundleid) is
+omitted, the default application assigned to handle the specified deeplink protocol. Xcode 14.3 or
+later is required. An error is thrown if the URL is invalid or cannot be associeted with any app.
 
 ## WebDriverAgent
 
@@ -230,8 +221,6 @@ configured using the [`appium:webviewDevtoolsPort`](#webviewdevtoolsport) capabi
 
 Refer to the [Hybrid Applications guide](../guides/hybrid.md) for more details.
 
-Available since driver version 4.6.0.
-
 ### webviewDevtoolsPort
 
 | Name | Type | Default |
@@ -245,22 +234,18 @@ If not provided, Appium will try the first available port in the range `[10900, 
 [`appium:noReset`](#noreset) is also set, in which case this capability must be explicitly
 provided.
 
-Available since driver version 4.6.0.
-
 ### chromedriverExecutable
 
 | Name | Type | Default |
 | -- | -- | -- |
 | `appium:chromedriverExecutable` | `string` | Not specified |
 
-Custom path to a Chromedriver executable on the host file system. Takes priority over
-[`appium:chromedriverExecutableDir`](#chromedriverexecutabledir). Only used if [`appium:webviewEnabled`](#webviewenabled)
-is set.
+Custom path to a ChromeDriver executable on the host file system. Takes priority over
+[`appium:chromedriverExecutableDir`](#chromedriverexecutabledir). Only used if
+[`appium:webviewEnabled`](#webviewenabled) is set.
 
-Refer to the [Managing Chromedriver guide](../guides/hybrid.md#managing-chromedriver) for more
+Refer to the [Managing ChromeDriver guide](../guides/hybrid.md#managing-chromedriver) for more
 details.
-
-Available since driver version 4.6.0.
 
 ### chromedriverExecutableDir
 
@@ -268,14 +253,12 @@ Available since driver version 4.6.0.
 | -- | -- | -- |
 | `appium:chromedriverExecutableDir` | `string` | See below |
 
-Custom path to a directory on the host file system, containing Chromedriver executables. If
-automatic Chromedriver download is enabled, this folder is also used to store the downloaded
+Custom path to a directory on the host file system, containing ChromeDriver executables. If
+automatic ChromeDriver download is enabled, this folder is also used to store the downloaded
 executables. Only used if [`appium:webviewEnabled`](#webviewenabled) is set.
 
 The default value is `node_modules/appium-chromedriver/chromedriver` in the driver's installation
 directory.
 
-Refer to the [Managing Chromedriver guide](../guides/hybrid.md#managing-chromedriver) for more
+Refer to the [Managing ChromeDriver guide](../guides/hybrid.md#managing-chromedriver) for more
 details.
-
-Available since driver version 4.6.0.

@@ -9,6 +9,8 @@ Refer to the documentation of your Appium client for how to call specific endpoi
 The driver also defines several additional endpoints listed below. Please note that most of the
 driver-specific functionality is available using [Execute Methods](./execute-methods.md) instead.
 
+## Appium Protocol
+
 ### startRecordingScreen
 
 ```

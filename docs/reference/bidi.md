@@ -8,7 +8,7 @@ and additionally defines the events and commands listed below.
 
 ## Events
 
-### appium:mac2.nativeVideoRecordingChunkAdded
+### `appium:mac2.nativeVideoRecordingChunkAdded`
 
 Indicates that a new native video recording chunk is available for consumption.
 
@@ -20,8 +20,6 @@ By subscribing to this event before starting the recording and passing `ignorePa
 [`macos: stopNativeScreenRecording`](./execute-methods.md#macos-stopnativescreenrecording), clients
 can stream and append decoded video chunks directly to a local file without loading the entire
 recording into memory as a Base64 string.
-
-Available since driver version 2.2.0.
 
 #### Event Type (CDDL)
 
