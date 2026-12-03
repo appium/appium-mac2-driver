@@ -435,6 +435,34 @@
   XCTAssertEqual(x, initialX + 50);
 }
 
+- (void)testWheelTrailingPauseDelaysTheCompletion
+{
+  [self switchToWebViewTab];
+  [self addTeardownBlock:^{
+    [self switchToButtonsTab];
+  }];
+  CGRect frame = self.testedApplication.windows.firstMatch.frame;
+  NSArray<NSDictionary<NSString *, id> *> *gesture =
+  @[@{
+    @"type": @"wheel",
+    @"id": @"wheel",
+    @"actions": @[
+      @{@"type": @"scroll", @"x": @(CGRectGetMidX(frame)), @"y": @(CGRectGetMidY(frame)),
+        @"deltaX": @0, @"deltaY": @10, @"duration": @100},
+      @{@"type": @"pause", @"duration": @1000},
+    ],
+  },
+  ];
+  NSError *error;
+  NSDate *start = [NSDate date];
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:gesture
+                                                elementCache:nil
+                                                       error:&error]);
+  XCTAssertNil(error);
+  // The cursor move and the scroll take 0.3s, the pause follows them
+  XCTAssertGreaterThanOrEqual(-[start timeIntervalSinceNow], 1.3);
+}
+
 - (BOOL)parseReadoutOf:(XCUIElement *)readout y:(NSInteger *)y x:(NSInteger *)x
 {
   NSScanner *scanner = [NSScanner scannerWithString:[self readoutTextOf:readout]];

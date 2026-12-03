@@ -350,16 +350,14 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
   }
 
   NSNumber *dragButton = nil;
-  if (currentItemIndex > 0) {
-    for (NSUInteger index = currentItemIndex - 1; currentItemIndex >= 0; --currentItemIndex) {
-      FBBaseGestureItem *preceedingItem = [allItems objectAtIndex:index];
-      if ([preceedingItem isKindOfClass:FBPointerUpItem.class]) {
-        break;
-      }
-      if ([preceedingItem isKindOfClass:FBPointerDownItem.class]) {
-        dragButton = [(FBPointerDownItem *)preceedingItem button];
-        break;
-      }
+  for (NSUInteger index = currentItemIndex; index > 0; --index) {
+    FBBaseGestureItem *preceedingItem = [allItems objectAtIndex:index - 1];
+    if ([preceedingItem isKindOfClass:FBPointerUpItem.class]) {
+      break;
+    }
+    if ([preceedingItem isKindOfClass:FBPointerDownItem.class]) {
+      dragButton = [(FBPointerDownItem *)preceedingItem button];
+      break;
     }
   }
   if (nil != dragButton) {
@@ -866,25 +864,6 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
 @end
 
 
-@interface FBW3CWheelItemsChain : FBW3CGestureItemsChain
-
-@end
-
-@implementation FBW3CWheelItemsChain
-
-// The cursor move before a scroll and the minimum scroll duration take time, which shifts all the following items
-- (void)addItem:(FBBaseActionItem *)item
-{
-  if ([item isKindOfClass:FBWheelScrollItem.class]) {
-    FBWheelScrollItem *scrollItem = (FBWheelScrollItem *)item;
-    self.durationOffset += FB_SCROLL_SETTLE_OFFSET * 1000 + MAX(0, FB_MIN_EVENT_DURATION * 1000 - scrollItem.duration);
-  }
-  [super addItem:item];
-}
-
-@end
-
-
 @interface FBKeyActionStep : NSObject
 
 /*! The record to perform. A delay is performed instead if the record is nil */
@@ -921,6 +900,24 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
 // The key actions pauses are not covered by the timeout of the event synthesizer
 #define MAX_KEY_ACTIONS_PAUSES_MS 300000
 #define MAX_KEY_ACTIONS_DURATION_SEC 300
+
+// The scroll moves the cursor first and settles, so it takes longer than its own duration
+static double FBTickItemDurationMs(NSDictionary<NSString *, id> *actionItem, BOOL isWheel)
+{
+  double result = [FBOptDuration(actionItem, @0, nil) doubleValue];
+  if (isWheel && [[actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_SCROLL]) {
+    result = FB_SCROLL_SETTLE_OFFSET * 1000 + MAX(result, FB_MIN_EVENT_DURATION * 1000);
+  }
+  return result;
+}
+
+@interface FBW3CActionsSynthesizer ()
+
+/*! Start offsets of the ticks in ms and the total duration as the last value. Only set if there is a wheel source */
+@property (nullable, nonatomic) NSArray<NSNumber *> *tickOffsets;
+@property (nonatomic) NSTimeInterval trailingDelay;
+
+@end
 
 @implementation FBW3CActionsSynthesizer
 
@@ -1095,6 +1092,7 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
 
   FBW3CGestureItemsChain *chain = [[FBW3CGestureItemsChain alloc] init];
   NSArray<NSDictionary<NSString *, id> *> *processedItems = [self preprocessedActionItemsWith:actionItems];
+  NSUInteger tick = 0;
   for (NSDictionary<NSString *, id> *actionItem in processedItems) {
     id actionItemType = [actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE];
     if (![actionItemType isKindOfClass:NSString.class]) {
@@ -1116,6 +1114,7 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
       return nil;
     }
 
+    [self alignChain:chain toTick:tick++];
     FBW3CGestureItem *gestureItem = [[gestureItemClass alloc] initWithActionItem:actionItem
                                                                      application:self.application
                                                                     previousItem:[chain.items lastObject]
@@ -1131,22 +1130,32 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
   return [chain asEventPathsWithError:error];
 }
 
-- (nullable NSArray<XCPointerEventPath *> *)eventPathsWithWheelAction:(NSDictionary<NSString *, id> *)actionDescription
-                                                         forActionId:(NSString *)actionId
-                                                               error:(NSError **)error
+- (void)alignChain:(FBBaseActionItemsChain *)chain toTick:(NSUInteger)tick
 {
-  static NSDictionary<NSString *, Class> *wheelItemsMapping;
-  static NSArray<NSString *> *supportedActionItemTypes;
+  if (nil != self.tickOffsets && tick < self.tickOffsets.count) {
+    chain.durationOffset = self.tickOffsets[tick].doubleValue;
+  }
+}
+
+static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
+{
+  static NSDictionary<NSString *, Class> *result;
   static dispatch_once_t onceToken;
   dispatch_once(&onceToken, ^{
     NSMutableDictionary<NSString *, Class> *itemsMapping = [NSMutableDictionary dictionary];
     for (Class cls in @[FBWheelScrollItem.class, FBWheelPauseItem.class]) {
       [itemsMapping setObject:cls forKey:[cls actionName]];
     }
-    wheelItemsMapping = itemsMapping.copy;
-    supportedActionItemTypes = @[FB_ACTION_ITEM_TYPE_PAUSE, FB_ACTION_ITEM_TYPE_SCROLL];
+    result = itemsMapping.copy;
   });
+  return result;
+}
 
+/*! Validates the types of all the items and applies the preprocessing */
+- (nullable NSArray<NSDictionary<NSString *, id> *> *)validatedWheelItemsOfAction:(NSDictionary<NSString *, id> *)actionDescription
+                                                                      forActionId:(NSString *)actionId
+                                                                            error:(NSError **)error
+{
   NSArray<NSDictionary<NSString *, id> *> *actionItems = [actionDescription objectForKey:FB_KEY_ACTIONS];
   if (nil == actionItems || 0 == actionItems.count) {
     NSString *description = [NSString stringWithFormat:@"It is mandatory to have at least one item defined for each action. Action with id '%@' contains none", actionId];
@@ -1155,27 +1164,34 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
   }
 
   // The types must be checked before the preprocessing, which treats pointerCancel in its own way
-  BOOL hasScroll = NO;
   for (NSDictionary<NSString *, id> *actionItem in actionItems) {
     id actionItemType = [actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE];
-    if (![actionItemType isKindOfClass:NSString.class] || nil == [wheelItemsMapping objectForKey:actionItemType]) {
+    if (![actionItemType isKindOfClass:NSString.class] || nil == [FBWheelItemsMapping() objectForKey:actionItemType]) {
       NSString *description = [NSString stringWithFormat:@"'%@' action item type '%@' is not supported. Only the following action item types are supported: %@",
-                               actionId, actionItemType, supportedActionItemTypes];
+                               actionId, actionItemType, @[FB_ACTION_ITEM_TYPE_PAUSE, FB_ACTION_ITEM_TYPE_SCROLL]];
       [[FBErrorBuilder.builder withDescription:description] buildError:error];
       return nil;
     }
-    hasScroll |= [actionItemType isEqualToString:FB_ACTION_ITEM_TYPE_SCROLL];
   }
-  if (!hasScroll) {
-    NSString *description = [NSString stringWithFormat:@"Action with id '%@' must contain at least one '%@' item", actionId, FB_ACTION_ITEM_TYPE_SCROLL];
-    [[FBErrorBuilder.builder withDescription:description] buildError:error];
+  return [self preprocessedActionItemsWith:actionItems];
+}
+
+- (nullable NSArray<XCPointerEventPath *> *)eventPathsWithWheelAction:(NSDictionary<NSString *, id> *)actionDescription
+                                                         forActionId:(NSString *)actionId
+                                                               error:(NSError **)error
+{
+  NSArray<NSDictionary<NSString *, id> *> *processedItems = [self validatedWheelItemsOfAction:actionDescription
+                                                                                  forActionId:actionId
+                                                                                        error:error];
+  if (nil == processedItems) {
     return nil;
   }
 
-  FBW3CWheelItemsChain *chain = [[FBW3CWheelItemsChain alloc] init];
-  for (NSDictionary<NSString *, id> *actionItem in [self preprocessedActionItemsWith:actionItems]) {
-    Class itemClass = [wheelItemsMapping objectForKey:[actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE]];
-
+  FBW3CGestureItemsChain *chain = [[FBW3CGestureItemsChain alloc] init];
+  NSUInteger tick = 0;
+  for (NSDictionary<NSString *, id> *actionItem in processedItems) {
+    Class itemClass = [FBWheelItemsMapping() objectForKey:[actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE]];
+    [self alignChain:chain toTick:tick++];
     FBW3CGestureItem *item = [[itemClass alloc] initWithActionItem:actionItem
                                                        application:self.application
                                                       previousItem:[chain.items lastObject]
@@ -1464,6 +1480,8 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
   if (nil == actionIds) {
     return nil;
   }
+  self.tickOffsets = [self tickOffsetsWithActionsMapping:actionsMapping actionIds:actionIds];
+  self.trailingDelay = 0;
   for (NSString *actionId in actionIds.copy) {
     NSDictionary<NSString *, id> *actionDescription = [actionsMapping objectForKey:actionId];
     NSArray<XCPointerEventPath *> *eventPaths = [self eventPathsWithActionDescription:actionDescription forActionId:actionId error:error];
@@ -1474,7 +1492,149 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
       [eventRecord addPointerEventPath:eventPath];
     }
   }
+  if (nil != self.tickOffsets) {
+    // The trailing pauses produce no events, but the command must not complete before they are over
+    double lastEventEnd = 0;
+    for (XCPointerEventPath *eventPath in eventRecord.eventPaths) {
+      for (XCPointerEvent *event in eventPath.pointerEvents) {
+        lastEventEnd = MAX(lastEventEnd, event.offset + event.duration);
+      }
+    }
+    self.trailingDelay = MAX(0, FBMillisToSeconds(self.tickOffsets.lastObject.doubleValue) - lastEventEnd);
+  }
   return eventRecord;
+}
+
+// W3C ticks: an item starts only after the longest items of the previous tick are over, whatever its source.
+// This is only needed for wheel scrolls, as they take more time than their durations
+- (nullable NSArray<NSNumber *> *)tickOffsetsWithActionsMapping:(NSDictionary<NSString *, NSDictionary<NSString *, id> *> *)actionsMapping
+                                                      actionIds:(NSArray<NSString *> *)actionIds
+{
+  BOOL hasWheel = NO;
+  NSMutableArray<NSNumber *> *tickDurations = [NSMutableArray array];
+  for (NSString *actionId in actionIds) {
+    NSDictionary<NSString *, id> *action = [actionsMapping objectForKey:actionId];
+    id actionType = [action objectForKey:FB_KEY_TYPE];
+    BOOL isWheel = [actionType isEqual:FB_ACTION_TYPE_WHEEL];
+    id actionItems = [action objectForKey:FB_KEY_ACTIONS];
+    if ((!isWheel && ![actionType isEqual:FB_ACTION_TYPE_POINTER]) || ![actionItems isKindOfClass:NSArray.class]) {
+      continue;
+    }
+    hasWheel |= isWheel;
+    NSUInteger tick = 0;
+    for (id actionItem in [self preprocessedActionItemsWith:actionItems]) {
+      if (![actionItem isKindOfClass:NSDictionary.class]) {
+        continue;
+      }
+      double duration = FBTickItemDurationMs(actionItem, isWheel);
+      if (tick < tickDurations.count) {
+        duration = MAX(duration, tickDurations[tick].doubleValue);
+        tickDurations[tick] = @(duration);
+      } else {
+        [tickDurations addObject:@(duration)];
+      }
+      ++tick;
+    }
+  }
+  if (!hasWheel) {
+    return nil;
+  }
+  NSMutableArray<NSNumber *> *result = [NSMutableArray arrayWithObject:@0];
+  for (NSNumber *duration in tickDurations) {
+    [result addObject:@(result.lastObject.doubleValue + duration.doubleValue)];
+  }
+  return result.copy;
+}
+
+- (BOOL)isWheelOnly
+{
+  if (0 == self.actions.count) {
+    return NO;
+  }
+  for (NSDictionary<NSString *, id> *action in self.actions) {
+    if (![[action objectForKey:FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_WHEEL]) {
+      return NO;
+    }
+  }
+  return YES;
+}
+
+// Every tick is performed on its own, so the positions of the elements are resolved when the tick starts,
+// and not before the previous scrolls, which could have moved them
+- (BOOL)performWheelActionsWithError:(NSError **)error
+{
+  NSMutableDictionary<NSString *, NSDictionary<NSString *, id> *> *actionsMapping = [NSMutableDictionary new];
+  NSArray<NSString *> *actionIds = [self validatedActionIdsWithMapping:actionsMapping error:error];
+  if (nil == actionIds) {
+    return NO;
+  }
+  NSMutableArray<NSArray<NSDictionary<NSString *, id> *> *> *sources = [NSMutableArray array];
+  NSUInteger ticksCount = 0;
+  for (NSString *actionId in actionIds) {
+    NSArray<NSDictionary<NSString *, id> *> *items = [self validatedWheelItemsOfAction:actionsMapping[actionId]
+                                                                           forActionId:actionId
+                                                                                 error:error];
+    if (nil == items) {
+      return NO;
+    }
+    [sources addObject:items];
+    ticksCount = MAX(ticksCount, items.count);
+  }
+
+  NSMutableArray<FBW3CGestureItem *> *previousItems = [NSMutableArray array];
+  for (NSUInteger i = 0; i < sources.count; ++i) {
+    [previousItems addObject:(id)NSNull.null];
+  }
+  NSTimeInterval deadline = NSProcessInfo.processInfo.systemUptime + MAX_KEY_ACTIONS_DURATION_SEC;
+  for (NSUInteger tick = 0; tick < ticksCount; ++tick) {
+    XCSynthesizedEventRecord *record = [[XCSynthesizedEventRecord alloc] initWithName:@"W3C Wheel Action"];
+    double tickDurationMs = 0;
+    double recordDurationMs = 0;
+    for (NSUInteger sourceIdx = 0; sourceIdx < sources.count; ++sourceIdx) {
+      NSArray<NSDictionary<NSString *, id> *> *items = sources[sourceIdx];
+      if (tick >= items.count) {
+        continue;
+      }
+      NSDictionary<NSString *, id> *actionItem = items[tick];
+      FBW3CGestureItem *previousItem = [previousItems[sourceIdx] isKindOfClass:FBW3CGestureItem.class]
+        ? (FBW3CGestureItem *)previousItems[sourceIdx] : nil;
+      Class itemClass = [FBWheelItemsMapping() objectForKey:[actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE]];
+      FBW3CGestureItem *item = [[itemClass alloc] initWithActionItem:actionItem
+                                                         application:self.application
+                                                        previousItem:previousItem
+                                                              offset:0
+                                                               error:error];
+      if (nil == item) {
+        return NO;
+      }
+      previousItems[sourceIdx] = item;
+      double itemDurationMs = FBTickItemDurationMs(actionItem, YES);
+      tickDurationMs = MAX(tickDurationMs, itemDurationMs);
+      NSArray<XCPointerEventPath *> *eventPaths = [item addToEventPath:nil allItems:@[item] currentItemIndex:0 error:error];
+      if (nil == eventPaths) {
+        return NO;
+      }
+      for (XCPointerEventPath *eventPath in eventPaths) {
+        [record addPointerEventPath:eventPath];
+        recordDurationMs = MAX(recordDurationMs, itemDurationMs);
+      }
+    }
+
+    NSTimeInterval remaining = deadline - NSProcessInfo.processInfo.systemUptime;
+    if (remaining <= 0 || FBMillisToSeconds(tickDurationMs) > remaining) {
+      return [[[FBErrorBuilder builder]
+               withDescriptionFormat:@"Cannot perform actions within %@ seconds timeout", @(MAX_KEY_ACTIONS_DURATION_SEC)]
+              buildError:error];
+    }
+    if (record.eventPaths.count > 0 &&
+        ![AMXCUIDeviceWrapper.sharedDevice synthesizeEvent:record timeout:remaining error:error]) {
+      return NO;
+    }
+    if (tickDurationMs > recordDurationMs) {
+      [NSThread sleepForTimeInterval:FBMillisToSeconds(tickDurationMs - recordDurationMs)];
+    }
+  }
+  return YES;
 }
 
 @end

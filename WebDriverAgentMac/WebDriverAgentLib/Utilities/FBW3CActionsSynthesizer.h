@@ -22,6 +22,18 @@ NS_ASSUME_NONNULL_BEGIN
  */
 - (BOOL)performKeyActionsWithError:(NSError **)error;
 
+/*! YES if the actions consist of wheel input sources only */
+@property (readonly, nonatomic) BOOL isWheelOnly;
+
+/**
+ Performs the actions tick by tick, so each scroll resolves the element origin right before it starts.
+ Only applicable if `isWheelOnly` is YES.
+ */
+- (BOOL)performWheelActionsWithError:(NSError **)error;
+
+/*! The time in seconds to wait after the synthesized record, so the trailing pauses are respected */
+@property (readonly, nonatomic) NSTimeInterval trailingDelay;
+
 @end
 
 NS_ASSUME_NONNULL_END

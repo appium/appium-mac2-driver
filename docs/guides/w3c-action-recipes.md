@@ -141,7 +141,12 @@ The deltas are in pixels and follow W3C: positive `deltaY` scrolls down and posi
 right, regardless of the natural scrolling system setting. Note that the [`macos: scroll`](../reference/execute-methods.md#macos-scroll)
 execute method uses the raw XCTest deltas instead, where the directions are opposite.
 
-The cursor is moved to the given position before every scroll. A `pause` only has an effect between
-two scrolls, as the trailing pauses are dropped. The action must contain at least one `scroll` item.
+The cursor is moved to the given position before every scroll, which takes 0.2 seconds on top of
+the `duration`. The items of all the sources are synchronized by ticks, so the next item of any source
+starts only after the scroll of the current tick is over. Pauses, including the trailing ones, delay
+the completion of the command.
 
-Wheel actions can be combined with `pointer` sources, but not with held `key` modifiers.
+Wheel actions can be combined with `pointer` sources, but not with held `key` modifiers. The position of
+an `origin` element is resolved when its scroll starts, so a scroll can target an element moved by the previous
+ones. This does not apply if the wheel is combined with `pointer` sources, as all the positions are
+calculated upfront then.

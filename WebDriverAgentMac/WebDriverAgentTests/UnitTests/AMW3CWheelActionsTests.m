@@ -31,15 +31,26 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
 
 @implementation AMW3CWheelActionsTests
 
-- (nullable XCSynthesizedEventRecord *)recordForItems:(NSArray<NSDictionary<NSString *, id> *> *)items
-                                                error:(NSError **)error
+- (nullable XCSynthesizedEventRecord *)recordForActions:(NSArray<NSDictionary<NSString *, id> *> *)actions
+                                           synthesizer:(FBW3CActionsSynthesizer **)synthesizerOut
+                                                 error:(NSError **)error
 {
-  NSArray *actions = @[@{@"type": @"wheel", @"id": @"wheel", @"actions": items}];
   FBW3CActionsSynthesizer *synthesizer = [[FBW3CActionsSynthesizer alloc] initWithActions:actions
                                                                            forApplication:(id)nil
                                                                              elementCache:nil
                                                                                     error:error];
+  if (synthesizerOut) {
+    *synthesizerOut = synthesizer;
+  }
   return [synthesizer synthesizeWithError:error];
+}
+
+- (nullable XCSynthesizedEventRecord *)recordForItems:(NSArray<NSDictionary<NSString *, id> *> *)items
+                                                error:(NSError **)error
+{
+  return [self recordForActions:@[@{@"type": @"wheel", @"id": @"wheel", @"actions": items}]
+                    synthesizer:nil
+                          error:error];
 }
 
 - (void)assertItemsAreRejected:(NSArray<NSDictionary<NSString *, id> *> *)items message:(NSString *)message
@@ -142,8 +153,75 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
   // pointerCancel must not silently drop the preceding item
   [self assertItemsAreRejected:@[Scroll(@1, @1, @0, @1, @0), @{@"type": @"pointerCancel"}, Scroll(@1, @1, @0, @2, @0)]
                        message:@"is not supported"];
-  [self assertItemsAreRejected:@[@{@"type": @"pause", @"duration": @500}]
-                       message:@"at least one 'scroll' item"];
+}
+
+- (void)testPauseOnlyWheelIsValid
+{
+  NSError *error;
+  FBW3CActionsSynthesizer *synthesizer;
+  XCSynthesizedEventRecord *record = [self recordForActions:@[@{@"type": @"wheel", @"id": @"wheel",
+                                                                @"actions": @[@{@"type": @"pause", @"duration": @500}]}]
+                                                synthesizer:&synthesizer
+                                                      error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCTAssertEqual(0, record.eventPaths.count);
+  XCTAssertTrue(synthesizer.isWheelOnly);
+  XCTAssertEqualWithAccuracy(0.5, synthesizer.trailingDelay, 0.0001);
+}
+
+- (void)testTrailingPauseDelaysTheCompletion
+{
+  NSError *error;
+  FBW3CActionsSynthesizer *synthesizer;
+  XCSynthesizedEventRecord *record = [self recordForActions:@[@{@"type": @"wheel", @"id": @"wheel",
+                                                                @"actions": @[Scroll(@1, @2, @0, @3, @100),
+                                                                              @{@"type": @"pause", @"duration": @500}]}]
+                                                synthesizer:&synthesizer
+                                                      error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  // The scroll takes 0.2 + 0.1s, which is followed by the pause
+  XCTAssertEqualWithAccuracy(0.5, synthesizer.trailingDelay, 0.0001);
+}
+
+- (void)testPauseOnlyWheelDoesNotRejectOtherSources
+{
+  NSError *error;
+  FBW3CActionsSynthesizer *synthesizer;
+  NSArray *actions = @[@{@"type": @"wheel", @"id": @"wheel", @"actions": @[@{@"type": @"pause", @"duration": @500}]},
+                       @{@"type": @"pointer", @"id": @"mouse", @"actions": @[@{@"type": @"pointerMove", @"x": @10,
+                                                                                 @"y": @10, @"duration": @100}]}];
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:&synthesizer error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCTAssertFalse(synthesizer.isWheelOnly);
+  XCTAssertEqual(1, record.eventPaths.count);
+  XCTAssertEqualWithAccuracy(0.4, synthesizer.trailingDelay, 0.0001);
+}
+
+- (void)testPointerWaitsForTheScrollInTheSameTick
+{
+  NSError *error;
+  // The scroll starts 0.2s into the second tick and lasts 0.1s, while the pointer only pauses for 0.1s there
+  NSArray *actions = @[@{@"type": @"wheel", @"id": @"wheel", @"actions": @[@{@"type": @"pause", @"duration": @10},
+                                                                           Scroll(@10, @20, @0, @5, @100)]},
+                       @{@"type": @"pointer", @"id": @"mouse", @"actions": @[@{@"type": @"pointerMove", @"x": @1,
+                                                                                @"y": @1, @"duration": @10},
+                                                                              @{@"type": @"pause", @"duration": @100},
+                                                                              @{@"type": @"pointerMove", @"x": @300,
+                                                                                @"y": @300, @"duration": @50}]}];
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:nil error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCTAssertEqual(2, record.eventPaths.count);
+  XCPointerEventPath *scrollPath = record.eventPaths.firstObject;
+  XCPointerEvent *scroll = [self scrollEventsOfPath:scrollPath].firstObject;
+  XCPointerEventPath *pointerPath = record.eventPaths.lastObject;
+  XCPointerEvent *move = nil;
+  for (XCPointerEvent *event in pointerPath.pointerEvents) {
+    if (event.destination.x == 300) {
+      move = event;
+    }
+  }
+  XCTAssertNotNil(move);
+  XCTAssertGreaterThanOrEqual(move.offset, scroll.offset + scroll.duration - 0.0001);
 }
 
 @end
