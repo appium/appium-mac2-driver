@@ -393,92 +393,143 @@ static BOOL AMWaitForWindowFlag(AMWindowHandle *handle, NSString *key, BOOL expe
   return [self minimizedWindowsOfApplication:application].count;
 }
 
-+ (nullable NSString *)windowIdentityForSnapshot:(id)snapshot error:(NSError **)error
++ (nullable NSArray<NSString *> *)windowIdentitiesForSnapshot:(id)snapshot error:(NSError **)error
 {
+  NSMutableArray<NSString *> *identities = [NSMutableArray array];
   if (gUsesUnprivilegedRoutes) {
     id accessibilityElement = [AMXCTAccessibility accessibilityElementWithSnapshot:snapshot];
     NSString *tokenHash = [AMSnapshotUtils hashWithAccessibilityElement:accessibilityElement];
     if (tokenHash.length > 0) {
-      return tokenHash;
+      [identities addObject:tokenHash];
     }
   }
   AXUIElementRef axElement = [AMSnapshotUtils createAXElementWithSnapshot:snapshot];
   if (NULL != axElement) {
     NSString *axIdentity = [AMSnapshotUtils windowIdentityForAXElement:axElement];
     CFRelease(axElement);
-    if (axIdentity.length > 0) {
-      return axIdentity;
+    if (axIdentity.length > 0 && ![identities containsObject:axIdentity]) {
+      [identities addObject:axIdentity];
     }
+  }
+  if (identities.count > 0) {
+    return identities.copy;
   }
   AMAssignError(error, [self windowErrorWithCode:AMWindowErrorFailure
                                           format:@"Cannot determine a stable identifier for the window"]);
   return nil;
 }
 
-+ (nullable NSString *)windowIdentityForWindow:(XCUIElement *)window error:(NSError **)error
++ (nullable NSString *)windowIdentityForSnapshot:(id)snapshot error:(NSError **)error
+{
+  return [self windowIdentitiesForSnapshot:snapshot error:error].firstObject;
+}
+
++ (nullable NSArray<NSString *> *)windowIdentitiesForWindow:(XCUIElement *)window error:(NSError **)error
 {
   id<XCUIElementSnapshot> snapshot = [window snapshotWithError:nil];
   if (nil == snapshot) {
     return nil;
   }
-  return [self windowIdentityForSnapshot:snapshot error:error];
+  return [self windowIdentitiesForSnapshot:snapshot error:error];
 }
 
-+ (nullable NSString *)windowIdentityForHandle:(AMWindowHandle *)handle error:(NSError **)error
++ (nullable NSString *)windowIdentityForWindow:(XCUIElement *)window error:(NSError **)error
 {
+  return [self windowIdentitiesForWindow:window error:error].firstObject;
+}
+
++ (nullable NSArray<NSString *> *)windowIdentitiesForHandle:(AMWindowHandle *)handle error:(NSError **)error
+{
+  NSMutableArray<NSString *> *identities = [NSMutableArray array];
   if (gUsesUnprivilegedRoutes && nil != handle.accessibilityElement) {
     NSString *tokenHash = [AMSnapshotUtils hashWithAccessibilityElement:handle.accessibilityElement];
     if (tokenHash.length > 0) {
-      return tokenHash;
+      [identities addObject:tokenHash];
     }
   }
-  NSString *axIdentity = [AMSnapshotUtils windowIdentityForAXElement:[handle axElement]];
-  if (axIdentity.length > 0) {
-    return axIdentity;
+  AXUIElementRef axElement = [handle axElement];
+  if (NULL != axElement) {
+    NSString *axIdentity = [AMSnapshotUtils windowIdentityForAXElement:axElement];
+    if (axIdentity.length > 0 && ![identities containsObject:axIdentity]) {
+      [identities addObject:axIdentity];
+    }
+  }
+  if (identities.count > 0) {
+    return identities.copy;
   }
   AMAssignError(error, [self windowErrorWithCode:AMWindowErrorFailure
                                           format:@"Cannot determine a stable identifier for the window"]);
   return nil;
 }
 
-+ (nullable NSArray<NSString *> *)windowIdentitiesOfApplication:(XCUIApplication *)application
-                                                          error:(NSError **)error
++ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsOfApplication:(XCUIApplication *)application
+                                                                         error:(NSError **)error
 {
-  NSMutableArray<NSString *> *identities = [NSMutableArray array];
+  NSMutableArray<NSArray<NSString *> *> *groups = [NSMutableArray array];
   NSMutableSet<NSString *> *seen = [NSMutableSet set];
 
   for (XCUIElement *window in [self windowsOfApplication:application]) {
     NSError *windowError = nil;
-    NSString *identity = [self windowIdentityForWindow:window error:&windowError];
-    if (nil == identity) {
+    NSArray<NSString *> *identities = [self windowIdentitiesForWindow:window error:&windowError];
+    if (nil == identities) {
       if (nil != windowError) {
         AMAssignError(error, windowError);
         return nil;
       }
       continue;
     }
-    if (![seen containsObject:identity]) {
-      [seen addObject:identity];
-      [identities addObject:identity];
+    BOOL alreadySeen = NO;
+    for (NSString *identity in identities) {
+      if ([seen containsObject:identity]) {
+        alreadySeen = YES;
+        break;
+      }
+    }
+    if (!alreadySeen) {
+      [seen addObjectsFromArray:identities];
+      [groups addObject:identities];
     }
   }
 
   for (AMWindowHandle *handle in [self minimizedWindowsOfApplication:application]) {
     NSError *windowError = nil;
-    NSString *identity = [self windowIdentityForHandle:handle error:&windowError];
-    if (nil == identity) {
+    NSArray<NSString *> *identities = [self windowIdentitiesForHandle:handle error:&windowError];
+    if (nil == identities) {
       if (nil != windowError) {
         AMAssignError(error, windowError);
         return nil;
       }
       continue;
     }
-    if (![seen containsObject:identity]) {
-      [seen addObject:identity];
-      [identities addObject:identity];
+    BOOL alreadySeen = NO;
+    for (NSString *identity in identities) {
+      if ([seen containsObject:identity]) {
+        alreadySeen = YES;
+        break;
+      }
+    }
+    if (!alreadySeen) {
+      [seen addObjectsFromArray:identities];
+      [groups addObject:identities];
     }
   }
 
+  return groups.copy;
+}
+
++ (nullable NSArray<NSString *> *)windowIdentitiesOfApplication:(XCUIApplication *)application
+                                                          error:(NSError **)error
+{
+  NSArray<NSArray<NSString *> *> *groups = [self windowIdentityGroupsOfApplication:application error:error];
+  if (nil == groups) {
+    return nil;
+  }
+  NSMutableArray<NSString *> *identities = [NSMutableArray arrayWithCapacity:groups.count];
+  for (NSArray<NSString *> *group in groups) {
+    if (group.count > 0) {
+      [identities addObject:group.firstObject];
+    }
+  }
   return identities.copy;
 }
 

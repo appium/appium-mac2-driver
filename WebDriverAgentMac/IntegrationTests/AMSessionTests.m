@@ -19,6 +19,7 @@
 #import "AMIntegrationTestCase.h"
 #import "AMWindowUtils.h"
 #import "FBElementCache.h"
+#import "FBExceptions.h"
 #import "FBSession.h"
 #import "FBTestMacros.h"
 #import "XCUIApplication+AMHelpers.h"
@@ -177,7 +178,45 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
   NSString *secondHandle = [self.session windowHandleForIdentity:@"stable-token-b" error:&error];
   XCTAssertNotNil(secondHandle);
   XCTAssertNotEqualObjects(firstHandle, secondHandle);
-  XCTAssertNil([self.session.elementCache elementForUUID:firstHandle]);
+  XCTAssertThrowsSpecificNamed([self.session.elementCache elementForUUID:firstHandle],
+                               NSException,
+                               FBStaleElementException);
+}
+
+- (void)testWindowHandleAssociatesMultipleIdentities
+{
+  NSError *error = nil;
+  XCTAssertNil([self.session windowHandleForIdentities:nil error:&error]);
+  XCTAssertEqualObjects(error.domain, AMWindowErrorDomain);
+  XCTAssertEqual(error.code, AMWindowErrorFailure);
+
+  error = nil;
+  XCTAssertNil([self.session windowHandleForIdentities:@[@""] error:&error]);
+  XCTAssertEqualObjects(error.domain, AMWindowErrorDomain);
+  XCTAssertEqual(error.code, AMWindowErrorFailure);
+
+  // Register both XCTest token and CGWindowID identities for a visible window,
+  // then simulate falling back to only CGWindowID after minimization.
+  error = nil;
+  NSString *handle = [self.session windowHandleForIdentities:@[@"xct-token-1", @"cgwindow:101"] error:&error];
+  XCTAssertNotNil(handle);
+  XCTAssertNil(error);
+  XCTAssertEqualObjects(handle, [self.session windowHandleForIdentities:@[@"cgwindow:101"] error:&error]);
+  XCTAssertNil(error);
+  XCTAssertEqualObjects(handle, [self.session windowHandleForIdentity:@"xct-token-1" error:&error]);
+  XCTAssertNil(error);
+
+  // Reverse direction: initially seen only via AX fallback, then resolved with both identities.
+  error = nil;
+  NSString *reverseHandle = [self.session windowHandleForIdentities:@[@"cgwindow:202"] error:&error];
+  XCTAssertNotNil(reverseHandle);
+  XCTAssertNil(error);
+  XCTAssertNotEqualObjects(handle, reverseHandle);
+  XCTAssertEqualObjects(reverseHandle,
+                        [self.session windowHandleForIdentities:@[@"xct-token-2", @"cgwindow:202"] error:&error]);
+  XCTAssertNil(error);
+  XCTAssertEqualObjects(reverseHandle, [self.session windowHandleForIdentity:@"xct-token-2" error:&error]);
+  XCTAssertNil(error);
 }
 
 @end

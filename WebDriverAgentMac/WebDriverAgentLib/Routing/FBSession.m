@@ -27,7 +27,8 @@ NSString *const FINDER_BUNDLE_ID = @"com.apple.finder";
 
 @interface FBSession ()
 @property (nonatomic, nullable) XCUIApplication *testedApplication;
-@property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *windowHandles;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *windowHandleMap;
+@property (nonatomic, copy, nullable) NSString *activeWindowHandle;
 @end
 
 @implementation FBSession
@@ -35,7 +36,7 @@ NSString *const FINDER_BUNDLE_ID = @"com.apple.finder";
 - (instancetype)init
 {
   if ((self = [super init])) {
-    _windowHandles = [NSMutableDictionary dictionary];
+    _windowHandleMap = [NSMutableDictionary dictionary];
   }
   return self;
 }
@@ -85,7 +86,8 @@ static FBSession *_activeSession = nil;
   self.testedApplication = nil;
   [self.elementCache reset];
   @synchronized (self) {
-    [self.windowHandles removeAllObjects];
+    [self.windowHandleMap removeAllObjects];
+    self.activeWindowHandle = nil;
   }
   // The recording belongs to the active session, so a stale one must not touch it
   if (_activeSession != self) {
@@ -105,10 +107,16 @@ static FBSession *_activeSession = nil;
   _activeSession = nil;
 }
 
-- (nullable NSString *)windowHandleForIdentity:(nullable NSString *)identity
-                                         error:(NSError **)error
+- (nullable NSString *)windowHandleForIdentities:(nullable NSArray<NSString *> *)identities
+                                           error:(NSError **)error
 {
-  if (0 == identity.length) {
+  NSMutableArray<NSString *> *validIdentities = [NSMutableArray array];
+  for (id identity in identities) {
+    if ([identity isKindOfClass:NSString.class] && [(NSString *)identity length] > 0) {
+      [validIdentities addObject:identity];
+    }
+  }
+  if (0 == validIdentities.count) {
     if (NULL != error) {
       *error = [NSError errorWithDomain:AMWindowErrorDomain
                                    code:AMWindowErrorFailure
@@ -117,24 +125,96 @@ static FBSession *_activeSession = nil;
     return nil;
   }
   @synchronized (self) {
-    NSString *existingHandle = self.windowHandles[identity];
-    if (nil != existingHandle) {
-      return existingHandle;
+    NSString *handle = nil;
+    for (NSString *identity in validIdentities) {
+      NSString *existingHandle = self.windowHandleMap[identity];
+      if (nil != existingHandle) {
+        handle = existingHandle;
+        break;
+      }
     }
-    NSString *newHandle = [[NSUUID UUID] UUIDString];
-    self.windowHandles[identity] = newHandle;
-    return newHandle;
+    if (nil == handle) {
+      handle = [[NSUUID UUID] UUIDString];
+    }
+    for (NSString *identity in validIdentities) {
+      self.windowHandleMap[identity] = handle;
+    }
+    return handle;
   }
+}
+
+- (nullable NSString *)windowHandleForIdentity:(nullable NSString *)identity
+                                         error:(NSError **)error
+{
+  return [self windowHandleForIdentities:(nil != identity ? @[identity] : nil) error:error];
 }
 
 - (nullable NSString *)windowHandleForWindow:(XCUIElement *)window
                                        error:(NSError **)error
 {
-  NSString *identity = [AMWindowUtils windowIdentityForWindow:window error:error];
-  if (nil == identity) {
+  NSArray<NSString *> *identities = [AMWindowUtils windowIdentitiesForWindow:window error:error];
+  if (nil == identities) {
     return nil;
   }
-  return [self windowHandleForIdentity:identity error:error];
+  return [self windowHandleForIdentities:identities error:error];
+}
+
+- (nullable NSArray<NSString *> *)windowHandlesWithError:(NSError **)error
+{
+  NSArray<NSArray<NSString *> *> *identityGroups = [AMWindowUtils windowIdentityGroupsOfApplication:self.currentApplication
+                                                                                              error:error];
+  if (nil == identityGroups) {
+    return nil;
+  }
+  NSMutableArray<NSString *> *handles = [NSMutableArray arrayWithCapacity:identityGroups.count];
+  for (NSArray<NSString *> *identities in identityGroups) {
+    NSString *handle = [self windowHandleForIdentities:identities error:error];
+    if (nil == handle) {
+      return nil;
+    }
+    if (![handles containsObject:handle]) {
+      [handles addObject:handle];
+    }
+  }
+  return handles.copy;
+}
+
+- (nullable NSString *)currentWindowHandleWithError:(NSError **)error
+{
+  XCUIElement *window = [AMWindowUtils mainWindowOfApplication:self.currentApplication];
+  if (nil != window) {
+    NSError *windowError = nil;
+    NSString *handle = [self windowHandleForWindow:window error:&windowError];
+    if (nil != handle) {
+      @synchronized (self) {
+        self.activeWindowHandle = handle;
+      }
+      return handle;
+    }
+    if (nil != windowError) {
+      if (NULL != error) {
+        *error = windowError;
+      }
+      return nil;
+    }
+  }
+
+  NSArray<NSString *> *handles = [self windowHandlesWithError:error];
+  if (nil == handles) {
+    return nil;
+  }
+  @synchronized (self) {
+    if (0 == handles.count) {
+      self.activeWindowHandle = nil;
+      return nil;
+    }
+    if (nil != self.activeWindowHandle && [handles containsObject:self.activeWindowHandle]) {
+      return self.activeWindowHandle;
+    }
+    NSString *resolvedHandle = handles.firstObject;
+    self.activeWindowHandle = resolvedHandle;
+    return resolvedHandle;
+  }
 }
 
 - (XCUIApplication *)currentApplication

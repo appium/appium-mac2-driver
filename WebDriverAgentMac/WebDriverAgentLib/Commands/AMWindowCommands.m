@@ -36,13 +36,8 @@
 
 + (id<FBResponsePayload>)handleGetWindowHandle:(FBRouteRequest *)request
 {
-  XCUIElement *window = [AMWindowUtils mainWindowOfApplication:request.session.currentApplication];
-  if (nil == window) {
-    return FBResponseWithStatus([FBCommandStatus noSuchWindowErrorWithMessage:@"The current application has no open windows"
-                                                                    traceback:nil]);
-  }
   NSError *error = nil;
-  NSString *handle = [request.session windowHandleForWindow:window error:&error];
+  NSString *handle = [request.session currentWindowHandleWithError:&error];
   if (nil == handle) {
     if (nil != error) {
       return FBResponseWithStatus([FBCommandStatus unknownErrorWithMessage:error.localizedDescription
@@ -57,22 +52,12 @@
 + (id<FBResponsePayload>)handleGetWindowHandles:(FBRouteRequest *)request
 {
   NSError *error = nil;
-  NSArray<NSString *> *identities = [AMWindowUtils windowIdentitiesOfApplication:request.session.currentApplication
-                                                                           error:&error];
-  if (nil == identities) {
+  NSArray<NSString *> *handles = [request.session windowHandlesWithError:&error];
+  if (nil == handles) {
     return FBResponseWithStatus([FBCommandStatus unknownErrorWithMessage:error.localizedDescription ?: @"Cannot list window handles"
                                                                traceback:nil]);
   }
-  NSMutableArray<NSString *> *handles = [NSMutableArray arrayWithCapacity:identities.count];
-  for (NSString *identity in identities) {
-    NSString *handle = [request.session windowHandleForIdentity:identity error:&error];
-    if (nil == handle) {
-      return FBResponseWithStatus([FBCommandStatus unknownErrorWithMessage:error.localizedDescription ?: @"Cannot determine a stable window identifier"
-                                                                 traceback:nil]);
-    }
-    [handles addObject:handle];
-  }
-  return FBResponseWithObject(handles.copy);
+  return FBResponseWithObject(handles);
 }
 
 + (id<FBResponsePayload>)handleMaximizeWindow:(FBRouteRequest *)request

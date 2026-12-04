@@ -51,6 +51,7 @@ describe('Mac2Driver - windows', {timeout: TEST_TIMEOUT}, () => {
     try {
       const minimized = (await driver.executeScript('macos: adjustWindow', [{state: 'minimized'}])) as any;
       assert.equal(minimized.isMinimized, true);
+      assert.equal(await driver.getWindowHandle(), handle);
       const handlesWhileMinimized = await driver.getWindowHandles();
       assert.ok(handlesWhileMinimized.includes(handle));
     } finally {

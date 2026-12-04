@@ -46,31 +46,3 @@ execute method.
 #### Response
 
 `string` - the recorded video file as a Base64-encoded content, or an empty string
-
-### getWindowHandle
-
-```
-GET /session/:sessionId/window
-```
-
-Returns a session-scoped stable handle identifying the active window of the current application.
-
-In the native context, only reading window handles (`GET /session/:sessionId/window` and `GET /session/:sessionId/window/handles`) is supported; `POST /session/:sessionId/window` (`switchToWindow`) and `DELETE /session/:sessionId/window` (`closeWindow`) are not implemented and return `unknown command`. Use [`macos: listWindows`](./execute-methods.md#macos-listwindows) and [`macos: adjustWindow`](./execute-methods.md#macos-adjustwindow) to inspect or manage native application windows. In a web view context, window endpoints are proxied to Chromedriver.
-
-#### Response
-
-`string` - handle of the active window
-
-### getWindowHandles
-
-```
-GET /session/:sessionId/window/handles
-```
-
-Returns session-scoped stable handles for all open windows of the current application, including minimized windows.
-
-See [`getWindowHandle`](#getwindowhandle) for native context limitations regarding `switchToWindow` and `closeWindow`.
-
-#### Response
-
-`string[]` - list of unique window handles
