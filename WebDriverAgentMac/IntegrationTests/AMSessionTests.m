@@ -212,8 +212,9 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
   XCTAssertNotNil(reverseHandle);
   XCTAssertNil(error);
   XCTAssertNotEqualObjects(handle, reverseHandle);
-  XCTAssertEqualObjects(reverseHandle,
-                        [self.session windowHandleForIdentities:@[@"xct-token-2", @"cgwindow:202"] error:&error]);
+  NSString *resolvedReverseHandle = [self.session windowHandleForIdentities:@[@"xct-token-2", @"cgwindow:202"]
+                                                                      error:&error];
+  XCTAssertEqualObjects(reverseHandle, resolvedReverseHandle);
   XCTAssertNil(error);
   XCTAssertEqualObjects(reverseHandle, [self.session windowHandleForIdentity:@"xct-token-2" error:&error]);
   XCTAssertNil(error);

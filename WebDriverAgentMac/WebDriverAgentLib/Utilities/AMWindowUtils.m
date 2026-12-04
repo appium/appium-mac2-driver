@@ -616,6 +616,41 @@ static BOOL AMWaitForWindowFlag(AMWindowHandle *handle, NSString *key, BOOL expe
   return YES;
 }
 
++ (pid_t)processIdentifierOfApplication:(XCUIApplication *)application
+{
+  @try {
+    id pidValue = [application valueForKey:@"processID"];
+    if ([pidValue respondsToSelector:@selector(intValue)]) {
+      pid_t pid = (pid_t)[pidValue intValue];
+      if (pid > 0) {
+        return pid;
+      }
+    }
+  } @catch (NSException * __unused e) {
+  }
+
+  id appElement = [AMXCTAccessibility accessibilityElementWithApplication:application];
+  if (nil != appElement) {
+    @try {
+      id pidValue = [appElement valueForKey:@"processIdentifier"];
+      if ([pidValue respondsToSelector:@selector(intValue)]) {
+        pid_t pid = (pid_t)[pidValue intValue];
+        if (pid > 0) {
+          return pid;
+        }
+      }
+    } @catch (NSException * __unused e) {
+    }
+  }
+
+  NSString *bundleID = application.am_bundleID;
+  if (nil == bundleID) {
+    return 0;
+  }
+  NSRunningApplication *runningApp = [NSRunningApplication runningApplicationsWithBundleIdentifier:bundleID].firstObject;
+  return nil != runningApp ? runningApp.processIdentifier : 0;
+}
+
 // Minimized windows are not in the XCUIElement hierarchy, but the accessibility application keeps them
 + (NSArray<AMWindowHandle *> *)minimizedWindowsOfApplication:(XCUIApplication *)application
 {
@@ -637,11 +672,11 @@ static BOOL AMWaitForWindowFlag(AMWindowHandle *handle, NSString *key, BOOL expe
   if (!AMSnapshotUtils.isAccessibilityTrusted) {
     return @[];
   }
-  NSRunningApplication *runningApp = [NSRunningApplication runningApplicationsWithBundleIdentifier:application.am_bundleID].firstObject;
-  if (nil == runningApp) {
+  pid_t pid = [self processIdentifierOfApplication:application];
+  if (pid <= 0) {
     return @[];
   }
-  AXUIElementRef appRef = AXUIElementCreateApplication(runningApp.processIdentifier);
+  AXUIElementRef appRef = AXUIElementCreateApplication(pid);
   id windows = AMCopyAXAttribute(appRef, kAXWindowsAttribute);
   CFRelease(appRef);
   for (id window in [windows isKindOfClass:NSArray.class] ? windows : @[]) {
