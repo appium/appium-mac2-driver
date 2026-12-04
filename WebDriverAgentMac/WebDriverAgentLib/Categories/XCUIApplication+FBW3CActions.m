@@ -28,25 +28,7 @@
   if (nil == synthesizer) {
     return NO;
   }
-  if (synthesizer.isKeyOnly) {
-    return [synthesizer performKeyActionsWithError:error];
-  }
-  if (synthesizer.isWheelOnly) {
-    return [synthesizer performWheelActionsWithError:error];
-  }
-  XCSynthesizedEventRecord *eventRecord = [synthesizer synthesizeWithError:error];
-  if (nil == eventRecord) {
-    return NO;
-  }
-  // A record without events (the pauses only) is not synthesized
-  if ((eventRecord.eventPaths.count > 0 || synthesizer.trailingDelay <= 0) &&
-      ![AMXCUIDeviceWrapper.sharedDevice synthesizeEvent:eventRecord error:error]) {
-    return NO;
-  }
-  if (synthesizer.trailingDelay > 0) {
-    [NSThread sleepForTimeInterval:synthesizer.trailingDelay];
-  }
-  return YES;
+  return [synthesizer performActionsWithError:error];
 }
 
 @end

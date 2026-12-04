@@ -224,4 +224,61 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
   XCTAssertGreaterThanOrEqual(move.offset, scroll.offset + scroll.duration - 0.0001);
 }
 
+- (void)testMalformedLaterScrollIsRejectedBeforeAnyDispatch
+{
+  NSError *error;
+  FBW3CActionsSynthesizer *synthesizer;
+  NSArray *actions = @[@{@"type": @"wheel", @"id": @"wheel",
+                         @"actions": @[Scroll(@1, @1, @0, @1, @0),
+                                       @{@"type": @"scroll", @"x": @1, @"y": @1, @"deltaX": @1}]}];
+  [self recordForActions:actions synthesizer:&synthesizer error:&error];
+  NSDate *start = [NSDate date];
+  XCTAssertFalse([synthesizer performActionsWithError:&error]);
+  XCTAssertTrue([error.localizedDescription containsString:@"must be numbers"], @"%@", error);
+  // The first scroll alone would take 0.2s
+  XCTAssertLessThan(-[start timeIntervalSinceNow], 0.15);
+}
+
+- (void)testTooLongPausesAreRejectedInBothRoutes
+{
+  NSArray *wheel = @[@{@"type": @"wheel", @"id": @"wheel",
+                       @"actions": @[Scroll(@1, @1, @0, @1, @0), @{@"type": @"pause", @"duration": @400000}]}];
+  NSArray *mixed = @[wheel.firstObject,
+                     @{@"type": @"pointer", @"id": @"mouse", @"actions": @[@{@"type": @"pointerMove", @"x": @10,
+                                                                               @"y": @10, @"duration": @100}]}];
+  for (NSArray *actions in @[wheel, mixed]) {
+    NSError *error;
+    FBW3CActionsSynthesizer *synthesizer = [[FBW3CActionsSynthesizer alloc] initWithActions:actions
+                                                                             forApplication:(id)nil
+                                                                               elementCache:nil
+                                                                                      error:&error];
+    NSDate *start = [NSDate date];
+    XCTAssertFalse([synthesizer performActionsWithError:&error]);
+    XCTAssertTrue([error.localizedDescription containsString:@"seconds timeout"], @"%@", error);
+    XCTAssertLessThan(-[start timeIntervalSinceNow], 0.15);
+  }
+}
+
+- (void)testKeyPauseDelaysTheScroll
+{
+  NSError *error;
+  NSArray *actions = @[@{@"type": @"key", @"id": @"keyboard",
+                         @"actions": @[@{@"type": @"pause", @"duration": @500},
+                                       @{@"type": @"keyDown", @"value": @"a"},
+                                       @{@"type": @"keyUp", @"value": @"a"}]},
+                       @{@"type": @"wheel", @"id": @"wheel",
+                         @"actions": @[@{@"type": @"pause", @"duration": @10}, Scroll(@1, @2, @0, @3, @100)]}];
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:nil error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCPointerEventPath *wheelPath = nil;
+  for (XCPointerEventPath *path in record.eventPaths) {
+    if ([self scrollEventsOfPath:path].count > 0) {
+      wheelPath = path;
+    }
+  }
+  XCTAssertNotNil(wheelPath);
+  // The scroll belongs to the second tick, which starts when the key pause is over
+  XCTAssertGreaterThanOrEqual([self scrollEventsOfPath:wheelPath].firstObject.offset, 0.7 - 0.0001);
+}
+
 @end

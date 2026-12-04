@@ -31,6 +31,12 @@ NS_ASSUME_NONNULL_BEGIN
  */
 - (BOOL)performWheelActionsWithError:(NSError **)error;
 
+/**
+ Performs the actions of any kind, using the dedicated way for the key-only and wheel-only requests.
+ The total duration of the actions must not exceed the 5 minutes timeout.
+ */
+- (BOOL)performActionsWithError:(NSError **)error;
+
 /*! The time in seconds to wait after the synthesized record, so the trailing pauses are respected */
 @property (readonly, nonatomic) NSTimeInterval trailingDelay;
 
