@@ -12,6 +12,9 @@ This attribute is equivalent to [`focused`](#focused), but unlike the latter, it
 elements in [predicate string](./locator-strategies.md#predicate-string) and
 [class chain](./locator-strategies.md#class-chain) locators.
 
+This attribute is not included in the default page source, but it can be retrieved using
+[the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
+
 ## `amIdentifier`
 
 > Example: `my-dom-id`
@@ -19,6 +22,9 @@ elements in [predicate string](./locator-strategies.md#predicate-string) and
 This attribute is equivalent to [`identifier`](#identifier), but unlike the latter, it can be used
 to locate WKWebView elements in [predicate string](./locator-strategies.md#predicate-string) and
 [class chain](./locator-strategies.md#class-chain) locators.
+
+This attribute is not included in the default page source, but it can be retrieved using
+[the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
 
 In order to expose this attribute for WKWebView elements, the [`useDomIdAsAccessibilityId`](./settings.md#usedomidasaccessibilityid)
 setting must be enabled.
@@ -31,6 +37,9 @@ This attribute is equivalent to [`frame`](#frame), but unlike the latter, it can
 WKWebView elements in [predicate string](./locator-strategies.md#predicate-string) and
 [class chain](./locator-strategies.md#class-chain) locators.
 
+This attribute is not included in the default page source, but it can be retrieved using
+[the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
+
 ## `amText`
 
 > Example: `my text`
@@ -38,7 +47,10 @@ WKWebView elements in [predicate string](./locator-strategies.md#predicate-strin
 This attribute reflects the first non-empty value out of the element's [`value`](#value), [`label`](#label), [`placeholderValue`](#placeholdervalue) and [`title`](#title) attributes, in that order. Can be an
 empty string if all of the aforementioned attributes are empty.
 
-This attribute can be used to locate WKWebView elements in [predicate string](./locator-strategies.md#predicate-string)
+This attribute is not included in the default page source, but it can be retrieved using
+[the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
+
+Can be used to locate WKWebView elements in [predicate string](./locator-strategies.md#predicate-string)
 and [class chain](./locator-strategies.md#class-chain) locators.
 
 ## `amType`
@@ -49,6 +61,9 @@ This attribute is similar to [`elementType`](#elementtype), but unlike the latte
 string value of the type (e.g. `XCUIElementTypeButton`), and can be used to locate WKWebView
 elements in [predicate string](./locator-strategies.md#predicate-string) and
 [class chain](./locator-strategies.md#class-chain) locators.
+
+This attribute is not included in the default page source, but it can be retrieved using
+[the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
 
 ## `elementType`
 
@@ -79,6 +94,16 @@ Bounds of the element's frame as a combination of its top-left corner point, plu
 height. Corresponds to the element's XCTest [`frame`](https://developer.apple.com/documentation/xcuiautomation/xcuielementattributes/frame)
 value.
 
+This attribute is not included in the default page source, but each of its constituent properties
+is included as its own attribute ([`x`](#x), [`y`](#y), [`width`](#width) and [`height`](#height)).
+The `frame` attribute can still be retrieved using [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute)
+
+## `height`
+
+> Example: `100`
+
+Matches the `height` property of [`frame`](#frame). Cannot be retrieved using [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
+
 ## `hittable`
 
 > Example: `true`
@@ -86,12 +111,15 @@ value.
 Whether the element is hittable. Corresponds to the element's XCTest [`isHittable`](https://developer.apple.com/documentation/xcuiautomation/xcuielement/ishittable)
 value.
 
+This attribute is not included in the default page source, but it can be retrieved using
+[the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
+
 ## `identifier`
 
 > Example: `identifier`
 
 Accessibility identifier of the element. Corresponds to the element's XCTest [`identifier`](https://developer.apple.com/documentation/xcuiautomation/xcuielementattributes/identifier)
-value. Can be `null`.
+value. Can be empty.
 
 In order to expose this attribute for WKWebView elements, the [`useDomIdAsAccessibilityId`](./settings.md#usedomidasaccessibilityid)
 setting must be enabled.
@@ -101,7 +129,7 @@ setting must be enabled.
 > Examples: `my label`
 
 The element's label. Corresponds to the element's XCTest [`label`](https://developer.apple.com/documentation/xcuiautomation/xcuielementattributes/label)
-value. Can be `null`.
+value. Can be empty.
 
 ## `placeholderValue`
 
@@ -122,7 +150,7 @@ value.
 > Examples: `my title`
 
 The element's title. Corresponds to the element's XCTest [`title`](https://developer.apple.com/documentation/xcuiautomation/xcuielementattributes/title)
-value. Can be `null`.
+value. Can be empty.
 
 ## `value`
 
@@ -134,3 +162,21 @@ value.
 The value of this attribute depend on the actual element type. For example, for text fields this
 could be their text contents, for sliders this could be the float position value, while for
 switches this could be either `1` or `0`.
+
+## `width`
+
+> Example: `100`
+
+Matches the `width` property of [`frame`](#frame). Cannot be retrieved using [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
+
+## `x`
+
+> Example: `0`
+
+Matches the `x` property of [`frame`](#frame). Cannot be retrieved using [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
+
+## `y`
+
+> Example: `0`
+
+Matches the `y` property of [`frame`](#frame). Cannot be retrieved using [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
