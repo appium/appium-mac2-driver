@@ -5,42 +5,45 @@ hide:
 title: Key Modifier Flags
 ---
 
-The Mac2 driver supports key modifiers for various click-related [execute methods](../reference/execute-methods.md)
-(via the `keyModifierFlags` parameter) as well as for keyboard input in [`macos: keys`](../reference/execute-methods.md#macos-keys)
-(via the `modifierFlags` property on each key descriptor).
+The Mac2 driver supports key modifiers in several [execute methods](../reference/execute-methods.md):
 
-Supported modifier flag values are based on XCTest's [XCUIElement.KeyModifierFlags](https://developer.apple.com/documentation/xcuiautomation/xcuielement/keymodifierflags),
-and should consist of one or more bitmasks, as defined in XCTest:
+* [`macos: keys`](../reference/execute-methods.md#macos-keys): via the `modifierFlags` property on
+  each key descriptor
+* All [gesture-related execute methods](../reference/execute-methods.md#gestures): via the
+  `keyModifierFlags` parameter
+
+The value of a key modifier must be an integer that combines the values of one or more key modifier
+flags, as defined in XCTest's [`XCUIKeyModifierFlags`](https://developer.apple.com/documentation/xcuiautomation/xcuielement/keymodifierflags):
 
 ```objectivec
-typedef NS_OPTIONS(NSUInteger, XCUIKeyModifierFlags) {
-   XCUIKeyModifierNone       = 0,
-   XCUIKeyModifierCapsLock   = (1UL << 0),
-   XCUIKeyModifierShift      = (1UL << 1),
-   XCUIKeyModifierControl    = (1UL << 2),
-   XCUIKeyModifierOption     = (1UL << 3),
-   XCUIKeyModifierCommand    = (1UL << 4),
-   XCUIKeyModifierFunction   = (1UL << 5),
-   // These values align with UIKeyModifierFlags and CGEventFlags.
-   XCUIKeyModifierAlphaShift = XCUIKeyModifierCapsLock,
-   XCUIKeyModifierAlternate  = XCUIKeyModifierOption,
-};
+XCUIKeyModifierCapsLock = (1UL << 0),
+XCUIKeyModifierShift    = (1UL << 1),
+XCUIKeyModifierControl  = (1UL << 2),
+XCUIKeyModifierOption   = (1UL << 3),
+XCUIKeyModifierCommand  = (1UL << 4),
+XCUIKeyModifierFunction = (1UL << 5),
 ```
 
-The values you can use for `keyModifierFlags` are therefore as follows:
+This means that individual modifier keys can be specified using the following values:
 
-| Key | User value |
-| --- |  --- |
-| Caps Lock |  `1` |
-| Shift |  `(1 << 1)` |
-| Control |  `(1 << 2)` |
-| Option |  `(1 << 3)` |
-| Command |  `(1 << 4)` |
-| Function |  `(1 << 5)` |
+| Key | Bitwise value | Integer value |
+| --- |  --- | --- |
+| Caps Lock |  `1` | `1` |
+| Shift | `(1 << 1)` | `2` |
+| Control | `(1 << 2)` | `4` |
+| Option | `(1 << 3)` | `8` |
+| Command | `(1 << 4)` | `16` |
+| Function | `(1 << 5)` | `32` |
 
-You can also combine multiple modifier keys using the bitwise OR (`|`) operator. For example, in
-order to apply the Control and Shift modifiers during a click, set `keyModifierFlags` to `(1 << 1) | (1 << 2)`.
+It is also possible to combine multiple modifier keys. Bitwise values should be combined with the
+OR (`|`) operator, whereas integer values can be summed together, for example:
+
+| Key combination | Bitwise value | Integer value |
+| --- |  --- | --- |
+| Control + Shift |  `(1 << 1) | (1 << 2)` | `6` |
+| Control + Option + Command | `(1 << 2) | (1 << 3) | (1 << 4)` | `28` |
 
 !!! note
-    Arrow-key shortcuts handled by the system, such as Control+UpArrow (Mission Control), only match if the
-    `Function` modifier (`1 << 5`) is set, like on a real keyboard. In this case set `modifierFlags` to `(1 << 2) | (1 << 5)`.
+    Arrow-key shortcuts handled by the system only match if the _Function_ modifier is set, like on
+    a real keyboard. For example, the _Control+UpArrow_ (Mission Control) shortcut requires the
+    modifier key to be set to `(1 << 2) | (1 << 5)` or `36`.
