@@ -8,8 +8,8 @@ The Mac2 driver supports various native and custom element attributes.
 
 > Example: `true`
 
-This attribute is equivalent to [`focused`](#focused), but unlike the latter, it can be used to locate WKWebView
-elements in [predicate string](./locator-strategies.md#predicate-string) and
+This attribute is equivalent to [`focused`](#focused), but unlike the latter, it can be used to
+locate WKWebView elements using [predicate string](./locator-strategies.md#predicate-string) and
 [class chain](./locator-strategies.md#class-chain) locators.
 
 This attribute is not included in the default page source, but it can be retrieved using
@@ -20,7 +20,7 @@ This attribute is not included in the default page source, but it can be retriev
 > Example: `my-dom-id`
 
 This attribute is equivalent to [`identifier`](#identifier), but unlike the latter, it can be used
-to locate WKWebView elements in [predicate string](./locator-strategies.md#predicate-string) and
+to locate WKWebView elements using [predicate string](./locator-strategies.md#predicate-string) and
 [class chain](./locator-strategies.md#class-chain) locators.
 
 This attribute is not included in the default page source, but it can be retrieved using
@@ -34,8 +34,9 @@ setting must be enabled.
 > Example: `{"x": 0,"y": 0,"width": 100,"height": 100}`
 
 This attribute is equivalent to [`frame`](#frame), but unlike the latter, it can be used to locate
-WKWebView elements in [predicate string](./locator-strategies.md#predicate-string) and
-[class chain](./locator-strategies.md#class-chain) locators.
+WKWebView elements using [predicate string](./locator-strategies.md#predicate-string) and
+[class chain](./locator-strategies.md#class-chain) locators. Such lookups also support nested paths
+(e.g. `amRect.x`).
 
 This attribute is not included in the default page source, but it can be retrieved using
 [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
@@ -50,7 +51,7 @@ empty string if all of the aforementioned attributes are empty.
 This attribute is not included in the default page source, but it can be retrieved using
 [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
 
-Can be used to locate WKWebView elements in [predicate string](./locator-strategies.md#predicate-string)
+Can be used to locate WKWebView elements using [predicate string](./locator-strategies.md#predicate-string)
 and [class chain](./locator-strategies.md#class-chain) locators.
 
 ## `amType`
@@ -59,7 +60,7 @@ and [class chain](./locator-strategies.md#class-chain) locators.
 
 This attribute is similar to [`elementType`](#elementtype), but unlike the latter, it reflects the
 string value of the type (e.g. `XCUIElementTypeButton`), and can be used to locate WKWebView
-elements in [predicate string](./locator-strategies.md#predicate-string) and
+elements using [predicate string](./locator-strategies.md#predicate-string) and
 [class chain](./locator-strategies.md#class-chain) locators.
 
 This attribute is not included in the default page source, but it can be retrieved using
@@ -96,13 +97,17 @@ value.
 
 This attribute is not included in the default page source, but each of its constituent properties
 is included as its own attribute ([`x`](#x), [`y`](#y), [`width`](#width) and [`height`](#height)).
-The `frame` attribute can still be retrieved using [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute)
+The full `frame` attribute can still be retrieved using [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
 
 ## `height`
 
 > Example: `100`
 
 Matches the `height` property of [`frame`](#frame). Cannot be retrieved using [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
+
+This attribute is supported in element lookups using [XPath](./locator-strategies.md#xpath), but
+not [predicate string](./locator-strategies.md#predicate-string) or [class chain](./locator-strategies.md#class-chain)
+- use [`amRect.height`](#amrect) instead.
 
 ## `hittable`
 
@@ -169,14 +174,26 @@ switches this could be either `1` or `0`.
 
 Matches the `width` property of [`frame`](#frame). Cannot be retrieved using [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
 
+This attribute is supported in element lookups using [XPath](./locator-strategies.md#xpath), but
+not [predicate string](./locator-strategies.md#predicate-string) or [class chain](./locator-strategies.md#class-chain)
+- use [`amRect.width`](#amrect) instead.
+
 ## `x`
 
 > Example: `0`
 
 Matches the `x` property of [`frame`](#frame). Cannot be retrieved using [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
 
+This attribute is supported in element lookups using [XPath](./locator-strategies.md#xpath), but
+not [predicate string](./locator-strategies.md#predicate-string) or [class chain](./locator-strategies.md#class-chain)
+- use [`amRect.x`](#amrect) instead.
+
 ## `y`
 
 > Example: `0`
 
 Matches the `y` property of [`frame`](#frame). Cannot be retrieved using [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
+
+This attribute is supported in element lookups using [XPath](./locator-strategies.md#xpath), but
+not [predicate string](./locator-strategies.md#predicate-string) or [class chain](./locator-strategies.md#class-chain)
+- use [`amRect.y`](#amrect) instead.

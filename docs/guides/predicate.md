@@ -2,178 +2,265 @@
 title: Predicate Locator Strategy
 ---
 
-The Mac2 driver supports searching elements using the _predicate string_ and _class chain_
-[locator search strategies](../reference/locator-strategies.md). They are powered by Apple XCTest, provide
-flexibility and are much faster than XPath. Predicates can be used to restrict a set of elements to
-select only those for which some condition evaluates to true.
+The Mac2 driver supports element lookup using the [predicate string locator strategy](../reference/locator-strategies.md#predicate-string).
+It is powered by XCTest and is much faster than XPath.
 
-!!! tip
+Predicate strings can be used to find elements only using one or more of their _own_ properties.
+Properties of _other_ elements (parents/siblings/children) cannot be used in such selectors - if
+those are required, prefer using the [Class Chain locator strategy](./class-chain.md) instead.
 
-    In addition to the examples listed here, make sure to check the links in the
-    [More Information](#more-information) section below!
+The strategy can be referenced using the name `predicate string` (or `-ios predicate string` for
+clients that do not support the former name).
 
-## Quick Examples
+## General Syntax
 
-=== "Predicate String"
+The syntax of the predicate locator strategy is based on the syntax defined in Apple's [Predicate Programming Guide](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Predicates/AdditionalChapters/Introduction.html),
+though the driver aims to only support a subset of the full syntax.
 
-    ```java
-    // java
-    driver.findElements(AppiumBy.iOSNsPredicateString("enabled == 1 AND label CONTAINS 'yolo'"));
-    ```
+A single predicate string must therefore consist of three parts:
 
-=== "Class Chain"
+* Left-hand expression: typically one of the supported [element attributes](../reference/element-attributes.md)
+* Right-hand expression: typically one or more possible values for an element attribute
+* Operator: how to compare the expressions, e.g., equality, regex match, inclusion, etc.
 
-    ```java
-    // java
-    driver.findElements(AppiumBy.iOSClassChain("**/XCUIElementTypeWindow[`label LIKE '*yolo*'`]"));
-    ```
+The order of the two expressions can also be swapped, and multiple predicate strings can also be
+combined into a compound predicate.
 
-The predicate string example would select all enabled elements, whose label contains `yolo`, while
-the class chain example would find all elements of type `XCUIElementTypeWindow` whose label
-contains `yolo`. Class chain queries allow to create much more complicated search expressions
-and may contain multiple predicates. Check the [Class Chain Locator Strategy](./class-chain.md)
-article for how to build such queries.
+Here are a few simple examples with XPath equivalents:
 
-## Available Attributes
+* Elements whose `enabled` attribute is `true`:
 
-All supported element [attributes](../reference/element-attributes.md) can be used in predicate expressions.
-A few of them have no native XCTest equivalent that predicate expressions can reference directly,
-so they are only usable through their `am`-prefixed alias:
-[`amRect`](../reference/element-attributes.md#amrect), [`amText`](../reference/element-attributes.md#amtext),
-[`amType`](../reference/element-attributes.md#amtype) and
-[`amHasKeyboardInputFocus`](../reference/element-attributes.md#amhaskeyboardinputfocus). Separately,
-[`amIdentifier`](../reference/element-attributes.md#amidentifier) is the only reliable way to match
-`WKWebView` web elements by their DOM id - see
-[`useDomIdAsAccessibilityId`](../reference/settings.md#usedomidasaccessibilityid) - e.g. `amIdentifier == 'done'`.
+    === "Predicate String"
 
-## Basic Comparisons
+        ```
+        enabled == true
+        ```
 
-* `=` , `==` - The left-hand expression is equal to the right-hand expression:
-  ```java
-  // java
-  driver.findElements(AppiumBy.iOSNsPredicateString("label == 'Olivia'"));
+    === "XPath"
 
-  // same in Xpath:
-  driver.findElements(AppiumBy.xpath("//*[@label = 'Olivia']"));
-  ```
+        ```
+        //*[@enabled = 'true']
+        ```
 
-* `>=` , `=>` - The left-hand expression is greater than or equal to the right-hand expression.
+* Elements whose `label` attribute contains `yolo`:
 
-* `<=` , `=<` - The left-hand expression is less than or equal to the right-hand expression.
+    === "Predicate String"
 
-* `>` - The left-hand expression is greater than the right-hand expression.
+        ```
+        label CONTAINS 'yolo'
+        ```
 
-* `<` - The left-hand expression is less than the right-hand expression.
+    === "XPath"
 
-* `!=` , `<>` - The left-hand expression is not equal to the right-hand expression.
+        ```
+        //*[contains(@label, 'yolo')]
+        ```
 
-* `BETWEEN` - The left-hand expression is between, or equal to either of, the values specified in
-  the right-hand side. The right-hand side is a two value array (an array is required to specify
-  order) giving upper and lower bounds. For example, `1 BETWEEN { 0 , 33 }`.
+* Elements whose `enabled` attribute is `true` and whose `label` attribute contains `yolo`:
 
-## Boolean Value Predicates
+    === "Predicate String"
 
-* `TRUEPREDICATE` - A predicate that always evaluates to `TRUE` .
+        ```
+        enabled == true AND label CONTAINS 'yolo'
+        ```
 
-* `FALSEPREDICATE` - A predicate that always evaluates to `FALSE`.
+    === "XPath"
 
-## Basic Compound Predicates
+        ```
+        //*[@enabled = 'true' and contains(@label, 'yolo')]
+        ```
 
-* `AND` , `&&` - Logical AND.
+## Expression Rules
 
-* `OR` , `||` - Logical OR.
+### Supported Element Attributes
 
-* `NOT` , `!` - Logical NOT.
+For native element lookups, all supported [element attributes](../reference/element-attributes.md)
+can be used, except for `x`, `y`, `width` and `height`.
 
-## String Comparisons
+For WKWebView web element lookups, several attributes have no native XCTest equivalent, so lookups
+based on those attributes must instead use their `am`-prefixed aliases:
 
-String comparisons are by default case and diacritic sensitive. You can modify an operator using the
-key characters `c` and `d` within square braces to specify case and diacritic insensitivity
-respectively, for example, `value BEGINSWITH[cd] 'bar'`.
+|Original attributes|Alias attribute|
+|---|---|
+|`elementType`|`amType`|
+|`identifier`|`amIdentifier`|
+|`value`, `label`, `placeholderValue`, `title`|`amText`|
+|`focused`|`amHasKeyboardInputFocus`|
+|`frame`|`amRect`|
 
-* `BEGINSWITH` - The left-hand expression begins with the right-hand expression.
+Separately, `amIdentifier` is the only reliable way to match WKWebView web elements using their DOM
+id, by enabling the [`useDomIdAsAccessibilityId`](../reference/settings.md#usedomidasaccessibilityid)
+setting.
 
-    ```java
-    driver.findElement(AppiumBy.iOSNsPredicateString("amType == 'XCUIElementTypeButton' AND identifier BEGINSWITH '_XCUI:'"));
+### Value Syntax
 
-    // same in Xpath:
-    driver.findElement(AppiumBy.xpath("//XCUIElementTypeButton[starts-with(@identifier, '_XCUI:')]"));
-    ```
+The driver supports multiple value types in predicate string expressions:
 
-* `CONTAINS` - The left-hand expression contains the right-hand expression.
+* Null values
+    * `NULL` or `NIL`
+* Booleans
+    * `FALSE` or `NO`
+    * `TRUE` or `YES`
+* Numbers
+    * Standard integer and fixed-point notation (e.g. `1`, `27`, `2.71828`, `19.75`)
+    * Floating point notation with exponential (e.g. `9.2e-5`)
+    * Binary digit sequences prefixed with `0b` (e.g. `0b1010`)
+    * Octal numbers (3 digits) prefixed with `\` (e.g. `\123`)
+    * Octal digit sequences prefixed with `0o` (e.g. `0o337`)
+    * Hexadecimal numbers (2 digits) prefixed with `\x` or `\X` (e.g. `\xAB`)
+    * Hexadecimal digit sequences prefixed with `0x` (e.g. `0xABCD`)
+    * Unicode numbers (4 hex digits) prefixed with `\u` or `\U` (e.g. `\uABCD`)
+* Strings
+    * Single- or double-quoted strings are equivalent, e.g. (`"text"` is the same as `'text'`)
+    * Mixing single and double quotes does _not_ cause them to terminate each other (e.g. `"a'b'c"`
+      is equivalent to a space-separated concatenation of `a, 'b', c`)
+* Arrays
+    * Items must be comma-separated and wrapped with curly braces (e.g. `{ 'comma', 'separated', 'literal', 'array' }`)
+* Other
+    * `SELF` - references the object being evaluated
 
-    ```java
-    driver.findElement(AppiumBy.iOSNsPredicateString("amType == 'XCUIElementTypeButton' AND label CONTAINS 'opera'"));
+## Operator Rules
 
-    // same in Xpath:
-    driver.findElement(AppiumBy.xpath("//XCUIElementTypeButton[contains(@label, 'opera')]"));
-    ```
+The driver supports multiple categories of predicate operators.
 
-* `ENDSWITH` - The left-hand expression ends with the right-hand expression.
+### Basic Comparisons
 
-* `LIKE` - The left hand expression equals the right-hand expression: `?` and `*` are allowed as
-  wildcard characters, where `?` matches 1 character and `*` matches 0 or more characters.
+* `=` , `==` - the left-hand and right-hand expressions are equal
 
-    ```java
-    driver.findElement(AppiumBy.iOSNsPredicateString("label LIKE '*Total: $*'"));
-    ```
+* `!=` , `<>` - the left-hand and right-hand expressions are not equal
 
-* `MATCHES` - The left hand expression equals the right hand expression using a regex-style
+* `>` - the left-hand expression is greater than the right-hand expression
+
+* `<` - the left-hand expression is lesser than the right-hand expression
+
+* `>=` , `=>` - the left-hand expression is greater than or equal to the right-hand expression
+
+* `<=` , `=<` - the left-hand expression is lesser than or equal to the right-hand expression
+
+* `BETWEEN` - the left-hand expression is between, or equal to either of, the values specified in
+  the right-hand expression. The right-hand expression must be an array consisting of two items -
+  the upper and lower bound (e.g. `1 BETWEEN { 0 , 33 }`).
+
+### String Comparisons
+
+String comparisons are by default case and diacritic sensitive, but this can be changed using a
+postfix. The postfix must include both square braces, and contain the `c` character to specify
+case insensitivity, and/or the `d` character to specify diacritic insensitivity:
+
+=== "Default"
+
+    `value BEGINSWITH 'bar'`
+
+=== "Case insensitive"
+
+    `value BEGINSWITH[c] 'bar'`
+
+=== "Diacritic insensitive"
+
+    `value BEGINSWITH[d] 'bar'`
+
+=== "Case and diacritic insensitive"
+
+    `value BEGINSWITH[cd] 'bar'`
+
+The following string comparison operators are supported:
+
+* `BEGINSWITH` - the left-hand expression begins with the right-hand expression:
+
+    === "Predicate String"
+
+        ```
+        identifier BEGINSWITH '_XCUI:'
+        ```
+
+    === "XPath"
+
+        ```
+        //*[starts-with(@identifier, '_XCUI:')]
+        ```
+
+* `CONTAINS` - the left-hand expression contains the right-hand expression:
+
+    === "Predicate String"
+
+        ```
+        label CONTAINS 'opera'
+        ```
+
+    === "XPath"
+
+        ```
+        //*[contains(@label, 'opera')]
+        ```
+
+* `ENDSWITH` - the left-hand expression ends with the right-hand expression:
+
+    === "Predicate String"
+
+        ```
+        label ENDSWITH 'opera'
+        ```
+
+    === "XPath"
+
+        ```
+        //*[ends-with(@label, 'opera')]
+        ```
+
+* `LIKE` - the left hand expression equals the right-hand expression using a limited
+  regex-style comparison - `?` and `*` are allowed as wildcard characters, where `?` matches 1
+  character and `*` matches 0 or more characters:
+
+    === "Predicate String"
+
+        ```
+        label LIKE '*Total: $*'
+        ```
+
+    === "XPath"
+
+        ```
+        //*[matches(@label, '.*Total: $.*')]
+        ```
+
+* `MATCHES` - the left hand expression equals the right hand expression using a regex-style
   comparison according to ICU v3 (for more details see the ICU User Guide for
-  [Regular Expressions](http://userguide.icu-project.org/strings/regexp)).
+  [Regular Expressions](https://unicode-org.github.io/icu/userguide/strings/regexp.html)):
 
-    ```java
-    driver.findElement(AppiumBy.iOSNsPredicateString("value MATCHES '.*of [1-9]'"));
-    ```
+    === "Predicate String"
 
-## Aggregate Operations
+        ```
+        value MATCHES '.*of [1-9]'
+        ```
 
-* `IN` - Equivalent to an SQL IN operation, the left-hand side must appear in the collection
-  specified by the right-hand side. For example, `identifier IN { 'Ben', 'Melissa', 'Matthew' }`.
-  The collection may be an array, a set, or a dictionary (in the case of a dictionary, its values
-  are used).
+    === "XPath"
 
-## Identifiers
+        ```
+        //*[matches(@value, '.*of [1-9]')]
+        ```
 
-* **C style identifier** - Any C style identifier that is not a reserved word.
+### Aggregate Operations
 
-* **\#symbol** - Used to escape a reserved word into a user identifier.
+* `IN` - equivalent to an SQL `IN` operation, the left-hand side must appear in the collection
+  specified by the right-hand side (e.g. `identifier IN { 'Ben', 'Melissa', 'Matthew' }`).
+  The collection may be an array, set, or dictionary (for a dictionary, its values are used).
 
-* **[\\]{octaldigit}{3}** - Used to escape an octal number ( ```\``` followed by 3 octal digits).
+## Compound Predicate Rules
 
-* **[\\][xX]{hexdigit}{2}** - Used to escape a hex number ( ```\x``` or ```\X``` followed by 2 hex digits).
+Compound predicates are created by combining two or more predicates using one of the following
+operators:
 
-* **[\\][uU]{hexdigit}{4}** - Used to escape a Unicode number ( ```\u``` or ```\U``` followed by 4 hex digits).
+* `AND` or `&&` - logical AND
 
-## Literals
+* `OR` or `||` - logical OR
 
-Single and double quotes produce the same result, but they do not terminate each other. For example,
-`"abc"` and `'abc'` are identical, whereas `"a'b'c"` is equivalent to a space-separated
-concatenation of `a, 'b', c`.
+* `NOT` or `!` - logical NOT
 
-* `FALSE` , `NO` - Logical false.
+The following keywords can also be used to substitute any predicate:
 
-* `TRUE` , `YES` - Logical true.
+* `TRUEPREDICATE` - a predicate that always evaluates to `TRUE`
 
-* `NULL` , `NIL` - A null value.
-
-* `SELF` - Represents the object being evaluated.
-
-* `"text"` - A character string.
-
-* `'text'` - A character string.
-
-* **Comma-separated literal array** - For example, `{ 'comma', 'separated', 'literal', 'array' }` .
-
-* **Standard integer and fixed-point notations** - For example, `1 , 27 , 2.71828 , 19.75` .
-
-* **Floating-point notation with exponentiation** - For example, `9.2e-5` .
-
-* `0x` - Prefix used to denote a hexadecimal digit sequence.
-
-* `0o` - Prefix used to denote an octal digit sequence.
-
-* `0b` - Prefix used to denote a binary digit sequence.
+* `FALSEPREDICATE` - a predicate that always evaluates to `FALSE`
 
 ## Reserved Keywords
 
@@ -183,8 +270,5 @@ The following keywords are reserved:
 ENDSWITH, BETWEEN, NULL, NIL, SELF, TRUE, YES, FALSE, NO, FIRST, LAST, SIZE, ANYKEY, SUBQUERY,
 CAST, TRUEPREDICATE, FALSEPREDICATE`
 
-## More Information
-
-* [Apple Developer documentation on Predicates](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Predicates/AdditionalChapters/Introduction.html)
-* [NSPredicate Cheat Sheet](https://academy.realm.io/posts/nspredicate-cheatsheet/)
-* [Class Chain Locator Strategy](./class-chain.md)
+In order to use any of these keywords as a user identifier, they must be escaped using a hash
+(`#`), e.g. `#CONTAINS`.

@@ -55,9 +55,9 @@ This strategy is an alias for the [`name` strategy](#name).
 
 ## Predicate String
 
-|<div style="width:9em">Name</div>|Speed Ranking|Example|
+|Name|Speed Ranking|Example|
 |---|---|---|
-|`predicate string`|⭐⭐⭐⭐⭐|`(identifier == 'done' OR value == 'done') AND elementType IN {'XCUIElementTypeButton', 'XCUIElementTypeCheckBox'}`|
+|`-ios predicate string` or `predicate string`|⭐⭐⭐⭐⭐|`(identifier == 'done' OR value == 'done') AND elementType IN {'XCUIElementTypeButton', 'XCUIElementTypeCheckBox'}`|
 
 This strategy is mapped to the native XCTest predicate locator. Refer to the
 [Predicate Locator Strategy guide](../guides/predicate.md) for more details on how to build effective
@@ -73,9 +73,9 @@ in such locators.
 
 ## Class Chain
 
-|<div style="width:7em">Name</div>|Speed Ranking|Example|
+|Name|Speed Ranking|Example|
 |---|---|---|
-|`class chain`|⭐⭐⭐⭐|`**/XCUIElementTypeGroup[$identifier == 'done' OR value == 'done'$]/XCUIElementTypeButton[-1]`|
+|`-ios class chain` or `class chain`|⭐⭐⭐⭐|`**/XCUIElementTypeGroup[$identifier == 'done' OR value == 'done'$]/XCUIElementTypeButton[-1]`|
 
 This strategy is mapped to the native XCTest predicate locator, but with respect to the actual
 element tree hierarchy. Such locators are basically a supertype of [predicate string](#predicate-string).
