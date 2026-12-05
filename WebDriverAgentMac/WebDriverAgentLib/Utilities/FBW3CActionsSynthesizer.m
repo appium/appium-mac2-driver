@@ -955,6 +955,14 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
 #define MAX_KEY_ACTIONS_PAUSES_MS 300000
 #define MAX_KEY_ACTIONS_DURATION_SEC 300
 
+// Must run before the construction of an item, as its initializer reads the duration without any checks
+static BOOL FBValidateWheelItem(NSDictionary<NSString *, id> *actionItem, NSError **error)
+{
+  return [[actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_SCROLL]
+    ? [FBWheelScrollItem validateActionItem:actionItem error:error]
+    : [FBWheelPauseItem validateActionItem:actionItem error:error];
+}
+
 static BOOL FBIsScrollItem(NSDictionary<NSString *, id> *actionItem, BOOL isWheel)
 {
   return isWheel && [[actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_SCROLL];
@@ -1316,6 +1324,9 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
   FBW3CGestureItemsChain *chain = [[FBW3CGestureItemsChain alloc] init];
   NSUInteger tick = 0;
   for (NSDictionary<NSString *, id> *actionItem in processedItems) {
+    if (!FBValidateWheelItem(actionItem, error)) {
+      return nil;
+    }
     Class itemClass = [FBWheelItemsMapping() objectForKey:[actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE]];
     double tickBase = nil != self.tickBaseDurations && tick < self.tickBaseDurations.count
       ? self.tickBaseDurations[tick].doubleValue : 0;
@@ -1746,10 +1757,7 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
     }
     // Nothing must be dispatched if any of the later items is malformed
     for (NSDictionary<NSString *, id> *item in items) {
-      BOOL isValid = [[item objectForKey:FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_SCROLL]
-        ? [FBWheelScrollItem validateActionItem:item error:error]
-        : [FBWheelPauseItem validateActionItem:item error:error];
-      if (!isValid) {
+      if (!FBValidateWheelItem(item, error)) {
         return NO;
       }
     }

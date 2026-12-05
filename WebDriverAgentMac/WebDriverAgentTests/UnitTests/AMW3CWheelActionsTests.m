@@ -291,7 +291,7 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
       [self assertItemsAreRejected:@[item] message:@"must be integers"];
     }
   }
-  for (id value in @[@"500", @YES, @1.5, @-1]) {
+  for (id value in @[@"500", @YES, @1.5, @-1, [NSNull null]]) {
     NSMutableDictionary *item = valid.mutableCopy;
     item[@"duration"] = value;
     [self assertItemsAreRejected:@[item] message:@"Duration must be"];
