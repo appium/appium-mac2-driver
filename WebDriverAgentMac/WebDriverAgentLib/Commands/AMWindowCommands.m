@@ -22,6 +22,8 @@
 {
   return
   @[
+    [[FBRoute GET:@"/window"] respondWithTarget:self action:@selector(handleGetWindowHandle:)],
+    [[FBRoute GET:@"/window/handles"] respondWithTarget:self action:@selector(handleGetWindowHandles:)],
     [[FBRoute POST:@"/window/maximize"] respondWithTarget:self action:@selector(handleMaximizeWindow:)],
     [[FBRoute POST:@"/window/fullscreen"] respondWithTarget:self action:@selector(handleFullscreenWindow:)],
     [[FBRoute POST:@"/window/minimize"] respondWithTarget:self action:@selector(handleMinimizeWindow:)],
@@ -31,6 +33,32 @@
 }
 
 #pragma mark - Commands
+
++ (id<FBResponsePayload>)handleGetWindowHandle:(FBRouteRequest *)request
+{
+  NSError *error = nil;
+  NSString *handle = [request.session currentWindowHandleWithError:&error];
+  if (nil == handle) {
+    if (nil != error) {
+      return FBResponseWithStatus([FBCommandStatus unknownErrorWithMessage:error.localizedDescription
+                                                                 traceback:nil]);
+    }
+    return FBResponseWithStatus([FBCommandStatus noSuchWindowErrorWithMessage:@"The current application has no open windows"
+                                                                    traceback:nil]);
+  }
+  return FBResponseWithObject(handle);
+}
+
++ (id<FBResponsePayload>)handleGetWindowHandles:(FBRouteRequest *)request
+{
+  NSError *error = nil;
+  NSArray<NSString *> *handles = [request.session windowHandlesWithError:&error];
+  if (nil == handles) {
+    return FBResponseWithStatus([FBCommandStatus unknownErrorWithMessage:error.localizedDescription ?: @"Cannot list window handles"
+                                                               traceback:nil]);
+  }
+  return FBResponseWithObject(handles);
+}
 
 + (id<FBResponsePayload>)handleMaximizeWindow:(FBRouteRequest *)request
 {

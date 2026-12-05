@@ -66,6 +66,76 @@ extern NSString *const FINDER_BUNDLE_ID;
 - (void)kill;
 
 /**
+ Returns a stable, session-scoped W3C window handle for the given stable window identities
+ (binding all provided identities to the same handle) without storing any element in the
+ LRU elementCache.
+
+ @param identities Non-empty list of opaque stable window identity keys for a single window
+ @param error Populated if no non-empty identity is provided
+ @return A stable window handle string, or nil if no identity is available
+ */
+- (nullable NSString *)windowHandleForIdentities:(nullable NSArray<NSString *> *)identities
+                                           error:(NSError **)error;
+
+/**
+ Returns a stable, session-scoped W3C window handle for the given stable window identity
+ without storing any element in the LRU elementCache.
+
+ @param identity Opaque stable window identity key (for example from AMWindowUtils)
+ @param error Populated if identity is nil or empty
+ @return A stable window handle string, or nil if identity is unavailable
+ */
+- (nullable NSString *)windowHandleForIdentity:(nullable NSString *)identity
+                                         error:(NSError **)error;
+
+/**
+ Returns a stable, session-scoped W3C window handle for the given window element
+ without storing the element in the LRU elementCache.
+
+ @param window The window element to obtain a handle for
+ @param error Populated if the window exists but no stable identity can be obtained
+ @return A stable window handle string, or nil if the window no longer exists or cannot be identified
+ */
+- (nullable NSString *)windowHandleForWindow:(XCUIElement *)window
+                                       error:(NSError **)error;
+
+/**
+ Resolves any aliased window handle (created when previously separate identities are
+ later observed on the same window) to its canonical handle.
+
+ @param handle A window handle previously returned by this session
+ @return The canonical window handle, or handle unchanged if it is not aliased
+ */
+- (NSString *)canonicalWindowHandleForHandle:(NSString *)handle;
+
+/**
+ Updates liveness tracking for cached window handles and prunes entries that have been
+ absent across multiple full window enumerations.
+
+ @param liveHandles The set of handles observed in the latest full window enumeration
+ */
+- (void)pruneWindowHandlesWithLiveHandles:(NSSet<NSString *> *)liveHandles;
+
+/**
+ Returns the current W3C window handle for the active application, preserving the handle
+ when the window is minimized and no visible windows remain.
+ Returns nil without populating error if the application has no open windows.
+
+ @param error Populated if an open window cannot be stably identified
+ @return Current window handle string, or nil if there are no open windows or on error
+ */
+- (nullable NSString *)currentWindowHandleWithError:(NSError **)error;
+
+/**
+ Returns stable W3C window handles for all open windows of the active application,
+ including minimized windows, in order without duplicates.
+
+ @param error Populated if an open window cannot be stably identified
+ @return Array of window handle strings, or nil on error
+ */
+- (nullable NSArray<NSString *> *)windowHandlesWithError:(NSError **)error;
+
+/**
  Launch an application with given bundle identifier in scope of current session.
 
  @param bundleIdentifier Valid bundle identifier of the application to be launched

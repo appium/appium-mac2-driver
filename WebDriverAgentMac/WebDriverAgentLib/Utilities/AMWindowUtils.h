@@ -106,6 +106,72 @@ extern NSString *const AMWindowStateFullscreen;
  */
 + (NSUInteger)minimizedWindowsCountOfApplication:(XCUIApplication *)application;
 
+/**
+ Returns all available stable opaque identity strings for the given window snapshot
+ (for example both the XCTest accessibility token hash and the CGWindowID when available).
+ Populates error with AMWindowErrorFailure if neither identity can be obtained.
+
+ @returns Non-empty array of stable window identity strings, or nil on failure
+ */
++ (nullable NSArray<NSString *> *)windowIdentitiesForSnapshot:(id)snapshot error:(NSError **)error;
+
+/**
+ Returns a stable opaque identity string for the given window snapshot.
+ Populates error with AMWindowErrorFailure if neither the accessibility token nor
+ the CGWindowID can be obtained.
+
+ @returns A stable window identity string, or nil on failure
+ */
++ (nullable NSString *)windowIdentityForSnapshot:(id)snapshot error:(NSError **)error;
+
+/**
+ Returns all available stable opaque identity strings for the given window element.
+ Populates error with the snapshot error if taking a snapshot fails, or with
+ AMWindowErrorFailure if the window exists but cannot be stably identified.
+
+ @returns Non-empty array of stable window identity strings, or nil if unavailable
+ */
++ (nullable NSArray<NSString *> *)windowIdentitiesForWindow:(XCUIElement *)window error:(NSError **)error;
+
+/**
+ Returns a stable opaque identity string for the given window element.
+ Populates error with the snapshot error if taking a snapshot fails, or with
+ AMWindowErrorFailure if the window exists but cannot be stably identified.
+
+ @returns A stable window identity string, or nil if unavailable
+ */
++ (nullable NSString *)windowIdentityForWindow:(XCUIElement *)window error:(NSError **)error;
+
+/**
+ Returns all available stable opaque identity strings for the main visible window
+ of the application without taking a redundant snapshot of the chosen window.
+ Returns nil without setting error if the application has no visible windows.
+
+ @returns Non-empty array of stable window identity strings, or nil if no visible window exists or on error
+ */
++ (nullable NSArray<NSString *> *)mainWindowIdentitiesOfApplication:(XCUIApplication *)application
+                                                              error:(NSError **)error;
+
+/**
+ Returns groups of stable opaque identity strings for all identifiable open windows
+ of the application, including minimized windows, in order without duplicates. Each
+ element is the list of known identities for a single window. Unidentifiable windows
+ are skipped as long as at least one window can be identified.
+
+ @returns Array of window identity groups, or nil if open windows exist but none can be identified
+ */
++ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsOfApplication:(XCUIApplication *)application
+                                                                         error:(NSError **)error;
+
+/**
+ Returns stable opaque identity strings for all open windows of the application,
+ including minimized windows, in order without duplicates.
+
+ @returns Array of window identity strings, or nil if an open window cannot be stably identified
+ */
++ (nullable NSArray<NSString *> *)windowIdentitiesOfApplication:(XCUIApplication *)application
+                                                          error:(NSError **)error;
+
 @end
 
 NS_ASSUME_NONNULL_END
