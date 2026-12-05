@@ -16,9 +16,12 @@ gesture must be constructed in order to be actually recognized by the operating 
     * Only the `pointer`, `key` and `wheel` input sources are supported
     * Only the `mouse` pointing device type (`pointerType`) is supported
 
-Here is a short list of examples for the most common macOS pointer gestures:
+## Pointer Gestures
 
-## Click
+Here is a short list of examples for the most common macOS pointer gestures (using the `pointer`
+input source):
+
+### Click
 
 ```json
 [
@@ -31,7 +34,7 @@ Here is a short list of examples for the most common macOS pointer gestures:
 
 The click duration should be 0-125 ms.
 
-## Right Click
+### Right Click
 
 ```json
 [
@@ -43,7 +46,7 @@ The click duration should be 0-125 ms.
 
 The click duration should be 0-125 ms.
 
-## Double Click
+### Double Click
 
 ```json
 [
@@ -58,7 +61,7 @@ The click duration should be 0-125 ms.
 
 The duration between the two clicks should be 600-1000 ms.
 
-## Drag & Drop
+### Drag & Drop
 
 ```json
 [
@@ -76,7 +79,7 @@ smaller velocity).
 It is possible to add more `pointerMove` actions before releasing the mouse button to simulate
 complex cursor paths. Note that the Mac2 driver limits action durations to 5 minutes.
 
-## Hover
+### Hover
 
 ```json
 [
@@ -93,8 +96,21 @@ In general, any `pointerMove` action while the cursor is not depressed (not prec
 
 ## Key Presses
 
-Send the `key` input source as a standalone action. Combining it with a `pointer` source in the
-same request is supported, but modifiers are not reliably kept pressed between the keys then.
+Key presses require using the `key` input source. Each key press requires two events: a `keyDown`
+event, followed by a `keyUp` event.
+
+The following values are supported as key modifiers:
+
+|Modifier|Key value|
+|---|---|
+|Control|`\uE009`|
+|Shift|`\uE008`|
+|Option|`\uE00A`|
+|Command|`\uE03D`|
+
+The `NULL` key (`\uE000`) can also be used to release all pressed modifiers.
+
+As an example, the following snippet sends the `Control+d -> Control+e` key combinations:
 
 ```json
 [
@@ -108,29 +124,29 @@ same request is supported, but modifiers are not reliably kept pressed between t
 ]
 ```
 
-This snippet presses the Control key (`\uE009`), types `d` and `e` while it is held, and then
-releases it. The supported modifiers are Control (`\uE009`), Shift (`\uE008`), Option (`\uE00A`)
-and Command (`\uE03D`). The NULL key (`\uE000`) releases all the pressed modifiers when it goes down.
+A `keyUp` event for a key that is not pressed is rejected, and every pressed key must be released
+at the end. The only exception is a modifier released by the `NULL` key: `Shift↓ NULL↓ NULL↑ Shift↑`
+is valid, as the trailing `keyUp` of Shift is still accepted.
 
-In key-only requests, every key is either pressed or released. A repeated `keyDown` of a pressed key
-is a key repeat, and a single `keyUp` releases the key, so `a↓ a↓ a↑` is valid. A `keyUp` of a key
-that is not pressed is rejected, and every pressed key must be released at the end. The only exception
-is a modifier released by the NULL key: `Shift↓ NULL↓ NULL↑ Shift↑` is valid, as the trailing `keyUp`
-of Shift is still accepted.
+It is recommended to specify key presses in a standalone action instead of combining them with a
+`pointer` source in the same request. While combining sources is supported, this slightly changes
+the action behavior and may result in key modifiers not being reliably kept pressed between the
+keys:
 
-In key-only requests, regular keys are typed when their `keyDown` is processed, with the modifiers
-pressed at that moment, so `keyDown` of `a` twice types `a` twice. If a `key` source is combined with
-a `pointer` source, regular keys are typed when their `keyUp` is processed instead, and every
-`keyDown` must have a matching `keyUp`, so a repeated `keyDown` such as `a↓ a↓ a↑` is rejected.
+* In `key`-only requests, regular keys are typed when their `keyDown` event is processed.
+  In combinations with a `pointer` source, regular keys are typed when their `keyUp` event is
+  processed instead.
+* In `key`-only requests, repeated `keyDown` events for the same key trigger a repeated press, and
+  a single `keyUp` releases all of them. In combinations with a `pointer` source, every `keyDown`
+  must have a matching `keyUp`. This means that sequencces like `a↓ a↓ a↑` are only accepted in
+  standalone action requests.
 
 ## Scrolling
 
-Use the `wheel` input source to scroll with the mouse wheel. Each `scroll` item moves the wheel
-by `deltaX`/`deltaY` at the `x`/`y` position. The position is relative to the viewport by default,
-or to the center of the `origin` element if one is given. The `pointer` origin is not supported.
-The `x`, `y`, `deltaX` and `deltaY` values are mandatory integers, and an explicit `duration`
-must be a non-negative integer. A `scroll` without a `duration` lasts as long as the longest
-item of its tick.
+Scrolling requires using the `wheel` input source. Each scroll requires a `scroll` event with the
+required `x`, `y`, `deltaX` and `deltaY` values, and the optional `origin` and `duration` values.
+
+Within each event, the wheel is moved by `deltaX`/`deltaY` at the `x`/`y` position:
 
 ```json
 [
@@ -140,16 +156,20 @@ item of its tick.
 ]
 ```
 
-The deltas are in pixels and follow W3C: positive `deltaY` scrolls down and positive `deltaX` scrolls
-right, regardless of the natural scrolling system setting. Note that the [`macos: scroll`](../reference/execute-methods.md#macos-scroll)
-execute method uses the raw XCTest deltas instead, where the directions are opposite.
+The position is relative to the viewport by default, or to the center of the `origin` element if
+one is given. The `pointer` origin is not supported.
 
-The cursor is moved to the given position before every scroll, which takes 0.2 seconds on top of
-the `duration`. The items of all the sources are synchronized by ticks, so the next item of any source
-starts only after the scroll of the current tick is over. Pauses, including the trailing ones, delay
-the completion of the command.
+The deltas are measured in pixels and follow W3C: a positive `deltaY` value scrolls down, and a
+positive `deltaX` value scrolls to the right, regardless of the configured macOS scrolling
+behavior. Note that the [`macos: scroll`](../reference/execute-methods.md#macos-scroll) execute
+method uses the raw XCTest deltas instead, where the directions are opposite.
 
-Wheel actions can be combined with `pointer` sources, but not with held `key` modifiers. The position of
-an `origin` element is resolved when its scroll starts, so a scroll can target an element moved by the previous
-ones. This does not apply if the wheel is combined with `pointer` sources, as all the positions are
-calculated upfront then.
+Duration values must be non-negative integers. A `scroll` without a `duration` lasts as
+long as the longest item of its tick. In both cases, the full duration of the action is increased
+by an extra 200ms, which is the time it takes to move the macOS cursor to the specified `x`/`y`
+position.
+
+Wheel actions can be combined with `pointer` sources, but not with held `key` modifiers. In
+`scroll`-only requests, the position of an `origin` element is resolved when its scroll starts, so
+a scroll can target an element moved by the previous ones. In combinations with a `pointer` source,
+all the positions are instead calculated upfront.
