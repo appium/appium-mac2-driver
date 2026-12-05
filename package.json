@@ -1,6 +1,6 @@
 {
   "name": "appium-mac2-driver",
-  "version": "5.2.2",
+  "version": "5.3.0",
   "description": "XCTest-based Appium driver for macOS apps automation",
   "keywords": [
     "XCTest",
