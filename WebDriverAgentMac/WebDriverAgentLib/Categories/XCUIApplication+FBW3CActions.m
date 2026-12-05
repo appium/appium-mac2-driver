@@ -13,6 +13,7 @@
 #import "FBBaseActionsSynthesizer.h"
 #import "FBErrorBuilder.h"
 #import "FBW3CActionsSynthesizer.h"
+#import "XCSynthesizedEventRecord.h"
 
 @implementation XCUIApplication (FBW3CActions)
 
@@ -27,11 +28,7 @@
   if (nil == synthesizer) {
     return NO;
   }
-  if (synthesizer.isKeyOnly) {
-    return [synthesizer performKeyActionsWithError:error];
-  }
-  XCSynthesizedEventRecord *eventRecord = [synthesizer synthesizeWithError:error];
-  return nil == eventRecord ? NO : [AMXCUIDeviceWrapper.sharedDevice synthesizeEvent:eventRecord error:error];
+  return [synthesizer performActionsWithError:error];
 }
 
 @end

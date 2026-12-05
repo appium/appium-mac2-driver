@@ -13,7 +13,7 @@ gesture must be constructed in order to be actually recognized by the operating 
 
     The Mac2 driver only has partial support for W3C Actions:
 
-    * Only the `pointer` and `key` input sources are supported
+    * Only the `pointer`, `key` and `wheel` input sources are supported
     * Only the `mouse` pointing device type (`pointerType`) is supported
 
 Here is a short list of examples for the most common macOS pointer gestures:
@@ -122,3 +122,34 @@ In key-only requests, regular keys are typed when their `keyDown` is processed, 
 pressed at that moment, so `keyDown` of `a` twice types `a` twice. If a `key` source is combined with
 a `pointer` source, regular keys are typed when their `keyUp` is processed instead, and every
 `keyDown` must have a matching `keyUp`, so a repeated `keyDown` such as `a↓ a↓ a↑` is rejected.
+
+## Scrolling
+
+Use the `wheel` input source to scroll with the mouse wheel. Each `scroll` item moves the wheel
+by `deltaX`/`deltaY` at the `x`/`y` position. The position is relative to the viewport by default,
+or to the center of the `origin` element if one is given. The `pointer` origin is not supported.
+The `x`, `y`, `deltaX` and `deltaY` values are mandatory integers, and an explicit `duration`
+must be a non-negative integer. A `scroll` without a `duration` lasts as long as the longest
+item of its tick.
+
+```json
+[
+  {"type": "scroll", "x": 300, "y": 300, "deltaX": 0, "deltaY": -200, "duration": 200},
+  {"type": "pause", "duration": 100},
+  {"type": "scroll", "x": 300, "y": 300, "deltaX": 50, "deltaY": 0, "duration": 200}
+]
+```
+
+The deltas are in pixels and follow W3C: positive `deltaY` scrolls down and positive `deltaX` scrolls
+right, regardless of the natural scrolling system setting. Note that the [`macos: scroll`](../reference/execute-methods.md#macos-scroll)
+execute method uses the raw XCTest deltas instead, where the directions are opposite.
+
+The cursor is moved to the given position before every scroll, which takes 0.2 seconds on top of
+the `duration`. The items of all the sources are synchronized by ticks, so the next item of any source
+starts only after the scroll of the current tick is over. Pauses, including the trailing ones, delay
+the completion of the command.
+
+Wheel actions can be combined with `pointer` sources, but not with held `key` modifiers. The position of
+an `origin` element is resolved when its scroll starts, so a scroll can target an element moved by the previous
+ones. This does not apply if the wheel is combined with `pointer` sources, as all the positions are
+calculated upfront then.

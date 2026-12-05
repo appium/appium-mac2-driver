@@ -389,4 +389,90 @@
   XCTAssertEqualObjects(edit.value, @"");
 }
 
+- (void)testWheelScroll
+{
+  [self switchToWebViewTab];
+  // The other tests expect the Buttons tab
+  [self addTeardownBlock:^{
+    [self switchToButtonsTab];
+  }];
+  NSPredicate *predicate = [NSPredicate predicateWithFormat:@"label BEGINSWITH 'scrollY:' OR value BEGINSWITH 'scrollY:'"];
+  XCUIElement *readout = [self.testedApplication.staticTexts matchingPredicate:predicate].firstMatch;
+  XCTAssertTrue([readout waitForExistenceWithTimeout:10]);
+  // The page keeps its scroll position between the runs
+  NSInteger initialY = 0, initialX = 0;
+  XCTAssertTrue([self parseReadoutOf:readout y:&initialY x:&initialX]);
+
+  CGRect frame = self.testedApplication.windows.firstMatch.frame;
+  NSArray<NSDictionary<NSString *, id> *> *gesture =
+  @[@{
+    @"type": @"wheel",
+    @"id": @"wheel",
+    @"actions": @[
+      @{@"type": @"scroll", @"x": @(CGRectGetMidX(frame)), @"y": @(CGRectGetMidY(frame)),
+        @"deltaX": @50, @"deltaY": @100, @"duration": @100},
+      @{@"type": @"pause", @"duration": @100},
+    ],
+  },
+  ];
+  NSError *error;
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:gesture
+                                                elementCache:nil
+                                                       error:&error]);
+  XCTAssertNil(error);
+
+  // Positive deltas scroll the page down and to the right, as defined by W3C
+  NSInteger y = initialY, x = initialX;
+  NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:5];
+  do {
+    [self parseReadoutOf:readout y:&y x:&x];
+    if (y != initialY || x != initialX) {
+      break;
+    }
+    [NSThread sleepForTimeInterval:0.2];
+  } while ([deadline timeIntervalSinceNow] > 0);
+  XCTAssertEqual(y, initialY + 100);
+  XCTAssertEqual(x, initialX + 50);
+}
+
+- (void)testWheelTrailingPauseDelaysTheCompletion
+{
+  [self switchToWebViewTab];
+  [self addTeardownBlock:^{
+    [self switchToButtonsTab];
+  }];
+  CGRect frame = self.testedApplication.windows.firstMatch.frame;
+  NSArray<NSDictionary<NSString *, id> *> *gesture =
+  @[@{
+    @"type": @"wheel",
+    @"id": @"wheel",
+    @"actions": @[
+      @{@"type": @"scroll", @"x": @(CGRectGetMidX(frame)), @"y": @(CGRectGetMidY(frame)),
+        @"deltaX": @0, @"deltaY": @10, @"duration": @100},
+      @{@"type": @"pause", @"duration": @1000},
+    ],
+  },
+  ];
+  NSError *error;
+  NSDate *start = [NSDate date];
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:gesture
+                                                elementCache:nil
+                                                       error:&error]);
+  XCTAssertNil(error);
+  // The cursor move and the scroll take 0.3s, the pause follows them
+  XCTAssertGreaterThanOrEqual(-[start timeIntervalSinceNow], 1.3);
+}
+
+- (BOOL)parseReadoutOf:(XCUIElement *)readout y:(NSInteger *)y x:(NSInteger *)x
+{
+  NSScanner *scanner = [NSScanner scannerWithString:[self readoutTextOf:readout]];
+  return [scanner scanString:@"scrollY:" intoString:nil] && [scanner scanInteger:y]
+    && [scanner scanString:@"scrollX:" intoString:nil] && [scanner scanInteger:x];
+}
+
+- (NSString *)readoutTextOf:(XCUIElement *)element
+{
+  return element.label.length > 0 ? element.label : [NSString stringWithFormat:@"%@", element.value];
+}
+
 @end

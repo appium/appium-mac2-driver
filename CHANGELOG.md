@@ -1,3 +1,9 @@
+## [5.3.0](https://github.com/appium/appium-mac2-driver/compare/v5.2.2...v5.3.0) (2026-12-05)
+
+### Features
+
+* support the wheel input source in W3C actions ([#471](https://github.com/appium/appium-mac2-driver/issues/471)) ([979f0f0](https://github.com/appium/appium-mac2-driver/commit/979f0f098e78be6ba6d80d5c1d440bb1644e1aac))
+
 ## [5.2.2](https://github.com/appium/appium-mac2-driver/compare/v5.2.1...v5.2.2) (2026-12-02)
 
 ### Bug Fixes
