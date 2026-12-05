@@ -13,7 +13,7 @@ from your client code:
         Map.entry("arg1", "value1"),
         Map.entry("arg2", "value2")
         // you may add more pairs if needed or skip providing the map completely
-        // if all Parameters are defined as optional
+        // if all arguments are defined as optional
     ));
     ```
 
