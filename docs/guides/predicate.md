@@ -26,49 +26,13 @@ A single predicate string must therefore consist of three parts:
 The order of the two expressions can also be swapped, and multiple predicate strings can also be
 combined into a compound predicate.
 
-Here are a few simple examples with XPath equivalents:
+Here are a few simple examples with their equivalent XPaths:
 
-* Elements whose `enabled` attribute is `true`:
-
-    === "Predicate String"
-
-        ```
-        enabled == true
-        ```
-
-    === "XPath"
-
-        ```
-        //*[@enabled = 'true']
-        ```
-
-* Elements whose `label` attribute contains `yolo`:
-
-    === "Predicate String"
-
-        ```
-        label CONTAINS 'yolo'
-        ```
-
-    === "XPath"
-
-        ```
-        //*[contains(@label, 'yolo')]
-        ```
-
-* Elements whose `enabled` attribute is `true` and whose `label` attribute contains `yolo`:
-
-    === "Predicate String"
-
-        ```
-        enabled == true AND label CONTAINS 'yolo'
-        ```
-
-    === "XPath"
-
-        ```
-        //*[@enabled = 'true' and contains(@label, 'yolo')]
-        ```
+|Predicate string|XPath equivalent|
+|---|---|
+|`enabled == true`|`//*[@enabled = 'true']`|
+|`label CONTAINS 'yolo'`|`//*[contains(@label, 'yolo')]`|
+|`enabled == true AND label CONTAINS 'yolo'`|`//*[@enabled = 'true' and contains(@label, 'yolo')]`|
 
 ## Expression Rules
 
@@ -82,11 +46,11 @@ based on those attributes must instead use their `am`-prefixed aliases:
 
 |Original attributes|Alias attribute|
 |---|---|
-|`elementType`|`amType`|
-|`identifier`|`amIdentifier`|
-|`value`, `label`, `placeholderValue`, `title`|`amText`|
-|`focused`|`amHasKeyboardInputFocus`|
-|`frame`|`amRect`|
+|`elementType`|[`amType`](../reference/element-attributes.md#amtype)|
+|`identifier`|[`amIdentifier`](../reference/element-attributes.md#amidentifier)|
+|`value`, `label`, `placeholderValue`, `title`|[`amText`](../reference/element-attributes.md#amtext)|
+|`focused`|[`amHasKeyboardInputFocus`](../reference/element-attributes.md#amhaskeyboardinputfocus)|
+|`frame`|[`amRect`](../reference/element-attributes.md#amrect)|
 
 Separately, `amIdentifier` is the only reliable way to match WKWebView web elements using their DOM
 id, by enabling the [`useDomIdAsAccessibilityId`](../reference/settings.md#usedomidasaccessibilityid)
@@ -96,28 +60,17 @@ setting.
 
 The driver supports multiple value types in predicate string expressions:
 
-* Null values
-    * `NULL` or `NIL`
-* Booleans
-    * `FALSE` or `NO`
-    * `TRUE` or `YES`
-* Numbers
-    * Standard integer and fixed-point notation (e.g. `1`, `27`, `2.71828`, `19.75`)
-    * Floating point notation with exponential (e.g. `9.2e-5`)
-    * Binary digit sequences prefixed with `0b` (e.g. `0b1010`)
-    * Octal numbers (3 digits) prefixed with `\` (e.g. `\123`)
-    * Octal digit sequences prefixed with `0o` (e.g. `0o337`)
-    * Hexadecimal numbers (2 digits) prefixed with `\x` or `\X` (e.g. `\xAB`)
-    * Hexadecimal digit sequences prefixed with `0x` (e.g. `0xABCD`)
-    * Unicode numbers (4 hex digits) prefixed with `\u` or `\U` (e.g. `\uABCD`)
-* Strings
-    * Single- or double-quoted strings are equivalent, e.g. (`"text"` is the same as `'text'`)
-    * Mixing single and double quotes does _not_ cause them to terminate each other (e.g. `"a'b'c"`
-      is equivalent to a space-separated concatenation of `a, 'b', c`)
-* Arrays
-    * Items must be comma-separated and wrapped with curly braces (e.g. `{ 'comma', 'separated', 'literal', 'array' }`)
-* Other
-    * `SELF` - references the object being evaluated
+|<div style="width:7em">Type of value</div> |Description|
+|---|---|
+|Null|`NULL` or `NIL`|
+|Boolean|`FALSE` or `NO` for a logical false, `TRUE` or `YES` for a logical true|
+|Decimal numbers|Can be standard integer, fixed-point notation, or floating point notation with exponential (e.g. `1`, `27`, `2.71828`, `19.75`, `9.2e-5`) |
+|Binary numbers|Must be prefixed with `0b` (e.g. `0b1010`)|
+|Octal numbers|Can be prefixed with `0o` (e.g. `0o357`). Sequences of 3 digits can alternatively be escaped with `\` (e.g. `\123`)|
+|Hexadecimal numbers|Can be prefixed with `0x` (e.g. `0xABCD`). Sequences of 2 digits can alternatively be escaped with `\x`/`\X` (e.g. `\xAB`), while Unicode numbers (4 digits) can be escaped with `\u`/`\U` (e.g. `\uABCD`)|
+|Strings|Must be wrapped in single or double quotes. Both quote types are equivalent, e.g. (`"text"` is the same as `'text'`), however, they do not terminate each other  (e.g. `"a'b'c"` is equivalent to a space-separated concatenation of `a, 'b', c`)|
+|Arrays|Items must be comma-separated and wrapped with curly braces (e.g. `{ 'comma', 'separated', 'literal', 'array' }`)|
+|Self|Must be `SELF`. Can be used to reference the object being evaluated|
 
 ## Operator Rules
 
@@ -147,21 +100,9 @@ String comparisons are by default case and diacritic sensitive, but this can be 
 postfix. The postfix must include both square braces, and contain the `c` character to specify
 case insensitivity, and/or the `d` character to specify diacritic insensitivity:
 
-=== "Default"
-
-    `value BEGINSWITH 'bar'`
-
-=== "Case insensitive"
-
-    `value BEGINSWITH[c] 'bar'`
-
-=== "Diacritic insensitive"
-
-    `value BEGINSWITH[d] 'bar'`
-
-=== "Case and diacritic insensitive"
-
-    `value BEGINSWITH[cd] 'bar'`
+|Default|Case insensitive|Diacritic insensitive|Fully insensitive|
+|---|---|---|---|
+|`value LIKE '*bar'`|`value LIKE[c] '*bar'`|`value LIKE[d] '*bar'`|`value LIKE[cd] '*bar'`|
 
 The following string comparison operators are supported:
 
