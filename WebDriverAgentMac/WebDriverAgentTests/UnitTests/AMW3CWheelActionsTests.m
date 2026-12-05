@@ -75,7 +75,7 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
 - (void)testScrollMovesTheCursorToThePositionFirst
 {
   NSError *error;
-  XCSynthesizedEventRecord *record = [self recordForItems:@[Scroll(@100, @200, @-20, @50.4, @50)] error:&error];
+  XCSynthesizedEventRecord *record = [self recordForItems:@[Scroll(@100, @200, @-20, @50, @50)] error:&error];
   XCTAssertNotNil(record, @"%@", error);
   XCTAssertEqual(1, record.eventPaths.count);
   XCPointerEventPath *path = record.eventPaths.firstObject;
@@ -86,7 +86,7 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
   XCTAssertEqual(0, move.offset);
   NSArray<XCPointerEvent *> *scrolls = [self scrollEventsOfPath:path];
   XCTAssertEqual(1, scrolls.count);
-  // The deltas are rounded and inverted, as XCTest scrolls in the opposite direction to W3C
+  // The deltas are inverted, as XCTest scrolls in the opposite direction to W3C
   XCTAssertEqual(20, scrolls[0].deltaVector.dx);
   XCTAssertEqual(-50, scrolls[0].deltaVector.dy);
   XCTAssertEqualWithAccuracy(0.05, scrolls[0].duration, 0.0001);
@@ -142,7 +142,7 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
 - (void)testInvalidScrollsAreRejected
 {
   [self assertItemsAreRejected:@[@{@"type": @"scroll", @"x": @1, @"y": @1, @"deltaX": @1}]
-                       message:@"must be numbers"];
+                       message:@"must be integers"];
   [self assertItemsAreRejected:@[@{@"type": @"scroll", @"y": @1, @"deltaX": @1, @"deltaY": @1}]
                        message:@"'x' and 'y'"];
   [self assertItemsAreRejected:@[@{@"type": @"scroll", @"x": @1, @"y": @1, @"deltaX": @1, @"deltaY": @1,
@@ -234,7 +234,7 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
   [self recordForActions:actions synthesizer:&synthesizer error:&error];
   NSDate *start = [NSDate date];
   XCTAssertFalse([synthesizer performActionsWithError:&error]);
-  XCTAssertTrue([error.localizedDescription containsString:@"must be numbers"], @"%@", error);
+  XCTAssertTrue([error.localizedDescription containsString:@"must be integers"], @"%@", error);
   // The first scroll alone would take 0.2s
   XCTAssertLessThan(-[start timeIntervalSinceNow], 0.15);
 }
@@ -279,6 +279,44 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
   XCTAssertNotNil(wheelPath);
   // The scroll belongs to the second tick, which starts when the key pause is over
   XCTAssertGreaterThanOrEqual([self scrollEventsOfPath:wheelPath].firstObject.offset, 0.7 - 0.0001);
+}
+
+- (void)testOnlyIntegersAreAccepted
+{
+  NSDictionary *valid = @{@"type": @"scroll", @"x": @1, @"y": @2, @"deltaX": @3, @"deltaY": @4, @"duration": @5};
+  for (NSString *key in @[@"x", @"y", @"deltaX", @"deltaY"]) {
+    for (id value in @[@"10", @YES, @1.5, [NSNull null]]) {
+      NSMutableDictionary *item = valid.mutableCopy;
+      item[key] = value;
+      [self assertItemsAreRejected:@[item] message:@"must be integers"];
+    }
+  }
+  for (id value in @[@"500", @YES, @1.5, @-1]) {
+    NSMutableDictionary *item = valid.mutableCopy;
+    item[@"duration"] = value;
+    [self assertItemsAreRejected:@[item] message:@"Duration must be"];
+    [self assertItemsAreRejected:@[Scroll(@1, @1, @0, @1, @0), @{@"type": @"pause", @"duration": value}]
+                         message:@"Duration must be"];
+  }
+}
+
+- (void)testScrollInheritsTheDurationOfItsTick
+{
+  NSError *error;
+  NSArray *actions = @[@{@"type": @"key", @"id": @"keyboard",
+                         @"actions": @[@{@"type": @"pause", @"duration": @500}]},
+                       @{@"type": @"wheel", @"id": @"wheel",
+                         @"actions": @[@{@"type": @"scroll", @"x": @1, @"y": @2, @"deltaX": @0, @"deltaY": @3}]}];
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:nil error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCPointerEvent *scroll = nil;
+  for (XCPointerEventPath *path in record.eventPaths) {
+    scroll = [self scrollEventsOfPath:path].firstObject ?: scroll;
+  }
+  XCTAssertEqualWithAccuracy(0.5, scroll.duration, 0.0001);
+  // An explicit zero is not inherited
+  record = [self recordForItems:@[Scroll(@1, @2, @0, @3, @0)] error:&error];
+  XCTAssertEqualWithAccuracy(0.002, [self scrollEventsOfPath:record.eventPaths.firstObject].firstObject.duration, 0.0001);
 }
 
 @end

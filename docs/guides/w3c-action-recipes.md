@@ -128,6 +128,9 @@ a `pointer` source, regular keys are typed when their `keyUp` is processed inste
 Use the `wheel` input source to scroll with the mouse wheel. Each `scroll` item moves the wheel
 by `deltaX`/`deltaY` at the `x`/`y` position. The position is relative to the viewport by default,
 or to the center of the `origin` element if one is given. The `pointer` origin is not supported.
+The `x`, `y`, `deltaX` and `deltaY` values are mandatory integers, and an explicit `duration`
+must be a non-negative integer. A `scroll` without a `duration` lasts as long as the longest
+item of its tick.
 
 ```json
 [
