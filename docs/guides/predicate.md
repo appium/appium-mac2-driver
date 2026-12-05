@@ -14,7 +14,7 @@ clients that do not support the former name).
 
 ## General Syntax
 
-The syntax of the predicate locator strategy is based on the syntax defined in Apple's [Predicate Programming Guide](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Predicates/AdditionalChapters/Introduction.html),
+The syntax of a predicate string selector is based on the syntax defined in Apple's [Predicate Programming Guide](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Predicates/AdditionalChapters/Introduction.html),
 though the driver aims to only support a subset of the full syntax.
 
 A single predicate string must therefore consist of three parts:

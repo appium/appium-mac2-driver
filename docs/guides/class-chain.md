@@ -2,15 +2,16 @@
 title: Class Chain Locator Strategy
 ---
 
-The Mac2 driver supports searching elements using the _class chain_
-[locator search strategy](../reference/locator-strategies.md#class-chain) (`class chain`, or `-ios class chain`
-in the clients that only know this name). It is very similar to a simplified XPath, but is much
-faster, because the lookup does not need the page source of the whole application. It is a layer
-over the native [XCUIElementQuery](https://developer.apple.com/documentation/xctest/xcuielementquery)
-lookup calls with some additional features, like positions in the intermediate steps and negative
-positions counted from the end. A class chain is a `/`-separated list of _steps_. Each step selects
-elements of a certain type, optionally narrowed down by predicates and a position, relative to the
-elements matched by the previous step.
+The Mac2 driver supports element lookup using the [class chain locator strategy](../reference/locator-strategies.md#class-chain).
+Like the [predicate string strategy](../reference/locator-strategies.md#predicate-string), it is
+also powered by XCTest and is much faster than XPath.
+
+Class chains can be used to find elements using their own properties, as well as those of other
+elements, such as parents, siblings and/or children. The strategy aims to fit the majority of
+usecases where an XPath would otherwise be the only option.
+
+The strategy can be referenced using the name `class chain` (or `-ios class chain` for clients that
+do not support the former name).
 
 !!! tip
 
@@ -18,58 +19,80 @@ elements matched by the previous step.
     their own attributes. Class chain is the right choice when the element can be found only
     in relation to other elements, like its parent, descendants or siblings.
 
-## Quick Examples
+## General Syntax
 
-=== "Class Chain"
+The class chain is a layer over Apple's [`XCUIElementQuery`](https://developer.apple.com/documentation/xctest/xcuielementquery)
+lookup calls with some additional features, and takes a form similar to a standard XPath. However,
+unlike XPaths, class chains do not require retrieving the full application page source, resulting
+in greater performance.
 
-    ```java
-    // java
-    driver.findElement(AppiumBy.iOSClassChain(
-        "**/XCUIElementTypeWindow/XCUIElementTypeButton[`identifier BEGINSWITH '_XCUI:'`][2]"));
-    ```
+The general syntax rules are as follows:
 
-=== "XPath"
+* A class chain selector consists of one or more _steps_, separated by a forward slash (`/`)
+* Each step matches against the children of all elements found in the previous step
+* Each step must specify the type of element to match against
+* Each step can optionally narrow down the selection using the match position, wrapped in square
+  brackets
+* Each step can optionally narrow down the selection using a single or compound predicate (using
+  [the predicate string selector syntax](./predicate.md#general-syntax)), wrapped in square
+  brackets
+* Each step can optionally begin with an axis indicator to specify traversal across ancestors or
+  siblings, as opposed to children
 
-    ```java
-    // java
-    driver.findElement(AppiumBy.xpath(
-        "(//XCUIElementTypeWindow/XCUIElementTypeButton[starts-with(@identifier, '_XCUI:')])[2]"));
-    ```
+Here are a few simple examples with their equivalent XPaths:
 
-Both examples select the second button among the direct children of all windows, whose identifier
-starts with `_XCUI:`.
+|Class chain|XPath equivalent|
+|---|---|
+|`XCUIElementTypeWindow`|`/*/XCUIElementTypeWindow`|
+|`**/XCUIElementTypeWindow`|`//XCUIElementTypeWindow`|
+|``**/XCUIElementTypeWindow[`label == 'hello'`]``|`//XCUIElementTypeWindow[@label = 'hello']`|
+|``**/XCUIElementTypeWindow[2]``|`(//XCUIElementTypeWindow)[2]`|
 
-## Steps
+## Step Basics
 
-Every step starts with an element type, which is one of the `XCUIElementType*` names
-(see the [`XCUIElementType` documentation](https://developer.apple.com/documentation/xcuiautomation/xcuielement/elementtype)),
-or `*` for any type (same as `XCUIElementTypeAny`).
+Every step must specify the type of element to match against. This type must match the string form
+of a supported [`XCUIElementType`](https://developer.apple.com/documentation/xcuiautomation/xcuielement/elementtype)
+value, e.g. `XCUIElementTypeButton`.
 
-### Children and Descendants
+It is also possible to match against any element type using the asterisk (`*`), which is an alias
+for `XCUIElementTypeAny`.
 
-Steps are separated by `/`, and select direct children of the elements matched by the previous step.
-Use `**/` to select all descendants instead. The first step is relative to the element the search
-is made from, which is the application if the search is made on the driver.
+## Children and Descendants
 
-|Class chain|Selects|XPath alternative|
-|---|---|---|
-|`XCUIElementTypeWindow/XCUIElementTypeButton`|buttons, which are children of windows, which are children of the application|`/*/XCUIElementTypeWindow/XCUIElementTypeButton`|
-|`**/XCUIElementTypeButton`|all buttons in the application|`//XCUIElementTypeButton`|
-|`**/XCUIElementTypeGroup/**/XCUIElementTypeButton`|all buttons inside of groups, at any depth|`//XCUIElementTypeGroup//XCUIElementTypeButton`|
+Multiple steps can be separated by `/`. Each next step matches against the _direct children_ of all
+elements matched by the previous step. It is also possible to match all _descendants_ instead, by
+using the intermediate `**/` step (equivalent to `//` in XPath).
 
-### Positions
+Unlike XPath, the first step in a class chain _cannot_ match the root application element
+(`XCUIElementTypeApplication`), but is _relative to it_ instead, thereby only matching against its
+children or descendants.
 
-A position in square brackets selects a single element among the matches of the entire preceding
-chain, not per matched element of the previous step, like for XPath. Positions start with `1`.
-A negative position counts from the end: `-1` is the last match. Avoid positions in the
-intermediate steps if possible, because they make the lookup slower.
+|Class chain|XPath equivalent|
+|---|---|
+|`XCUIElementTypeWindow/XCUIElementTypeButton`|`/*/XCUIElementTypeWindow/XCUIElementTypeButton`|
+|`**/XCUIElementTypeButton`|`//XCUIElementTypeButton`|
+|`**/XCUIElementTypeGroup/**/XCUIElementTypeCell`|`//XCUIElementTypeGroup//XCUIElementTypeCell`|
 
-|Class chain|Selects|XPath alternative|
-|---|---|---|
-|`**/XCUIElementTypeWindow[2]`|the second window|`(//XCUIElementTypeWindow)[2]`|
-|`**/XCUIElementTypeWindow[-1]`|the last window|`(//XCUIElementTypeWindow)[last()]`|
-|`**/XCUIElementTypeGroup/XCUIElementTypeButton[2]`|the second button among the children of all groups|`(//XCUIElementTypeGroup/XCUIElementTypeButton)[2]`|
-|`XCUIElementTypeWindow[2]/*[-2]`|the second last child of the second window|`/*/XCUIElementTypeWindow[2]/*[last() - 1]`|
+## Positions
+
+A position index (wrapped in square brackets) can be optionally specified after the element type,
+and it can be used to select a single element among the resulting matches. Positions begin at `1`.
+Negative positions can also be used to count from the end of the list of matches.
+
+Avoid using positions in intermediate steps, as this decreases lookup performance.
+
+!!! warning
+
+    Unlike XPath, class chain positions match against _the entire preceding chain_, not just the
+    previous step. XPath equivalents to such class chains must therefore be wrapped in round
+    brackets.
+
+|Class chain|XPath equivalent|
+|---|---|
+|`**/XCUIElementTypeWindow[2]`|`(//XCUIElementTypeWindow)[2]`|
+|`**/XCUIElementTypeWindow[-1]`|`(//XCUIElementTypeWindow)[last()]`|
+|`**/XCUIElementTypeGroup/XCUIElementTypeCell[2]`|`(//XCUIElementTypeGroup/XCUIElementTypeCell)[2]`|
+|`XCUIElementTypeWindow[2]/*[-2]`|`/*/XCUIElementTypeWindow[2]/*[last() - 1]`|
 
 ### Predicates
 
