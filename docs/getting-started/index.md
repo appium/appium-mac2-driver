@@ -9,18 +9,57 @@ title: Getting Started
 
 There are three primary requirements to use the Mac2 driver:
 
-* macOS host machine (version 11.3 Big Sur or later)
+* macOS host machine
+* Xcode
 * Appium
-* Xcode (version 13 or later)
+
+The Mac2 driver aims to _fully support_ the latest _two_ (2) major Xcode/macOS versions, but _may_
+still fully or partially work with certain older versions. As such, for most use cases, the latest
+versions of the above dependencies will work just fine.
+
+If automating older macOS versions, you may be required to use older versions of Xcode and Appium.
+Use the following compatibility tables to identify your target versions.
+
+!!! note
+ 
+    At minimum, the Mac2 driver supports macOS 10.15 and Xcode 12. In order to automate older macOS
+    versions, please use the deprecated [Mac driver](https://github.com/appium/appium-mac-driver).
 
 !!! note
 
-    If you already have the driver installed, since version 1.9.0 you can also verify most of its
-    requirements with the built-in Appium Doctor support:
+    If you already have the driver installed, you can also verify most of its requirements with the
+    built-in Appium Doctor support:
 
     ```
     appium driver doctor mac2
     ```
+
+### macOS to Xcode
+
+Xcode compatibility with a macOS device requires Xcode to bundle the SDK for its macOS version.
+The minimum required Xcode version can be found in Apple's [macOS Release Notes](https://developer.apple.com/documentation/macos-release-notes).
+Open the page for your macOS version and look for the line 'The SDK comes bundled with Xcode'.
+
+The maximum supported Xcode version is simply the latest version that the App Store allows to
+install.
+
+### Xcode to Driver
+
+Older Mac2 driver versions may not support newer Xcode versions (and therefore also newer macOS
+versions), so the following table maps Xcode versions to their supported driver versions. Versions
+with the 'not tested' label are still likely to work fine with the latest driver, but any fixes for
+them have lesser priority than for newer macOS versions, and any major workarounds are unlikely.
+
+| Xcode version | Fully supported driver versions | Last likely working driver version |
+| --- | --- | --- |
+| >= 27.2 | >= 4.6.1 | Latest |
+| 27.0 - 27.1 | >= 4.1.1 | Latest |
+| 26.0 - 26.x | >= 3.0.1 | Latest |
+| 16.0 - 16.x | 1.20.0 - 4.3.5 | Latest (not tested) |
+| 15.0 - 15.x | 1.8.2 - 3.0.0 | Latest (not tested) |
+| 14.0 - 14.x | 1.4.3 - 1.19.1 | Latest (not tested) |
+| 13.0 - 13.x | 1.0.0 - 1.8.1 | Latest (not tested) |
+| 12.0 - 12.x | < 1.4.3 [^macos-11] | Latest (not tested) |
 
 ### Appium Server
 
@@ -69,7 +108,7 @@ The server log output should include a line like the following:
 ## Device Preparation
 
 * Xcode must be configured to use its bundled Command Line Tools, in Xcode -> _Settings_ -> _Locations_ -> _Command Line Tools_
-* The Xcode Helper app (bundled with Xcode) [must be granted Accessibility permissions](https://apple.stackexchange.com/questions/334008/xcode-helper-does-not-have-the-accessibility-permissions-needed-to-run-tests):
+* The Xcode Helper app (bundled with Xcode) [must be granted Accessibility permissions](https://apple.stackexchange.com/questions/334008/xcode-helper-does-not-have-the-accessibility-permissions-needed-to-run-tests).
     * Open Finder in the directory containing the Xcode Helper app:
     
         ```
@@ -94,12 +133,12 @@ a basic session:
 ```json
 // This will start a macOS session and attach to the Finder application
 {
-  ...
   "platformName": "mac",
   "appium:automationName": "mac2",
-  ...
 }
 ```
 
 See [the Capabilities reference page](../reference/capabilities.md) for more information on the
 capabilities supported by the driver.
+
+[^macos-11]: The driver does not support macOS 11.3-11.5 with Xcode 12

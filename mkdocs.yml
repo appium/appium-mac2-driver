@@ -46,16 +46,17 @@ nav:
           - reference/locator-strategies.md
           - reference/element-attributes.md
   - Guides:
+      - Environment Configuration:
+          - guides/accessibility-permission.md
       - Session Configuration:
           - guides/applescript.md
           - guides/parallel-tests.md
           - guides/hybrid.md
-          - guides/accessibility-permission.md
       - Driver Actions:
           - guides/app-under-test.md
-          - guides/key-modifier-flags.md
-          - guides/class-chain.md
           - guides/predicate.md
+          - guides/class-chain.md
+          - guides/key-modifier-flags.md
           - guides/w3c-action-recipes.md
   - Troubleshooting: troubleshooting/index.md
   - contributing.md
