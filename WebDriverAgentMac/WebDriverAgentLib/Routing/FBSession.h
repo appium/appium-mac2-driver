@@ -100,6 +100,23 @@ extern NSString *const FINDER_BUNDLE_ID;
                                        error:(NSError **)error;
 
 /**
+ Resolves any aliased window handle (created when previously separate identities are
+ later observed on the same window) to its canonical handle.
+
+ @param handle A window handle previously returned by this session
+ @return The canonical window handle, or handle unchanged if it is not aliased
+ */
+- (NSString *)canonicalWindowHandleForHandle:(NSString *)handle;
+
+/**
+ Updates liveness tracking for cached window handles and prunes entries that have been
+ absent across multiple full window enumerations.
+
+ @param liveHandles The set of handles observed in the latest full window enumeration
+ */
+- (void)pruneWindowHandlesWithLiveHandles:(NSSet<NSString *> *)liveHandles;
+
+/**
  Returns the current W3C window handle for the active application, preserving the handle
  when the window is minimized and no visible windows remain.
  Returns nil without populating error if the application has no open windows.

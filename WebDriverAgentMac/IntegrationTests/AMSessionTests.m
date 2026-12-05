@@ -220,4 +220,66 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
   XCTAssertNil(error);
 }
 
+- (void)testWindowHandleMergesConflictingHandlesWithAlias
+{
+  NSError *error = nil;
+  NSArray<NSString *> *axOnly = @[@"cgwindow:303"];
+  NSArray<NSString *> *tokenOnly = @[@"xct-token-3"];
+  NSArray<NSString *> *combined = @[@"xct-token-3", @"cgwindow:303"];
+
+  NSString *axHandle = [self.session windowHandleForIdentities:axOnly error:&error];
+  XCTAssertNotNil(axHandle);
+  XCTAssertNil(error);
+
+  NSString *tokenHandle = [self.session windowHandleForIdentities:tokenOnly error:&error];
+  XCTAssertNotNil(tokenHandle);
+  XCTAssertNil(error);
+  XCTAssertNotEqualObjects(axHandle, tokenHandle);
+
+  NSString *mergedHandle = [self.session windowHandleForIdentities:combined error:&error];
+  XCTAssertEqualObjects(mergedHandle, tokenHandle);
+  XCTAssertNil(error);
+
+  // The losing handle stays resolvable via canonicalWindowHandleForHandle: rather than becoming orphaned.
+  NSString *resolvedAxHandle = [self.session canonicalWindowHandleForHandle:axHandle];
+  XCTAssertEqualObjects(resolvedAxHandle, tokenHandle);
+  NSString *lookupAfterMerge = [self.session windowHandleForIdentities:axOnly error:&error];
+  XCTAssertEqualObjects(lookupAfterMerge, tokenHandle);
+  XCTAssertNil(error);
+}
+
+- (void)testWindowHandlePruningAndCGWindowIdReuse
+{
+  NSError *error = nil;
+  NSArray<NSString *> *firstWindow = @[@"xct-token-4", @"cgwindow:404"];
+  NSArray<NSString *> *reusedCGWindow = @[@"xct-token-5", @"cgwindow:404"];
+  NSArray<NSString *> *secondTokenOnly = @[@"xct-token-5"];
+
+  NSString *firstHandle = [self.session windowHandleForIdentities:firstWindow error:&error];
+  XCTAssertNotNil(firstHandle);
+  XCTAssertNil(error);
+
+  // One missed enumeration keeps the handle stable for transient transitions.
+  [self.session pruneWindowHandlesWithLiveHandles:[NSSet set]];
+  NSString *afterTransientMiss = [self.session windowHandleForIdentities:firstWindow error:&error];
+  XCTAssertEqualObjects(afterTransientMiss, firstHandle);
+  XCTAssertNil(error);
+
+  // After the window disappears once, a brand-new XCTest token reusing the same CGWindowID
+  // must receive a new handle instead of inheriting the closed window's handle.
+  [self.session pruneWindowHandlesWithLiveHandles:[NSSet set]];
+  NSString *secondHandle = [self.session windowHandleForIdentities:reusedCGWindow error:&error];
+  XCTAssertNotNil(secondHandle);
+  XCTAssertNil(error);
+  XCTAssertNotEqualObjects(secondHandle, firstHandle);
+
+  // Two consecutive missed enumerations prune closed window entries so the map does not grow unbounded.
+  [self.session pruneWindowHandlesWithLiveHandles:[NSSet set]];
+  [self.session pruneWindowHandlesWithLiveHandles:[NSSet set]];
+  NSString *afterPrune = [self.session windowHandleForIdentities:secondTokenOnly error:&error];
+  XCTAssertNotNil(afterPrune);
+  XCTAssertNil(error);
+  XCTAssertNotEqualObjects(afterPrune, secondHandle);
+}
+
 @end

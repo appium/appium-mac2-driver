@@ -126,8 +126,8 @@ extern NSString *const AMWindowStateFullscreen;
 
 /**
  Returns all available stable opaque identity strings for the given window element.
- Returns nil without setting error if the window no longer exists; populates error
- with AMWindowErrorFailure if the window exists but cannot be stably identified.
+ Populates error with the snapshot error if taking a snapshot fails, or with
+ AMWindowErrorFailure if the window exists but cannot be stably identified.
 
  @returns Non-empty array of stable window identity strings, or nil if unavailable
  */
@@ -135,19 +135,30 @@ extern NSString *const AMWindowStateFullscreen;
 
 /**
  Returns a stable opaque identity string for the given window element.
- Returns nil without setting error if the window no longer exists; populates error
- with AMWindowErrorFailure if the window exists but cannot be stably identified.
+ Populates error with the snapshot error if taking a snapshot fails, or with
+ AMWindowErrorFailure if the window exists but cannot be stably identified.
 
  @returns A stable window identity string, or nil if unavailable
  */
 + (nullable NSString *)windowIdentityForWindow:(XCUIElement *)window error:(NSError **)error;
 
 /**
- Returns groups of stable opaque identity strings for all open windows of the application,
- including minimized windows, in order without duplicates. Each element is the list of
- known identities for a single window.
+ Returns all available stable opaque identity strings for the main visible window
+ of the application without taking a redundant snapshot of the chosen window.
+ Returns nil without setting error if the application has no visible windows.
 
- @returns Array of window identity groups, or nil if an open window cannot be stably identified
+ @returns Non-empty array of stable window identity strings, or nil if no visible window exists or on error
+ */
++ (nullable NSArray<NSString *> *)mainWindowIdentitiesOfApplication:(XCUIApplication *)application
+                                                              error:(NSError **)error;
+
+/**
+ Returns groups of stable opaque identity strings for all identifiable open windows
+ of the application, including minimized windows, in order without duplicates. Each
+ element is the list of known identities for a single window. Unidentifiable windows
+ are skipped as long as at least one window can be identified.
+
+ @returns Array of window identity groups, or nil if open windows exist but none can be identified
  */
 + (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsOfApplication:(XCUIApplication *)application
                                                                          error:(NSError **)error;
