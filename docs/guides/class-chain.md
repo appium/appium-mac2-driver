@@ -58,7 +58,7 @@ for `XCUIElementTypeAny`.
 
 Multiple steps can be separated by `/`. Each next step matches against the _direct children_ of all
 elements matched by the previous step. It is also possible to match all _descendants_ instead, by
-using the intermediate `**/` step (equivalent to `//` in XPath).
+using the `**/` step (equivalent to `//` in XPath).
 
 Unlike XPath, the first step in a class chain _cannot_ match the root application element
 (`XCUIElementTypeApplication`), but is _relative to it_ instead, thereby only matching against its
@@ -74,8 +74,10 @@ children or descendants.
 ## Positions
 
 A position index can be optionally specified after the element type, in order to select a single
-element among the resulting matches. The position must be enclosed in square brackets. Values begin
-at `1`, while negative values can also be used to count from the end of the list.
+element among the resulting matches. The position must be enclosed in square brackets.
+
+Position values must be integers written with ASCII digits. They begin at `1` (and cannot be `0`),
+while negative values can also be used to count from the end of the list.
 
 Avoid using positions in intermediate steps, as this decreases lookup performance.
 
@@ -126,158 +128,62 @@ contain format specifiers like `%@`.
 |``**/XCUIElementTypeCell[$value == 'OK'$]``|`//XCUIElementTypeCell[.//*[@value='OK']]`|
 |``**/*[`identifier BEGINSWITH 'A'`][-1]``|`(//*[starts-with(@identifier, 'A')])[last()]`|
 
-## Axis Steps
+## Axis Indicators
 
 !!! info "Availability"
 
-    Axis steps are available since driver version 5.1.0. Older versions fail such locators
-    with a parse error.
+    Axis indicators are available since driver version 5.1.0. Older versions return parsing errors
+    for such locators.
 
-Axis steps select elements relative to the elements matched by the previous step in a direction
-other than "down". They replace the XPath axes, which are the most common reason to use the
-much slower XPath strategy.
+An axis indicator can be optionally specified _before_ the element type in order to change the
+direction of the matcher. These indicators are equivalent to XPath axes:
 
-|Step|Selects|XPath alternative|
+|Axis indicator|Selects|XPath equivalent|
 |---|---|---|
-|`..`|the parent|`..` or `parent::*`|
-|`^XCUIElementTypeWindow`|all ancestors of the given type|`ancestor::XCUIElementTypeWindow`|
-|`>XCUIElementTypeButton`|all following siblings of the given type|`following-sibling::XCUIElementTypeButton`|
-|`<XCUIElementTypeButton`|all preceding siblings of the given type|`preceding-sibling::XCUIElementTypeButton`|
-|`~XCUIElementTypeButton`|all siblings of the given type, except the matched element itself|`preceding-sibling::XCUIElementTypeButton | following-sibling::XCUIElementTypeButton`|
+|None|Children or descendants|None/`child::` or `descendant::`|
+|`..`[^parent]|Direct parent|`..` or `parent::*`|
+|`^`|Ancestors|`ancestor::`|
+|`>`|Following siblings|`following-sibling::`|
+|`<`|Preceding siblings|`preceding-sibling::`|
+|`~`|All siblings|Union of `following-sibling::` and `preceding-sibling::`|
 
-Axis steps accept `*`, predicates and positions, the same way as regular steps. `..` is the
-exception: it has neither a type nor a position, but may have predicates.
+When using an axis indicator, all element types, predicates and positions can still be used. The
+only exception is `..`, which has neither a type nor a position, but may have predicates.
 
-### Examples
+An axis indicator may follow any step (except for `**/`), and may also start the chain, in which
+case it is relative to the element the search is made from, for example, when querying an element
+within another element.
 
-The button right before the "OK" button:
+Using axis indicators may cause element lookups to leave the subtree of the element the search is
+made from. This works fine as long as the element belongs to the application, but it does require
+the driver to take a full accessibility snapshot of the application. Such lookups have been
+measured to be around 2x faster than the equivalent XPath across several apps.
 
-=== "Class Chain"
+|<div style="width:22em">Class chain</div>|XPath equivalent|
+|---|---|
+|``**/*[`label == 'A'`]/../XCUIElementTypeKey``|`//*[@label='A']/../XCUIElementTypeKey`|
+|``**/*[`label == 'A'`]/..[`title == 'B'`]``|`//*[@label='A']/parent::*[@title='B']`|
+|``**/*[`label == 'A'`]/^XCUIElementTypeKey``|`//*[@label='A']/ancestor::XCUIElementTypeKey`|
+|``**/*[`label == 'A'`]/<*[`title == 'B'`]``|`//*[@label='A']/preceding-sibling::*[@title='B']`|
+|``**/*[`label == 'A'`]/>*[`title == 'B'`]``|`//*[@label='A']/following-sibling::*[@title='B']`|
+|``**/*[`label == 'A'`]/~*[`title == 'B'`]``|`//*[@label='A']/preceding-sibling::*[@title='B'] | //*[@label='A']/following-sibling::*[@title='B']`|
 
-    ```java
-    // java
-    driver.findElement(AppiumBy.iOSClassChain(
-        "**/XCUIElementTypeButton[`identifier == 'OK'`]/<XCUIElementTypeButton[1]"));
-    ```
+If using axis indicators with positions, the positional order takes the axis into account, the same
+way as for XPaths:
 
-=== "XPath"
+* Indices begin from the nearest element for `^` (ancestor) and `<` (preceding sibling)
+* Indices follow the document order for `>` (following sibling) and `~` (all siblings)
+* Negative indices start from the opposite end
 
-    ```java
-    // java
-    driver.findElement(AppiumBy.xpath(
-        "//XCUIElementTypeButton[@identifier='OK']/preceding-sibling::XCUIElementTypeButton[1]"));
-    ```
+Since class chain positions match against the entire preceding chain (see [Positions](#positions)),
+if a search using an axis indicator returns multiple results, any added position applies to the
+full merged and deduplicated set of these results.
 
-The window containing the "OK" button:
+|Class chain|XPath equivalent|
+|---|---|
+|`^XCUIElementTypeGroup[1]`|`ancestor::XCUIElementTypeGroup[1]`|
+|`^*[-1]`|`ancestor::*[last()]`|
+|`<XCUIElementTypeButton[1]`|`preceding-sibling::XCUIElementTypeButton[1]`|
+|`>XCUIElementTypeButton[-1]`|`following-sibling::XCUIElementTypeButton[last()]`|
 
-=== "Class Chain"
-
-    ```java
-    // java
-    driver.findElement(AppiumBy.iOSClassChain(
-        "**/XCUIElementTypeButton[`identifier == 'OK'`]/^XCUIElementTypeWindow"));
-    ```
-
-=== "XPath"
-
-    ```java
-    // java
-    driver.findElement(AppiumBy.xpath(
-        "//XCUIElementTypeButton[@identifier='OK']/ancestor::XCUIElementTypeWindow"));
-    ```
-
-All buttons next to the "OK" button, which are children of the same parent:
-
-=== "Class Chain"
-
-    ```java
-    // java
-    driver.findElements(AppiumBy.iOSClassChain(
-        "**/XCUIElementTypeButton[`identifier == 'OK'`]/~XCUIElementTypeButton"));
-    ```
-
-=== "XPath"
-
-    ```java
-    // java
-    driver.findElements(AppiumBy.xpath(
-        "//XCUIElementTypeButton[@identifier='OK']/preceding-sibling::XCUIElementTypeButton"
-        + " | //XCUIElementTypeButton[@identifier='OK']/following-sibling::XCUIElementTypeButton"));
-    ```
-
-The text field, which is next to the label "Email", found through the parent:
-
-=== "Class Chain"
-
-    ```java
-    // java
-    driver.findElement(AppiumBy.iOSClassChain(
-        "**/XCUIElementTypeStaticText[`label == 'Email'`]/../XCUIElementTypeTextField"));
-    ```
-
-=== "XPath"
-
-    ```java
-    // java
-    driver.findElement(AppiumBy.xpath(
-        "//XCUIElementTypeStaticText[@label='Email']/../XCUIElementTypeTextField"));
-    ```
-
-The sheet containing the "OK" button, using a predicate on the parent:
-
-=== "Class Chain"
-
-    ```java
-    // java
-    driver.findElement(AppiumBy.iOSClassChain(
-        "**/XCUIElementTypeButton[`identifier == 'OK'`]/..[`amType == 'XCUIElementTypeSheet'`]"));
-    ```
-
-=== "XPath"
-
-    ```java
-    // java
-    driver.findElement(AppiumBy.xpath(
-        "//XCUIElementTypeButton[@identifier='OK']/parent::XCUIElementTypeSheet"));
-    ```
-
-### Positions on Axes
-
-Positions count along the axis, as they do for XPath axes: from the nearest element for `^`
-and `<`, in document order for `>` and `~`, and from the other end if negative.
-
-|Class chain|Selects|XPath alternative|
-|---|---|---|
-|`^XCUIElementTypeGroup[1]`|the closest ancestor of the type|`ancestor::XCUIElementTypeGroup[1]`|
-|`^*[-1]`|the outermost ancestor, which is the application|`ancestor::*[last()]`|
-|`<XCUIElementTypeButton[1]`|the closest preceding button|`preceding-sibling::XCUIElementTypeButton[1]`|
-|`>XCUIElementTypeButton[-1]`|the last following button|`following-sibling::XCUIElementTypeButton[last()]`|
-
-### Rules
-
-- An axis step may follow any step, and may also start the chain, in which case it is relative
-  to the element the search is made from, for example when finding an element within another element.
-- An axis step cannot directly follow `**/`, but `**/` may follow an axis step:
-  `XCUIElementTypeButton/../**/XCUIElementTypeImage`.
-- As for the other steps, a position selects among the matches of the whole step. If the previous step
-  matches several elements, then the matches of `>` and `~` for all of them are merged in the document order
-  before the position is applied, while the matches of `^` and `<` stay in the order of the axis, with
-  duplicates removed. XPath applies the position for each element separately.
-- The matches of a chain containing axis steps are always returned in the document order, same as for XPath.
-- Axes may leave the subtree of the element the search is made from, as long as the element belongs
-  to the application. Such chains are evaluated on the accessibility snapshot of the whole application,
-  because `XCUIElementQuery` has no parent or sibling axes. Chains without axis steps are still
-  resolved by native queries. Such a lookup takes about one snapshot of the application, which
-  made it around 2x faster than the equivalent XPath in measurements on several apps.
-
-## Strict Syntax
-
-- A position is an integer that is not zero, written with ASCII digits.
-- A class name directly after `**` is an error: use `**/XCUIElementTypeButton`, not `**XCUIElementTypeButton`.
-- An empty query is an error.
-
-## More Information
-
-- [Locator Strategies](../reference/locator-strategies.md) — overview of all strategies and their performance
-- [Predicate Locator Strategy](./predicate.md) — how to write the predicates used in class chains
-- [Element Attributes](../reference/element-attributes.md) — element attributes available in predicates
+[^parent]: The element type is omitted for this axis, same as for its XPath equivalent
