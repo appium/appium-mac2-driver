@@ -23,7 +23,8 @@ appium driver run mac2 open-wda
 
 ## `setup-accessibility`
 
-Assists with granting macOS Accessibility permissions to the driver's WebDriverAgentMac component (`WebDriverAgentRunner-Runner.app`), which is required by some driver features.
+Assists with granting macOS Accessibility permissions to the driver's WebDriverAgentMac component
+(`WebDriverAgentRunner-Runner.app`), which is required by some driver features.
 
 The script does the following:
 
