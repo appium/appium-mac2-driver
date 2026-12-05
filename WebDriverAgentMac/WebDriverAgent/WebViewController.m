@@ -30,6 +30,15 @@ static NSString *const AMWebViewHTML =
 @"<button id=\"am-dom-button\">Web Button</button>"
 @"<span id=\"am-dom-text\">Web Text</span>"
 @"</div>"
+// The page is scrollable in both directions, with a fixed readout of the scroll position
+@"<div style=\"width:4000px;height:4000px\"></div>"
+@"<div id=\"am-scroll-pos\" style=\"position:fixed;right:0;bottom:0\">scrollY:0 scrollX:0</div>"
+@"<script>"
+@"window.addEventListener('scroll', function () {"
+@"document.getElementById('am-scroll-pos').textContent = "
+@"'scrollY:' + Math.round(window.scrollY) + ' scrollX:' + Math.round(window.scrollX);"
+@"});"
+@"</script>"
 @"</body></html>";
 
 @implementation WebViewController
