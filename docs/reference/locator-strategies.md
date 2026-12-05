@@ -57,7 +57,7 @@ This strategy is an alias for the [`name` strategy](#name).
 
 |Name|Speed Ranking|Example|
 |---|---|---|
-|`-ios predicate string` or `predicate string`|⭐⭐⭐⭐⭐|`(identifier == 'done' OR value == 'done') AND elementType IN {'XCUIElementTypeButton', 'XCUIElementTypeCheckBox'}`|
+|`-ios predicate string` or `predicate string`|⭐⭐⭐⭐⭐|`identifier == 'done'`|
 
 This strategy is mapped to the native XCTest predicate locator. Refer to the
 [Predicate Locator Strategy guide](../guides/predicate.md) for more details on how to build effective
