@@ -332,7 +332,7 @@ This method influences the state of the [Application Under Test](../guides/app-u
 | --- | --- | --- |
 | `bundleId?`| `string` | Bundle identifier of the app to be launched/activated. Required if `path` is not set. |
 | `path?`| `string` | Full path to the application bundle. Required if `bundleId` is not set. |
-| `Parameters?`| `Array<string>` | Command-line Parameters passed to the app. Ignored if the app is already running. Similar to the [`appium:parameters`](./capabilities.md#parameters) capability. |
+| `arguments?`| `Array<string>` | Command-line arguments passed to the app. Ignored if the app is already running. Similar to the [`appium:arguments`](./capabilities.md#arguments) capability. |
 | `environment?`| `Record<string, any>` | Environment variables used when launching the app. Ignored if the app is already running. Similar to the [`appium:environment`](./capabilities.md#environment) capability. |
 
 #### Response
