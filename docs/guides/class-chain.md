@@ -31,11 +31,8 @@ The general syntax rules are as follows:
 * A class chain selector consists of one or more _steps_, separated by a forward slash (`/`)
 * Each step matches against the children of all elements found in the previous step
 * Each step must specify the type of element to match against
-* Each step can optionally narrow down the selection using the match position, wrapped in square
-  brackets
-* Each step can optionally narrow down the selection using a single or compound predicate (using
-  [the predicate string selector syntax](./predicate.md#general-syntax)), wrapped in square
-  brackets
+* Each step can optionally narrow down the selection using a positional index and/or predicate
+  (using [the predicate string selector syntax](./predicate.md#general-syntax))
 * Each step can optionally begin with an axis indicator to specify traversal across ancestors or
   siblings, as opposed to children
 
@@ -72,19 +69,20 @@ children or descendants.
 |`XCUIElementTypeWindow/XCUIElementTypeButton`|`/*/XCUIElementTypeWindow/XCUIElementTypeButton`|
 |`**/XCUIElementTypeButton`|`//XCUIElementTypeButton`|
 |`**/XCUIElementTypeGroup/**/XCUIElementTypeCell`|`//XCUIElementTypeGroup//XCUIElementTypeCell`|
+|`**/XCUIElementTypeGroup/*/XCUIElementTypeCell`|`//XCUIElementTypeGroup/*/XCUIElementTypeCell`|
 
 ## Positions
 
-A position index (wrapped in square brackets) can be optionally specified after the element type,
-and it can be used to select a single element among the resulting matches. Positions begin at `1`.
-Negative positions can also be used to count from the end of the list of matches.
+A position index can be optionally specified after the element type, in order to select a single
+element among the resulting matches. The position must be enclosed in square brackets. Values begin
+at `1`, while negative values can also be used to count from the end of the list.
 
 Avoid using positions in intermediate steps, as this decreases lookup performance.
 
 !!! warning
 
     Unlike XPath, class chain positions match against _the entire preceding chain_, not just the
-    previous step. XPath equivalents to such class chains must therefore be wrapped in round
+    previous step. XPath equivalents to such class chains must therefore be enclosed in round
     brackets.
 
 |Class chain|XPath equivalent|
@@ -94,30 +92,39 @@ Avoid using positions in intermediate steps, as this decreases lookup performanc
 |`**/XCUIElementTypeGroup/XCUIElementTypeCell[2]`|`(//XCUIElementTypeGroup/XCUIElementTypeCell)[2]`|
 |`XCUIElementTypeWindow[2]/*[-2]`|`/*/XCUIElementTypeWindow[2]/*[last() - 1]`|
 
-### Predicates
+## Predicates
 
-Predicates restrict the elements of a step. They are put into square brackets before the position,
-and every predicate is a [predicate expression](./predicate.md) using
-the [element attributes](../reference/element-attributes.md):
+Predicates can be optionally specified after the element type (but _before_ the position), in
+order to further narrow down the selection. They follow the same syntax as
+[the predicate string selector](./predicate.md#general-syntax). Both single and compount predicates
+are supported, and multiple predicates can also be specified one after another.
 
-- ``[`predicate`]`` - the predicate is applied to the matched elements themselves. It is the direct
-  alternative of the native [matchingPredicate:](https://developer.apple.com/documentation/xctest/xcuielementquery/1500471-matchingpredicate?language=objc) selector
-- `[$predicate$]` - the predicate is applied to all _descendants_ of the matched elements;
-  an element is selected if at least one of its descendants satisfies the predicate. It is the direct
-  alternative of the native [containingPredicate:](https://developer.apple.com/documentation/xctest/xcuielementquery/1500956-containingpredicate?language=objc) selector
+Like positions, each predicate must also be enclosed in square brackets, but additionally require a
+second pair of enclosing symbols within the brackets, which can be either backticks (`` ` ``) or
+dollar signs (`$`):
 
-Only the marker enclosing the predicate has to be escaped inside of it by doubling: a backtick
-in ``[`...`]`` or a dollar sign in `[$...$]`, for example `[$identifier == 'a$$b'$]`.
-Predicates are always put before the position, never after it. Several predicates are applied
-one after another, in the given order. A predicate must not be empty, and its text is never used
-as a format string, so it must not contain format specifiers like `%@`.
+- ``[`predicate`]`` - the predicate is applied to the matched elements themselves, using the native
+  XCTest [`matchingPredicate:`](https://developer.apple.com/documentation/xctest/xcuielementquery/1500471-matchingpredicate?language=objc)
+  selector
+- `[$predicate$]` - the predicate is applied to all _descendants_ of the matched elements, using
+  the native XCTest [`containingPredicate:`](https://developer.apple.com/documentation/xctest/xcuielementquery/1500956-containingpredicate?language=objc)
+  selector. An element is selected if at least one of its descendants satisfies the predicate.
 
-|Class chain|Selects|XPath alternative|
-|---|---|---|
-|``**/XCUIElementTypeButton[`identifier == 'OK'`]``|buttons with the identifier `OK`|`//XCUIElementTypeButton[@identifier='OK']`|
-|``**/XCUIElementTypeButton[`enabled == 1 AND label CONTAINS 'done'`]``|enabled buttons with `done` in the label|`//XCUIElementTypeButton[@enabled='true' and contains(@label, 'done')]`|
-|``**/XCUIElementTypeGroup[$amType == 'XCUIElementTypeImage' AND identifier == 'bla'$]``|groups, which contain an image with the identifier `bla`|`//XCUIElementTypeGroup[.//XCUIElementTypeImage[@identifier='bla']]`|
-|``**/XCUIElementTypeButton[`identifier BEGINSWITH 'A'`][-1]``|the last button, whose identifier starts with `A`|`(//XCUIElementTypeButton[starts-with(@identifier, 'A')])[last()]`|
+If the predicate itself uses backticks or dollar signs, they must be escaped by doubling, but this
+is only required for the symbols that match the enclosing pair, e.g. `identifier == 'a$b'` can be
+used verbatim as a matching predicate (``[`identifier == 'a$b'`]``), but requires escaping in order
+to work as a containing predicate (`[$identifier == 'a$$b'$]`).
+
+A predicate must not be empty, and its text is never used as a format string, so it must not
+contain format specifiers like `%@`.
+
+|Class chain|XPath equivalent|
+|---|---|
+|``**/XCUIElementTypeButton[`value == 'OK'`]``|`//XCUIElementTypeButton[@value='OK']`|
+|``**/*[`value == 'OK' AND label CONTAINS 'done'`]``|`//*[@value='OK' and contains(@label, 'done')]`|
+|``**/*[`value == 'OK'`][`label CONTAINS 'done'`]``|`//*[@value='OK' and contains(@label, 'done')]`|
+|``**/XCUIElementTypeCell[$value == 'OK'$]``|`//XCUIElementTypeCell[.//*[@value='OK']]`|
+|``**/*[`identifier BEGINSWITH 'A'`][-1]``|`(//*[starts-with(@identifier, 'A')])[last()]`|
 
 ## Axis Steps
 
