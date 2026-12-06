@@ -24,6 +24,6 @@ All features supporting AppleScript commands/scripts will return the `stdout` of
 command/script. If the script raises an exception (non-zero exit code), the feature invoking the
 script will also raise an exception, and include the `stderr` of the AppleScript command/script.
 
-If your script is attempting to access some private entities (such as cameras or the desktop screen),
-the AppleScript engine may block it. To fix this, you can explicitly provide such permissions by
-adding the parent process (usually Terminal) in the macOS Settings -> _Privacy & Security_ list.
+If a script attempts to access some private entities (such as cameras or the desktop screen),
+the AppleScript engine may block it. To fix this, such permissions can be explicitly provided by
+adding the parent process (usually _Terminal_) in the macOS _Settings → Privacy & Security_ list.

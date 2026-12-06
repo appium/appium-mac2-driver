@@ -13,8 +13,9 @@ article.
 |---|---|---|
 |`className`|⭐⭐⭐⭐⭐|`XCUIElementTypeButton`|
 
-This strategy is mapped to the element's `elementType` [attribute](./element-attributes.md#elementtype). The full list of
-supported XCUIElement type names can be found in the [XCTest documentation on `XCUIElementType`](https://developer.apple.com/documentation/xcuiautomation/xcuielement/elementtype).
+This strategy is mapped to the element's [`elementType` attribute](./element-attributes.md#elementtype).
+The full list of supported XCUIElement type names can be found in the
+[XCTest documentation on `XCUIElementType`](https://developer.apple.com/documentation/xcuiautomation/xcuielement/elementtype).
 
 !!! info "When to Use"
 
@@ -30,7 +31,7 @@ supported XCUIElement type names can be found in the [XCTest documentation on `X
 |---|---|---|
 |`name`|⭐⭐⭐⭐⭐|`my name`|
 
-This strategy is mapped to the element's `identifier` [attribute](./element-attributes.md#identifier).
+This strategy is mapped to the element's [`identifier` attribute](./element-attributes.md#identifier).
 
 !!! info "When to Use"
 
@@ -54,13 +55,16 @@ This strategy is an alias for the [`name` strategy](#name).
 
 ## Predicate String
 
-|<div style="width:9em">Name</div>|Speed Ranking|Example|
+|Name|Speed Ranking|Example|
 |---|---|---|
-|`predicate string`|⭐⭐⭐⭐⭐|`(identifier == 'done' OR value == 'done') AND amType IN {'XCUIElementTypeButton', 'XCUIElementTypeCheckBox'}`|
+|`-ios predicate string` or `predicate string`|⭐⭐⭐⭐⭐|`identifier == 'done'`|
 
 This strategy is mapped to the native XCTest predicate locator. Refer to the
 [Predicate Locator Strategy guide](../guides/predicate.md) for more details on how to build effective
-predicate expressions, and which [element attributes](./element-attributes.md) can be used in them.
+predicate expressions.
+
+For WKWebView elements, only `am`-prefixed [element attributes](./element-attributes.md) can be used
+in such locators.
 
 !!! info "When to Use"
 
@@ -69,17 +73,18 @@ predicate expressions, and which [element attributes](./element-attributes.md) c
 
 ## Class Chain
 
-|<div style="width:7em">Name</div>|Speed Ranking|Example|
+|Name|Speed Ranking|Example|
 |---|---|---|
-|`class chain`|⭐⭐⭐⭐|`**/XCUIElementTypeGroup[$identifier == 'done' OR value == 'done'$]/XCUIElementTypeButton[-1]`|
+|`-ios class chain` or `class chain`|⭐⭐⭐⭐|`**/XCUIElementTypeGroup[$identifier == 'done' OR value == 'done'$]/XCUIElementTypeButton[-1]`|
 
 This strategy is mapped to the native XCTest predicate locator, but with respect to the actual
-element tree hierarchy. Such locators are basically a supertype of [predicate string](#predicate-string).
-Refer to the [Class Chain Locator Strategy guide](../guides/class-chain.md) for more details on how to build
-such locators, including the [axis steps](../guides/class-chain.md#axis-steps) (driver version 5.1.0+) that
-select the parent, ancestors and siblings of an element. As with predicate string, the `am`-prefixed
-attribute aliases can be used at any position in the chain, including `amIdentifier` to reliably
-match `WKWebView` web elements by their DOM id.
+element tree hierarchy. Such locators are basically a supertype of [predicate string](#predicate-string),
+and aim to be a more performant alternative to [XPath](#xpath), with support for features like axes
+and positions. Refer to the [Class Chain Locator Strategy guide](../guides/class-chain.md) for more
+details on how to build such locators.
+
+As with predicate string, for WKWebView elements, only `am`-prefixed
+[element attributes](./element-attributes.md) can be used in such locators.
 
 !!! info "When to Use"
 
@@ -97,13 +102,11 @@ This strategy is not natively supported by XCTest, and relies on the XML tree ge
 Mac2 driver's page source API. As a result, such locators can be much slower compared to all
 other ones - sometimes up to 10x slower.
 
-XPath 2.0 is supported since Mac2 driver version 1.20.0. Older driver versions only support XPath
-1.0 (based on `xmllib2`). 
+XPath versions 1.0 and 2.0 are supported.
 
 !!! info "When to Use"
 
     Use this strategy for elements that can _only_ be identified when using conditions
     that cannot be expressed by the other strategies, for example the complex ones that
     combine several elements of the hierarchy. It is _strongly_ recommended to use more
-    performant strategies if possible, such as [class chain](#class-chain) with
-    [axis steps](../guides/class-chain.md#axis-steps) for the parent, ancestor and sibling relationships.
+    performant strategies if possible.
