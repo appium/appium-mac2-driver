@@ -78,9 +78,10 @@ in such locators.
 |`-ios class chain` or `class chain`|⭐⭐⭐⭐|`**/XCUIElementTypeGroup[$identifier == 'done' OR value == 'done'$]/XCUIElementTypeButton[-1]`|
 
 This strategy is mapped to the native XCTest predicate locator, but with respect to the actual
-element tree hierarchy. Such locators are basically a supertype of [predicate string](#predicate-string).
-Refer to the [Class Chain Locator Strategy guide](../guides/class-chain.md) for more details on how
-to build such locators.
+element tree hierarchy. Such locators are basically a supertype of [predicate string](#predicate-string),
+and aim to be a more performant alternative to [XPath](#xpath), with support for features like axes
+and positions. Refer to the [Class Chain Locator Strategy guide](../guides/class-chain.md) for more
+details on how to build such locators.
 
 As with predicate string, for WKWebView elements, only `am`-prefixed
 [element attributes](./element-attributes.md) can be used in such locators.

@@ -18,7 +18,9 @@ interface of XCTest for them and only falls back to the Accessibility API if tha
 
 The permission must be granted to WebDriverAgentMac, the helper app bundled by the driver (see
 [Technologies Used](../overview.md#technologies-used)). The application itself is called
-`WebDriverAgentRunner-Runner.app`.
+`WebDriverAgentRunner-Runner.app`, and can be found using the following instructions. Other related
+tools like Appium itself, the terminal, or the application under test, do not require this
+permission.
 
 ## Granting Permission
 
@@ -67,7 +69,7 @@ Then follow the steps above. Do not rebuild the runner after you add it.
 ### The script cannot find the runner
 
 The script builds the runner and looks for it in `~/Library/Developer/Xcode/DerivedData`. If you
-moved the derived data of Xcode, set the script's [ `WDA_RUNNER_PATH` environment variable](../reference/scripts.md#optional-environment-variables)
+moved the derived data of Xcode, set the script's [`WDA_RUNNER_PATH` environment variable](../reference/scripts.md#optional-environment-variables)
 to the full path to `WebDriverAgentRunner-Runner.app`:
 
 ```

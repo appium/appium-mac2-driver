@@ -38,18 +38,24 @@ Here are a few simple examples with their equivalent XPaths:
 
 ### Supported Element Attributes
 
-For native element lookups, all supported [element attributes](../reference/element-attributes.md)
-can be used, except for `x`, `y`, `width` and `height`.
+For native element lookups, most available [element attributes](../reference/element-attributes.md)
+are supported, except for the following:
 
-For WKWebView web element lookups, several attributes have no native XCTest equivalent, so lookups
-based on those attributes must instead use their `am`-prefixed aliases:
+|Attribute|Suggested substitute|
+|---|---|
+|`x`, `y`, `width`, `height`|[`amRect`](../reference/element-attributes.md#amrect)|
+|`focused`|[`amHasKeyboardInputFocus`](../reference/element-attributes.md#amhaskeyboardinputfocus)|
+|`hittable`|N/A|
+
+For WKWebView web element lookups, in addition to the native lookup limitations mentioned above,
+several attributes have no native XCTest equivalent, so lookups based on those attributes must
+instead use their `am`-prefixed aliases:
 
 |Original attributes|Alias attribute|
 |---|---|
 |`elementType`|[`amType`](../reference/element-attributes.md#amtype)|
 |`identifier`|[`amIdentifier`](../reference/element-attributes.md#amidentifier)|
 |`value`, `label`, `placeholderValue`, `title`|[`amText`](../reference/element-attributes.md#amtext)|
-|`focused`|[`amHasKeyboardInputFocus`](../reference/element-attributes.md#amhaskeyboardinputfocus)|
 |`frame`|[`amRect`](../reference/element-attributes.md#amrect)|
 
 Separately, `amIdentifier` is the only reliable way to match WKWebView web elements using their DOM
@@ -161,7 +167,7 @@ The following string comparison operators are supported:
     === "XPath"
 
         ```
-        //*[matches(@label, '.*Total: $.*')]
+        //*[matches(@label, '.*Total: \$.*')]
         ```
 
 * `MATCHES` - the left hand expression equals the right hand expression using a regex-style

@@ -22,8 +22,8 @@ Use the following compatibility tables to identify your target versions.
 
 !!! note
  
-    At minimum, the Mac2 driver supports macOS 10.15 and Xcode 12. In order to automate older macOS
-    versions, please use the deprecated [Mac driver](https://github.com/appium/appium-mac-driver).
+    The oldest Mac2 driver versions support macOS 10.15 and Xcode 12 at the earliest. For even
+    older macOS versions, please use the deprecated [Mac driver](https://github.com/appium/appium-mac-driver).
 
 !!! note
 
@@ -59,7 +59,7 @@ them have lesser priority than for newer macOS versions, and any major workaroun
 | 15.0 - 15.x | 1.8.2 - 3.0.0 | Latest (not tested) |
 | 14.0 - 14.x | 1.4.3 - 1.19.1 | Latest (not tested) |
 | 13.0 - 13.x | 1.0.0 - 1.8.1 | Latest (not tested) |
-| 12.0 - 12.x | < 1.4.3 [^macos-11] | Latest (not tested) |
+| 12.0 - 12.x | < 1.4.3 [^macos-11] | 1.8.9 |
 
 ### Appium Server
 
@@ -134,11 +134,11 @@ a basic session:
 // This will start a macOS session and attach to the Finder application
 {
   "platformName": "mac",
-  "appium:automationName": "mac2",
+  "appium:automationName": "mac2"
 }
 ```
 
 See [the Capabilities reference page](../reference/capabilities.md) for more information on the
 capabilities supported by the driver.
 
-[^macos-11]: The driver does not support macOS 11.3-11.5 with Xcode 12
+[^macos-11]: The driver does not support macOS 11.3-11.7 with Xcode 12

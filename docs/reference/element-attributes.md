@@ -12,7 +12,8 @@ This attribute is equivalent to [`focused`](#focused), but unlike the latter, it
 locate WKWebView elements using [predicate string](./locator-strategies.md#predicate-string) and
 [class chain](./locator-strategies.md#class-chain) locators.
 
-This attribute is not included in the default page source, but it can be retrieved using
+This attribute is not included in the default page source and therefore cannot be used in element
+lookups using [XPath](./locator-strategies.md#xpath), but it can be retrieved using
 [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
 
 ## `amIdentifier`
@@ -23,7 +24,8 @@ This attribute is equivalent to [`identifier`](#identifier), but unlike the latt
 to locate WKWebView elements using [predicate string](./locator-strategies.md#predicate-string) and
 [class chain](./locator-strategies.md#class-chain) locators.
 
-This attribute is not included in the default page source, but it can be retrieved using
+This attribute is not included in the default page source and therefore cannot be used in element
+lookups using [XPath](./locator-strategies.md#xpath), but it can be retrieved using
 [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
 
 In order to expose this attribute for WKWebView elements, the [`useDomIdAsAccessibilityId`](./settings.md#usedomidasaccessibilityid)
@@ -38,7 +40,8 @@ WKWebView elements using [predicate string](./locator-strategies.md#predicate-st
 [class chain](./locator-strategies.md#class-chain) locators. Such lookups also support nested paths
 (e.g. `amRect.x`).
 
-This attribute is not included in the default page source, but it can be retrieved using
+This attribute is not included in the default page source and therefore cannot be used in element
+lookups using [XPath](./locator-strategies.md#xpath), but it can be retrieved using
 [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
 
 ## `amText`
@@ -48,7 +51,8 @@ This attribute is not included in the default page source, but it can be retriev
 This attribute reflects the first non-empty value out of the element's [`value`](#value), [`label`](#label), [`placeholderValue`](#placeholdervalue) and [`title`](#title) attributes, in that order. Can be an
 empty string if all of the aforementioned attributes are empty.
 
-This attribute is not included in the default page source, but it can be retrieved using
+This attribute is not included in the default page source and therefore cannot be used in element
+lookups using [XPath](./locator-strategies.md#xpath), but it can be retrieved using
 [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
 
 Can be used to locate WKWebView elements using [predicate string](./locator-strategies.md#predicate-string)
@@ -63,7 +67,8 @@ string value of the type (e.g. `XCUIElementTypeButton`), and can be used to loca
 elements using [predicate string](./locator-strategies.md#predicate-string) and
 [class chain](./locator-strategies.md#class-chain) locators.
 
-This attribute is not included in the default page source, but it can be retrieved using
+This attribute is not included in the default page source and therefore cannot be used in element
+lookups using [XPath](./locator-strategies.md#xpath), but it can be retrieved using
 [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
 
 ## `elementType`
@@ -87,6 +92,10 @@ value.
 Whether the element is focused. Corresponds to the element's XCTest [`hasFocus`](https://developer.apple.com/documentation/xcuiautomation/xcuielementattributes/hasfocus)
 value.
 
+This attribute is not included in the default page source and therefore cannot be used in element
+lookups using [XPath](./locator-strategies.md#xpath), but it can be retrieved using
+[the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
+
 ## `frame`
 
 > Example: `{"x": 0,"y": 0,"width": 100,"height": 100}`
@@ -95,8 +104,9 @@ Bounds of the element's frame as a combination of its top-left corner point, plu
 height. Corresponds to the element's XCTest [`frame`](https://developer.apple.com/documentation/xcuiautomation/xcuielementattributes/frame)
 value.
 
-This attribute is not included in the default page source, but each of its constituent properties
-is included as its own attribute ([`x`](#x), [`y`](#y), [`width`](#width) and [`height`](#height)).
+This attribute is not included in the default page source and therefore cannot be used in element
+lookups using [XPath](./locator-strategies.md#xpath), but each of its constituent properties is
+included as its own attribute ([`x`](#x), [`y`](#y), [`width`](#width) and [`height`](#height)).
 The full `frame` attribute can still be retrieved using [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
 
 ## `height`
@@ -116,7 +126,8 @@ not [predicate string](./locator-strategies.md#predicate-string) or [class chain
 Whether the element is hittable. Corresponds to the element's XCTest [`isHittable`](https://developer.apple.com/documentation/xcuiautomation/xcuielement/ishittable)
 value.
 
-This attribute is not included in the default page source, but it can be retrieved using
+This attribute is not included in the default page source and therefore cannot be used in element
+lookups using [XPath](./locator-strategies.md#xpath), but it can be retrieved using
 [the standard Get Element Attribute endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getattribute).
 
 ## `identifier`
