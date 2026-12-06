@@ -13,10 +13,10 @@
         <link rel="canonical" href="https://appium.github.io/appium-mac2-driver/latest/guides/class-chain/">
       
       
-        <link rel="prev" href="../key-modifier-flags/">
+        <link rel="prev" href="../predicate/">
       
       
-        <link rel="next" href="../predicate/">
+        <link rel="next" href="../key-modifier-flags/">
       
       
         
@@ -147,7 +147,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#quick-examples" class="md-skip">
+        <a href="#general-syntax" class="md-skip">
           Skip to content
         </a>
       
@@ -407,7 +407,7 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../applescript/" class="md-tabs__link">
+        <a href="../accessibility-permission/" class="md-tabs__link">
           
   
   
@@ -1155,6 +1155,8 @@
       
         
       
+        
+      
     
     
     
@@ -1214,12 +1216,6 @@
       
         
       
-        
-      
-        
-      
-        
-      
     
     
     
@@ -1246,7 +1242,7 @@
   <span class="md-ellipsis">
     
   
-    Session Configuration
+    Environment Configuration
   
 
     
@@ -1259,6 +1255,105 @@
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_5_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Environment Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../accessibility-permission/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accessibility Permission
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session Configuration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1352,34 +1447,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../accessibility-permission/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Accessibility Permission
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1425,10 +1492,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" checked>
         
           
-          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="">
             
   
   
@@ -1446,8 +1513,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5_2">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1492,14 +1559,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../key-modifier-flags/" class="md-nav__link">
+      <a href="../predicate/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Key Modifier Flags
+    Predicate Locator Strategy
   
 
     
@@ -1602,9 +1669,9 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#quick-examples" class="md-nav__link">
+  <a href="#general-syntax" class="md-nav__link">
     <span class="md-ellipsis">
-      Quick Examples
+      General Syntax
     </span>
   </a>
 
@@ -1639,18 +1706,17 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#steps" class="md-nav__link">
+  <a href="#step-basics" class="md-nav__link">
     <span class="md-ellipsis">
-      Steps
+      Step Basics
     </span>
   </a>
 
   <!-- Table of contents list -->
   
-    <nav class="md-nav" aria-label="Steps">
-      <ul class="md-nav__list">
-        
-          <!--
+</li>
+      
+        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -1686,8 +1752,8 @@
   <!-- Table of contents list -->
   
 </li>
-        
-          <!--
+      
+        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -1723,8 +1789,8 @@
   <!-- Table of contents list -->
   
 </li>
-        
-          <!--
+      
+        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -1760,11 +1826,6 @@
   <!-- Table of contents list -->
   
 </li>
-        
-      </ul>
-    </nav>
-  
-</li>
       
         <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
@@ -1793,200 +1854,9 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#axis-steps" class="md-nav__link">
+  <a href="#axis-indicators" class="md-nav__link">
     <span class="md-ellipsis">
-      Axis Steps
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-    <nav class="md-nav" aria-label="Axis Steps">
-      <ul class="md-nav__list">
-        
-          <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#examples" class="md-nav__link">
-    <span class="md-ellipsis">
-      Examples
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-        
-          <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#positions-on-axes" class="md-nav__link">
-    <span class="md-ellipsis">
-      Positions on Axes
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-        
-          <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#rules" class="md-nav__link">
-    <span class="md-ellipsis">
-      Rules
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#strict-syntax" class="md-nav__link">
-    <span class="md-ellipsis">
-      Strict Syntax
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#more-information" class="md-nav__link">
-    <span class="md-ellipsis">
-      More Information
+      Axis Indicators
     </span>
   </a>
 
@@ -2010,14 +1880,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../predicate/" class="md-nav__link">
+      <a href="../key-modifier-flags/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Predicate Locator Strategy
+    Key Modifier Flags
   
 
     
@@ -2179,9 +2049,9 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#quick-examples" class="md-nav__link">
+  <a href="#general-syntax" class="md-nav__link">
     <span class="md-ellipsis">
-      Quick Examples
+      General Syntax
     </span>
   </a>
 
@@ -2216,18 +2086,17 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#steps" class="md-nav__link">
+  <a href="#step-basics" class="md-nav__link">
     <span class="md-ellipsis">
-      Steps
+      Step Basics
     </span>
   </a>
 
   <!-- Table of contents list -->
   
-    <nav class="md-nav" aria-label="Steps">
-      <ul class="md-nav__list">
-        
-          <!--
+</li>
+      
+        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -2263,8 +2132,8 @@
   <!-- Table of contents list -->
   
 </li>
-        
-          <!--
+      
+        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -2300,8 +2169,8 @@
   <!-- Table of contents list -->
   
 </li>
-        
-          <!--
+      
+        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -2337,11 +2206,6 @@
   <!-- Table of contents list -->
   
 </li>
-        
-      </ul>
-    </nav>
-  
-</li>
       
         <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
@@ -2370,200 +2234,9 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#axis-steps" class="md-nav__link">
+  <a href="#axis-indicators" class="md-nav__link">
     <span class="md-ellipsis">
-      Axis Steps
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-    <nav class="md-nav" aria-label="Axis Steps">
-      <ul class="md-nav__list">
-        
-          <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#examples" class="md-nav__link">
-    <span class="md-ellipsis">
-      Examples
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-        
-          <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#positions-on-axes" class="md-nav__link">
-    <span class="md-ellipsis">
-      Positions on Axes
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-        
-          <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#rules" class="md-nav__link">
-    <span class="md-ellipsis">
-      Rules
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#strict-syntax" class="md-nav__link">
-    <span class="md-ellipsis">
-      Strict Syntax
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#more-information" class="md-nav__link">
-    <span class="md-ellipsis">
-      More Information
+      Axis Indicators
     </span>
   </a>
 
@@ -2619,7 +2292,7 @@
     
     
       <li class="md-path__item">
-        <a href="../applescript/" class="md-path__link">
+        <a href="../accessibility-permission/" class="md-path__link">
           
   <span class="md-ellipsis">
     Guides
@@ -2672,354 +2345,327 @@
 
   <h1>Class Chain Locator Strategy</h1>
 
-<p>The Mac2 driver supports searching elements using the <em>class chain</em>
-<a href="../../reference/locator-strategies/#class-chain">locator search strategy</a> (<code>class chain</code>, or <code>-ios class chain</code>
-in the clients that only know this name). It is very similar to a simplified XPath, but is much
-faster, because the lookup does not need the page source of the whole application. It is a layer
-over the native <a href="https://developer.apple.com/documentation/xctest/xcuielementquery">XCUIElementQuery</a>
-lookup calls with some additional features, like positions in the intermediate steps and negative
-positions counted from the end. A class chain is a <code>/</code>-separated list of <em>steps</em>. Each step selects
-elements of a certain type, optionally narrowed down by predicates and a position, relative to the
-elements matched by the previous step.</p>
+<p>The Mac2 driver supports element lookup using the <a href="../../reference/locator-strategies/#class-chain">class chain locator strategy</a>.
+Like the <a href="../../reference/locator-strategies/#predicate-string">predicate string strategy</a>, it is
+also powered by XCTest and is much faster than XPath.</p>
+<p>Class chains can be used to find elements using their own properties, as well as those of other
+elements, such as parents, siblings and/or children. The strategy aims to fit the majority of
+usecases where an XPath would otherwise be the only option.</p>
+<p>The strategy can be referenced using the name <code>class chain</code> (or <code>-ios class chain</code> for clients that
+do not support the former name).</p>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
 <p>Use <a href="../predicate/">predicate string</a> locators for elements that can be identified only by
 their own attributes. Class chain is the right choice when the element can be found only
 in relation to other elements, like its parent, descendants or siblings.</p>
 </div>
-<h2 id="quick-examples">Quick Examples<a class="headerlink" href="#quick-examples" title="Permanent link">&para;</a></h2>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Class Chain</label><label for="__tabbed_1_2">XPath</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1">// java</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">iOSClassChain</span><span class="p">(</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="s">"**/XCUIElementTypeWindow/XCUIElementTypeButton[`identifier BEGINSWITH '_XCUI:'`][2]"</span><span class="p">));</span>
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1">// java</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">xpath</span><span class="p">(</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="s">"(//XCUIElementTypeWindow/XCUIElementTypeButton[starts-with(@identifier, '_XCUI:')])[2]"</span><span class="p">));</span>
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<p>Both examples select the second button among the direct children of all windows, whose identifier
-starts with <code>_XCUI:</code>.</p>
-<h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
-<p>Every step starts with an element type, which is one of the <code>XCUIElementType*</code> names
-(see the <a href="https://developer.apple.com/documentation/xcuiautomation/xcuielement/elementtype"><code>XCUIElementType</code> documentation</a>),
-or <code>*</code> for any type (same as <code>XCUIElementTypeAny</code>).</p>
-<h3 id="children-and-descendants">Children and Descendants<a class="headerlink" href="#children-and-descendants" title="Permanent link">&para;</a></h3>
-<p>Steps are separated by <code>/</code>, and select direct children of the elements matched by the previous step.
-Use <code>**/</code> to select all descendants instead. The first step is relative to the element the search
-is made from, which is the application if the search is made on the driver.</p>
+<h2 id="general-syntax">General Syntax<a class="headerlink" href="#general-syntax" title="Permanent link">&para;</a></h2>
+<p>The class chain is a layer over Apple's <a href="https://developer.apple.com/documentation/xctest/xcuielementquery"><code>XCUIElementQuery</code></a>
+lookup calls with some additional features, and takes a form similar to a standard XPath. However,
+unlike XPaths, class chains do not require retrieving the full application page source, resulting
+in greater performance.</p>
+<p>The general syntax rules are as follows:</p>
+<ul>
+<li>A class chain selector consists of one or more <em>steps</em>, separated by a forward slash (<code>/</code>)</li>
+<li>Each step matches against the children of all elements found in the previous step</li>
+<li>Each step must specify the type of element to match against</li>
+<li>Each step can optionally narrow down the selection using a positional index and/or predicate
+  (using <a href="../predicate/#general-syntax">the predicate string selector syntax</a>)</li>
+<li>Each step can optionally begin with an axis indicator to specify traversal across ancestors or
+  siblings, as opposed to children</li>
+</ul>
+<p>Here are a few simple examples with their equivalent XPaths:</p>
 <table>
 <thead>
 <tr>
 <th>Class chain</th>
-<th>Selects</th>
-<th>XPath alternative</th>
+<th>XPath equivalent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>XCUIElementTypeWindow</code></td>
+<td><code>/*/XCUIElementTypeWindow</code></td>
+</tr>
+<tr>
+<td><code>**/XCUIElementTypeWindow</code></td>
+<td><code>//XCUIElementTypeWindow</code></td>
+</tr>
+<tr>
+<td><code>**/XCUIElementTypeWindow[`label == 'hello'`]</code></td>
+<td><code>//XCUIElementTypeWindow[@label = 'hello']</code></td>
+</tr>
+<tr>
+<td><code>**/XCUIElementTypeWindow[2]</code></td>
+<td><code>(//XCUIElementTypeWindow)[2]</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="step-basics">Step Basics<a class="headerlink" href="#step-basics" title="Permanent link">&para;</a></h2>
+<p>Every step must specify the type of element to match against. This type must match the string form
+of a supported <a href="https://developer.apple.com/documentation/xcuiautomation/xcuielement/elementtype"><code>XCUIElementType</code></a>
+value, e.g. <code>XCUIElementTypeButton</code>.</p>
+<p>It is also possible to match against any element type using the asterisk (<code>*</code>), which is an alias
+for <code>XCUIElementTypeAny</code>.</p>
+<h2 id="children-and-descendants">Children and Descendants<a class="headerlink" href="#children-and-descendants" title="Permanent link">&para;</a></h2>
+<p>Multiple steps can be separated by <code>/</code>. Each next step matches against the <em>direct children</em> of all
+elements matched by the previous step. It is also possible to match all <em>descendants</em> instead, by
+using the <code>**/</code> step (equivalent to <code>//</code> in XPath).</p>
+<p>Unlike XPath, the first step in a class chain <em>cannot</em> match the root application element
+(<code>XCUIElementTypeApplication</code>), but is <em>relative to it</em> instead, thereby only matching against its
+children or descendants.</p>
+<table>
+<thead>
+<tr>
+<th>Class chain</th>
+<th>XPath equivalent</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>XCUIElementTypeWindow/XCUIElementTypeButton</code></td>
-<td>buttons, which are children of windows, which are children of the application</td>
 <td><code>/*/XCUIElementTypeWindow/XCUIElementTypeButton</code></td>
 </tr>
 <tr>
 <td><code>**/XCUIElementTypeButton</code></td>
-<td>all buttons in the application</td>
 <td><code>//XCUIElementTypeButton</code></td>
 </tr>
 <tr>
-<td><code>**/XCUIElementTypeGroup/**/XCUIElementTypeButton</code></td>
-<td>all buttons inside of groups, at any depth</td>
-<td><code>//XCUIElementTypeGroup//XCUIElementTypeButton</code></td>
+<td><code>**/XCUIElementTypeGroup/**/XCUIElementTypeCell</code></td>
+<td><code>//XCUIElementTypeGroup//XCUIElementTypeCell</code></td>
+</tr>
+<tr>
+<td><code>**/XCUIElementTypeGroup/*/XCUIElementTypeCell</code></td>
+<td><code>//XCUIElementTypeGroup/*/XCUIElementTypeCell</code></td>
 </tr>
 </tbody>
 </table>
-<h3 id="positions">Positions<a class="headerlink" href="#positions" title="Permanent link">&para;</a></h3>
-<p>A position in square brackets selects a single element among the matches of the entire preceding
-chain, not per matched element of the previous step, like for XPath. Positions start with <code>1</code>.
-A negative position counts from the end: <code>-1</code> is the last match. Avoid positions in the
-intermediate steps if possible, because they make the lookup slower.</p>
+<h2 id="positions">Positions<a class="headerlink" href="#positions" title="Permanent link">&para;</a></h2>
+<p>A position index can be optionally specified after the element type, in order to select a single
+element among the resulting matches. The position must be enclosed in square brackets.</p>
+<p>Position values must be integers written with ASCII digits. They begin at <code>1</code> (and cannot be <code>0</code>),
+while negative values can also be used to count from the end of the list.</p>
+<p>Avoid using positions in intermediate steps, as this decreases lookup performance.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Unlike XPath, class chain positions match against <em>the entire preceding chain</em>, not just the
+previous step. XPath equivalents to such class chains must therefore be enclosed in round
+brackets.</p>
+</div>
 <table>
 <thead>
 <tr>
 <th>Class chain</th>
-<th>Selects</th>
-<th>XPath alternative</th>
+<th>XPath equivalent</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>**/XCUIElementTypeWindow[2]</code></td>
-<td>the second window</td>
 <td><code>(//XCUIElementTypeWindow)[2]</code></td>
 </tr>
 <tr>
 <td><code>**/XCUIElementTypeWindow[-1]</code></td>
-<td>the last window</td>
 <td><code>(//XCUIElementTypeWindow)[last()]</code></td>
 </tr>
 <tr>
-<td><code>**/XCUIElementTypeGroup/XCUIElementTypeButton[2]</code></td>
-<td>the second button among the children of all groups</td>
-<td><code>(//XCUIElementTypeGroup/XCUIElementTypeButton)[2]</code></td>
+<td><code>**/XCUIElementTypeGroup/XCUIElementTypeCell[2]</code></td>
+<td><code>(//XCUIElementTypeGroup/XCUIElementTypeCell)[2]</code></td>
 </tr>
 <tr>
 <td><code>XCUIElementTypeWindow[2]/*[-2]</code></td>
-<td>the second last child of the second window</td>
 <td><code>/*/XCUIElementTypeWindow[2]/*[last() - 1]</code></td>
 </tr>
 </tbody>
 </table>
-<h3 id="predicates">Predicates<a class="headerlink" href="#predicates" title="Permanent link">&para;</a></h3>
-<p>Predicates restrict the elements of a step. They are put into square brackets before the position,
-and every predicate is a <a href="../predicate/">predicate expression</a> using
-the <a href="../../reference/element-attributes/">element attributes</a>:</p>
+<h2 id="predicates">Predicates<a class="headerlink" href="#predicates" title="Permanent link">&para;</a></h2>
+<p>Predicates can be optionally specified after the element type (but <em>before</em> the position), in
+order to further narrow down the selection. They follow the same syntax as
+<a href="../predicate/#general-syntax">the predicate string selector</a>. Both single and compount predicates
+are supported, and multiple predicates can also be specified one after another.</p>
+<p>Like positions, each predicate must also be enclosed in square brackets, but additionally require a
+second pair of enclosing symbols within the brackets, which can be either backticks (<code>`</code>) or
+dollar signs (<code>$</code>):</p>
 <ul>
-<li><code>[`predicate`]</code> - the predicate is applied to the matched elements themselves. It is the direct
-  alternative of the native <a href="https://developer.apple.com/documentation/xctest/xcuielementquery/1500471-matchingpredicate?language=objc">matchingPredicate:</a> selector</li>
-<li><code>[$predicate$]</code> - the predicate is applied to all <em>descendants</em> of the matched elements;
-  an element is selected if at least one of its descendants satisfies the predicate. It is the direct
-  alternative of the native <a href="https://developer.apple.com/documentation/xctest/xcuielementquery/1500956-containingpredicate?language=objc">containingPredicate:</a> selector</li>
+<li><code>[`predicate`]</code> - the predicate is applied to the matched elements themselves, using the native
+  XCTest <a href="https://developer.apple.com/documentation/xctest/xcuielementquery/1500471-matchingpredicate?language=objc"><code>matchingPredicate:</code></a>
+  selector</li>
+<li><code>[$predicate$]</code> - the predicate is applied to all <em>descendants</em> of the matched elements, using
+  the native XCTest <a href="https://developer.apple.com/documentation/xctest/xcuielementquery/1500956-containingpredicate?language=objc"><code>containingPredicate:</code></a>
+  selector. An element is selected if at least one of its descendants satisfies the predicate.</li>
 </ul>
-<p>Only the marker enclosing the predicate has to be escaped inside of it by doubling: a backtick
-in <code>[`...`]</code> or a dollar sign in <code>[$...$]</code>, for example <code>[$identifier == 'a$$b'$]</code>.
-Predicates are always put before the position, never after it. Several predicates are applied
-one after another, in the given order. A predicate must not be empty, and its text is never used
-as a format string, so it must not contain format specifiers like <code>%@</code>.</p>
+<p>If the predicate itself uses backticks or dollar signs, they must be escaped by doubling, but this
+is only required for the symbols that match the enclosing pair, e.g. <code>identifier == 'a$b'</code> can be
+used verbatim as a matching predicate (<code>[`identifier == 'a$b'`]</code>), but requires escaping in order
+to work as a containing predicate (<code>[$identifier == 'a$$b'$]</code>).</p>
+<p>A predicate must not be empty, and its text is never used as a format string, so it must not
+contain format specifiers like <code>%@</code>.</p>
 <table>
 <thead>
 <tr>
 <th>Class chain</th>
-<th>Selects</th>
-<th>XPath alternative</th>
+<th>XPath equivalent</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>**/XCUIElementTypeButton[`identifier == 'OK'`]</code></td>
-<td>buttons with the identifier <code>OK</code></td>
-<td><code>//XCUIElementTypeButton[@identifier='OK']</code></td>
+<td><code>**/XCUIElementTypeButton[`value == 'OK'`]</code></td>
+<td><code>//XCUIElementTypeButton[@value='OK']</code></td>
 </tr>
 <tr>
-<td><code>**/XCUIElementTypeButton[`enabled == 1 AND label CONTAINS 'done'`]</code></td>
-<td>enabled buttons with <code>done</code> in the label</td>
-<td><code>//XCUIElementTypeButton[@enabled='true' and contains(@label, 'done')]</code></td>
+<td><code>**/*[`value == 'OK' AND label CONTAINS 'done'`]</code></td>
+<td><code>//*[@value='OK' and contains(@label, 'done')]</code></td>
 </tr>
 <tr>
-<td><code>**/XCUIElementTypeGroup[$amType == 'XCUIElementTypeImage' AND identifier == 'bla'$]</code></td>
-<td>groups, which contain an image with the identifier <code>bla</code></td>
-<td><code>//XCUIElementTypeGroup[.//XCUIElementTypeImage[@identifier='bla']]</code></td>
+<td><code>**/*[`value == 'OK'`][`label CONTAINS 'done'`]</code></td>
+<td><code>//*[@value='OK' and contains(@label, 'done')]</code></td>
 </tr>
 <tr>
-<td><code>**/XCUIElementTypeButton[`identifier BEGINSWITH 'A'`][-1]</code></td>
-<td>the last button, whose identifier starts with <code>A</code></td>
-<td><code>(//XCUIElementTypeButton[starts-with(@identifier, 'A')])[last()]</code></td>
+<td><code>**/XCUIElementTypeCell[$value == 'OK'$]</code></td>
+<td><code>//XCUIElementTypeCell[.//*[@value='OK']]</code></td>
+</tr>
+<tr>
+<td><code>**/*[`identifier BEGINSWITH 'A'`][-1]</code></td>
+<td><code>(//*[starts-with(@identifier, 'A')])[last()]</code></td>
 </tr>
 </tbody>
 </table>
-<h2 id="axis-steps">Axis Steps<a class="headerlink" href="#axis-steps" title="Permanent link">&para;</a></h2>
+<h2 id="axis-indicators">Axis Indicators<a class="headerlink" href="#axis-indicators" title="Permanent link">&para;</a></h2>
 <div class="admonition info">
 <p class="admonition-title">Availability</p>
-<p>Axis steps are available since driver version 5.1.0. Older versions fail such locators
-with a parse error.</p>
+<p>Axis indicators are available since driver version 5.1.0. Older versions return parsing errors
+for such locators.</p>
 </div>
-<p>Axis steps select elements relative to the elements matched by the previous step in a direction
-other than "down". They replace the XPath axes, which are the most common reason to use the
-much slower XPath strategy.</p>
+<p>An axis indicator can be optionally specified <em>before</em> the element type in order to change the
+direction of the matcher. These indicators are equivalent to XPath axes:</p>
 <table>
 <thead>
 <tr>
-<th>Step</th>
+<th>Axis indicator</th>
 <th>Selects</th>
-<th>XPath alternative</th>
+<th>XPath equivalent</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>..</code></td>
-<td>the parent</td>
+<td>None</td>
+<td>Children or descendants</td>
+<td>None/<code>child::</code> or <code>descendant::</code></td>
+</tr>
+<tr>
+<td><code>..</code><sup id="fnref:parent"><a class="footnote-ref" href="#fn:parent">1</a></sup></td>
+<td>Direct parent</td>
 <td><code>..</code> or <code>parent::*</code></td>
 </tr>
 <tr>
-<td><code>^XCUIElementTypeWindow</code></td>
-<td>all ancestors of the given type</td>
-<td><code>ancestor::XCUIElementTypeWindow</code></td>
+<td><code>^</code></td>
+<td>Ancestors</td>
+<td><code>ancestor::</code></td>
 </tr>
 <tr>
-<td><code>&gt;XCUIElementTypeButton</code></td>
-<td>all following siblings of the given type</td>
-<td><code>following-sibling::XCUIElementTypeButton</code></td>
+<td><code>&gt;</code></td>
+<td>Following siblings</td>
+<td><code>following-sibling::</code></td>
 </tr>
 <tr>
-<td><code>&lt;XCUIElementTypeButton</code></td>
-<td>all preceding siblings of the given type</td>
-<td><code>preceding-sibling::XCUIElementTypeButton</code></td>
+<td><code>&lt;</code></td>
+<td>Preceding siblings</td>
+<td><code>preceding-sibling::</code></td>
 </tr>
 <tr>
-<td><code>~XCUIElementTypeButton</code></td>
-<td>all siblings of the given type, except the matched element itself</td>
-<td><code>preceding-sibling::XCUIElementTypeButton | following-sibling::XCUIElementTypeButton</code></td>
+<td><code>~</code></td>
+<td>All siblings</td>
+<td>Union of <code>following-sibling::</code> and <code>preceding-sibling::</code></td>
 </tr>
 </tbody>
 </table>
-<p>Axis steps accept <code>*</code>, predicates and positions, the same way as regular steps. <code>..</code> is the
-exception: it has neither a type nor a position, but may have predicates.</p>
-<h3 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h3>
-<p>The button right before the "OK" button:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Class Chain</label><label for="__tabbed_2_2">XPath</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1">// java</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">iOSClassChain</span><span class="p">(</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="s">"**/XCUIElementTypeButton[`identifier == 'OK'`]/&lt;XCUIElementTypeButton[1]"</span><span class="p">));</span>
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1">// java</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">xpath</span><span class="p">(</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="s">"//XCUIElementTypeButton[@identifier='OK']/preceding-sibling::XCUIElementTypeButton[1]"</span><span class="p">));</span>
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<p>The window containing the "OK" button:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Class Chain</label><label for="__tabbed_3_2">XPath</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1">// java</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">iOSClassChain</span><span class="p">(</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="s">"**/XCUIElementTypeButton[`identifier == 'OK'`]/^XCUIElementTypeWindow"</span><span class="p">));</span>
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1">// java</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">xpath</span><span class="p">(</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="s">"//XCUIElementTypeButton[@identifier='OK']/ancestor::XCUIElementTypeWindow"</span><span class="p">));</span>
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<p>All buttons next to the "OK" button, which are children of the same parent:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Class Chain</label><label for="__tabbed_4_2">XPath</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1">// java</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElements</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">iOSClassChain</span><span class="p">(</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="s">"**/XCUIElementTypeButton[`identifier == 'OK'`]/~XCUIElementTypeButton"</span><span class="p">));</span>
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1">// java</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElements</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">xpath</span><span class="p">(</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="s">"//XCUIElementTypeButton[@identifier='OK']/preceding-sibling::XCUIElementTypeButton"</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="o">+</span><span class="w"> </span><span class="s">" | //XCUIElementTypeButton[@identifier='OK']/following-sibling::XCUIElementTypeButton"</span><span class="p">));</span>
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<p>The text field, which is next to the label "Email", found through the parent:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Class Chain</label><label for="__tabbed_5_2">XPath</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1">// java</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">iOSClassChain</span><span class="p">(</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="s">"**/XCUIElementTypeStaticText[`label == 'Email'`]/../XCUIElementTypeTextField"</span><span class="p">));</span>
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1">// java</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">xpath</span><span class="p">(</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="s">"//XCUIElementTypeStaticText[@label='Email']/../XCUIElementTypeTextField"</span><span class="p">));</span>
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<p>The sheet containing the "OK" button, using a predicate on the parent:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">Class Chain</label><label for="__tabbed_6_2">XPath</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1">// java</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">iOSClassChain</span><span class="p">(</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="s">"**/XCUIElementTypeButton[`identifier == 'OK'`]/..[`amType == 'XCUIElementTypeSheet'`]"</span><span class="p">));</span>
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1">// java</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">xpath</span><span class="p">(</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">    </span><span class="s">"//XCUIElementTypeButton[@identifier='OK']/parent::XCUIElementTypeSheet"</span><span class="p">));</span>
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<h3 id="positions-on-axes">Positions on Axes<a class="headerlink" href="#positions-on-axes" title="Permanent link">&para;</a></h3>
-<p>Positions count along the axis, as they do for XPath axes: from the nearest element for <code>^</code>
-and <code>&lt;</code>, in document order for <code>&gt;</code> and <code>~</code>, and from the other end if negative.</p>
+<p>When using an axis indicator, all element types, predicates and positions can still be used. The
+only exception is <code>..</code>, which has neither a type nor a position, but may have predicates.</p>
+<p>An axis indicator may follow any step (except for <code>**/</code>), and may also start the chain, in which
+case it is relative to the element the search is made from, for example, when querying an element
+within another element.</p>
+<p>Using axis indicators may cause element lookups to leave the subtree of the element the search is
+made from. This works fine as long as the element belongs to the application, but it does require
+the driver to take a full accessibility snapshot of the application. Such lookups have been
+measured to be around 2x faster than the equivalent XPath across several apps.</p>
+<table>
+<thead>
+<tr>
+<th><div style="width:22em">Class chain</div></th>
+<th>XPath equivalent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>**/*[`label == 'A'`]/../XCUIElementTypeKey</code></td>
+<td><code>//*[@label='A']/../XCUIElementTypeKey</code></td>
+</tr>
+<tr>
+<td><code>**/*[`label == 'A'`]/..[`title == 'B'`]</code></td>
+<td><code>//*[@label='A']/parent::*[@title='B']</code></td>
+</tr>
+<tr>
+<td><code>**/*[`label == 'A'`]/^XCUIElementTypeKey</code></td>
+<td><code>//*[@label='A']/ancestor::XCUIElementTypeKey</code></td>
+</tr>
+<tr>
+<td><code>**/*[`label == 'A'`]/&lt;*[`title == 'B'`]</code></td>
+<td><code>//*[@label='A']/preceding-sibling::*[@title='B']</code></td>
+</tr>
+<tr>
+<td><code>**/*[`label == 'A'`]/&gt;*[`title == 'B'`]</code></td>
+<td><code>//*[@label='A']/following-sibling::*[@title='B']</code></td>
+</tr>
+<tr>
+<td><code>**/*[`label == 'A'`]/~*[`title == 'B'`]</code></td>
+<td><code>//*[@label='A']/preceding-sibling::*[@title='B'] | //*[@label='A']/following-sibling::*[@title='B']</code></td>
+</tr>
+</tbody>
+</table>
+<p>If using axis indicators with positions, the positional order takes the axis into account, the same
+way as for XPaths:</p>
+<ul>
+<li>Indices begin from the nearest element for <code>^</code> (ancestor) and <code>&lt;</code> (preceding sibling)</li>
+<li>Indices follow the document order for <code>&gt;</code> (following sibling) and <code>~</code> (all siblings)</li>
+<li>Negative indices start from the opposite end</li>
+</ul>
+<p>Since class chain positions match against the entire preceding chain (see <a href="#positions">Positions</a>),
+if a search using an axis indicator returns multiple results, any added position applies to the
+full merged and deduplicated set of these results.</p>
 <table>
 <thead>
 <tr>
 <th>Class chain</th>
-<th>Selects</th>
-<th>XPath alternative</th>
+<th>XPath equivalent</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>^XCUIElementTypeGroup[1]</code></td>
-<td>the closest ancestor of the type</td>
 <td><code>ancestor::XCUIElementTypeGroup[1]</code></td>
 </tr>
 <tr>
 <td><code>^*[-1]</code></td>
-<td>the outermost ancestor, which is the application</td>
 <td><code>ancestor::*[last()]</code></td>
 </tr>
 <tr>
 <td><code>&lt;XCUIElementTypeButton[1]</code></td>
-<td>the closest preceding button</td>
 <td><code>preceding-sibling::XCUIElementTypeButton[1]</code></td>
 </tr>
 <tr>
 <td><code>&gt;XCUIElementTypeButton[-1]</code></td>
-<td>the last following button</td>
 <td><code>following-sibling::XCUIElementTypeButton[last()]</code></td>
 </tr>
 </tbody>
 </table>
-<h3 id="rules">Rules<a class="headerlink" href="#rules" title="Permanent link">&para;</a></h3>
-<ul>
-<li>An axis step may follow any step, and may also start the chain, in which case it is relative
-  to the element the search is made from, for example when finding an element within another element.</li>
-<li>An axis step cannot directly follow <code>**/</code>, but <code>**/</code> may follow an axis step:
-  <code>XCUIElementTypeButton/../**/XCUIElementTypeImage</code>.</li>
-<li>As for the other steps, a position selects among the matches of the whole step. If the previous step
-  matches several elements, then the matches of <code>&gt;</code> and <code>~</code> for all of them are merged in the document order
-  before the position is applied, while the matches of <code>^</code> and <code>&lt;</code> stay in the order of the axis, with
-  duplicates removed. XPath applies the position for each element separately.</li>
-<li>The matches of a chain containing axis steps are always returned in the document order, same as for XPath.</li>
-<li>Axes may leave the subtree of the element the search is made from, as long as the element belongs
-  to the application. Such chains are evaluated on the accessibility snapshot of the whole application,
-  because <code>XCUIElementQuery</code> has no parent or sibling axes. Chains without axis steps are still
-  resolved by native queries. Such a lookup takes about one snapshot of the application, which
-  made it around 2x faster than the equivalent XPath in measurements on several apps.</li>
-</ul>
-<h2 id="strict-syntax">Strict Syntax<a class="headerlink" href="#strict-syntax" title="Permanent link">&para;</a></h2>
-<ul>
-<li>A position is an integer that is not zero, written with ASCII digits.</li>
-<li>A class name directly after <code>**</code> is an error: use <code>**/XCUIElementTypeButton</code>, not <code>**XCUIElementTypeButton</code>.</li>
-<li>An empty query is an error.</li>
-</ul>
-<h2 id="more-information">More Information<a class="headerlink" href="#more-information" title="Permanent link">&para;</a></h2>
-<ul>
-<li><a href="../../reference/locator-strategies/">Locator Strategies</a> — overview of all strategies and their performance</li>
-<li><a href="../predicate/">Predicate Locator Strategy</a> — how to write the predicates used in class chains</li>
-<li><a href="../../reference/element-attributes/">Element Attributes</a> — element attributes available in predicates</li>
-</ul>
+<div class="footnote">
+<hr />
+<ol>
+<li id="fn:parent">
+<p>The element type is omitted for this axis, same as for its XPath equivalent&#160;<a class="footnote-backref" href="#fnref:parent" title="Jump back to footnote 1 in the text">&#8617;</a></p>
+</li>
+</ol>
+</div>
 
 
 
@@ -3040,7 +2686,7 @@ and <code>&lt;</code>, in document order for <code>&gt;</code> and <code>~</code
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="November 25, 2026 08:58:57 UTC"><span class="timeago" datetime="2026-11-25T08:58:57+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="November 25, 2026 08:58:57 UTC">2026-11-25</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 6, 2026 13:15:55 UTC"><span class="timeago" datetime="2026-12-06T13:15:55+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 6, 2026 13:15:55 UTC">2026-12-06</span>
   </span>
 
     

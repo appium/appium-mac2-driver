@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://appium.github.io/appium-mac2-driver/latest/guides/w3c-action-recipes/">
       
       
-        <link rel="prev" href="../predicate/">
+        <link rel="prev" href="../key-modifier-flags/">
       
       
         <link rel="next" href="../../troubleshooting/">
@@ -147,7 +147,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#click" class="md-skip">
+        <a href="#pointer-gestures" class="md-skip">
           Skip to content
         </a>
       
@@ -407,7 +407,7 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../applescript/" class="md-tabs__link">
+        <a href="../accessibility-permission/" class="md-tabs__link">
           
   
   
@@ -1155,6 +1155,8 @@
       
         
       
+        
+      
     
     
     
@@ -1214,12 +1216,6 @@
       
         
       
-        
-      
-        
-      
-        
-      
     
     
     
@@ -1246,7 +1242,7 @@
   <span class="md-ellipsis">
     
   
-    Session Configuration
+    Environment Configuration
   
 
     
@@ -1259,6 +1255,105 @@
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_5_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Environment Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../accessibility-permission/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accessibility Permission
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session Configuration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1352,34 +1447,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../accessibility-permission/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Accessibility Permission
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1425,10 +1492,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" checked>
         
           
-          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="">
             
   
   
@@ -1446,8 +1513,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5_2">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1492,14 +1559,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../key-modifier-flags/" class="md-nav__link">
+      <a href="../predicate/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Key Modifier Flags
+    Predicate Locator Strategy
   
 
     
@@ -1548,14 +1615,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../predicate/" class="md-nav__link">
+      <a href="../key-modifier-flags/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Predicate Locator Strategy
+    Key Modifier Flags
   
 
     
@@ -1658,6 +1725,44 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
+  <a href="#pointer-gestures" class="md-nav__link">
+    <span class="md-ellipsis">
+      Pointer Gestures
+    </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+    <nav class="md-nav" aria-label="Pointer Gestures">
+      <ul class="md-nav__list">
+        
+          <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
   <a href="#click" class="md-nav__link">
     <span class="md-ellipsis">
       Click
@@ -1667,8 +1772,8 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -1704,8 +1809,8 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -1741,8 +1846,8 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -1778,8 +1883,8 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -1813,6 +1918,11 @@
   </a>
 
   <!-- Table of contents list -->
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2019,6 +2129,44 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
+  <a href="#pointer-gestures" class="md-nav__link">
+    <span class="md-ellipsis">
+      Pointer Gestures
+    </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+    <nav class="md-nav" aria-label="Pointer Gestures">
+      <ul class="md-nav__list">
+        
+          <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
   <a href="#click" class="md-nav__link">
     <span class="md-ellipsis">
       Click
@@ -2028,8 +2176,8 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -2065,8 +2213,8 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -2102,8 +2250,8 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -2139,8 +2287,8 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -2174,6 +2322,11 @@
   </a>
 
   <!-- Table of contents list -->
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2299,7 +2452,7 @@
     
     
       <li class="md-path__item">
-        <a href="../applescript/" class="md-path__link">
+        <a href="../accessibility-permission/" class="md-path__link">
           
   <span class="md-ellipsis">
     Guides
@@ -2365,8 +2518,10 @@ gesture must be constructed in order to be actually recognized by the operating 
 <li>Only the <code>mouse</code> pointing device type (<code>pointerType</code>) is supported</li>
 </ul>
 </div>
-<p>Here is a short list of examples for the most common macOS pointer gestures:</p>
-<h2 id="click">Click<a class="headerlink" href="#click" title="Permanent link">&para;</a></h2>
+<h2 id="pointer-gestures">Pointer Gestures<a class="headerlink" href="#pointer-gestures" title="Permanent link">&para;</a></h2>
+<p>Here is a short list of examples for the most common macOS pointer gestures (using the <code>pointer</code>
+input source):</p>
+<h3 id="click">Click<a class="headerlink" href="#click" title="Permanent link">&para;</a></h3>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">[</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pointerMove"</span><span class="p">,</span><span class="w"> </span><span class="nt">"duration"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">"x"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="nt">"y"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">},</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pointerDown"</span><span class="p">,</span><span class="w"> </span><span class="nt">"button"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span>
@@ -2375,7 +2530,7 @@ gesture must be constructed in order to be actually recognized by the operating 
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">]</span>
 </span></code></pre></div>
 <p>The click duration should be 0-125 ms.</p>
-<h2 id="right-click">Right Click<a class="headerlink" href="#right-click" title="Permanent link">&para;</a></h2>
+<h3 id="right-click">Right Click<a class="headerlink" href="#right-click" title="Permanent link">&para;</a></h3>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">[</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pointerMove"</span><span class="p">,</span><span class="w"> </span><span class="nt">"duration"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">"x"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="nt">"y"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">},</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pointerDown"</span><span class="p">,</span><span class="w"> </span><span class="nt">"button"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">},</span>
@@ -2383,7 +2538,7 @@ gesture must be constructed in order to be actually recognized by the operating 
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="p">]</span>
 </span></code></pre></div>
 <p>The click duration should be 0-125 ms.</p>
-<h2 id="double-click">Double Click<a class="headerlink" href="#double-click" title="Permanent link">&para;</a></h2>
+<h3 id="double-click">Double Click<a class="headerlink" href="#double-click" title="Permanent link">&para;</a></h3>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">[</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pointerMove"</span><span class="p">,</span><span class="w"> </span><span class="nt">"duration"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">"x"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="nt">"y"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">},</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pointerDown"</span><span class="p">,</span><span class="w"> </span><span class="nt">"button"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span>
@@ -2394,7 +2549,7 @@ gesture must be constructed in order to be actually recognized by the operating 
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="p">]</span>
 </span></code></pre></div>
 <p>The duration between the two clicks should be 600-1000 ms.</p>
-<h2 id="drag-drop">Drag &amp; Drop<a class="headerlink" href="#drag-drop" title="Permanent link">&para;</a></h2>
+<h3 id="drag-drop">Drag &amp; Drop<a class="headerlink" href="#drag-drop" title="Permanent link">&para;</a></h3>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">[</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pointerMove"</span><span class="p">,</span><span class="w"> </span><span class="nt">"duration"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">"x"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="nt">"y"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">},</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pointerDown"</span><span class="p">,</span><span class="w"> </span><span class="nt">"button"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span>
@@ -2407,7 +2562,7 @@ gesture must be constructed in order to be actually recognized by the operating 
 smaller velocity).</p>
 <p>It is possible to add more <code>pointerMove</code> actions before releasing the mouse button to simulate
 complex cursor paths. Note that the Mac2 driver limits action durations to 5 minutes.</p>
-<h2 id="hover">Hover<a class="headerlink" href="#hover" title="Permanent link">&para;</a></h2>
+<h3 id="hover">Hover<a class="headerlink" href="#hover" title="Permanent link">&para;</a></h3>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">[</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pointerMove"</span><span class="p">,</span><span class="w"> </span><span class="nt">"duration"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">"x"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="nt">"y"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">},</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pointerMove"</span><span class="p">,</span><span class="w"> </span><span class="nt">"duration"</span><span class="p">:</span><span class="w"> </span><span class="mi">1000</span><span class="p">,</span><span class="w"> </span><span class="nt">"x"</span><span class="p">:</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span><span class="w"> </span><span class="nt">"y"</span><span class="p">:</span><span class="w"> </span><span class="mi">200</span><span class="p">}</span>
@@ -2418,8 +2573,37 @@ second.</p>
 <p>In general, any <code>pointerMove</code> action while the cursor is not depressed (not preceded by a
 <code>pointerDown</code> action) is treated as a hover gesture, given sufficiently high <code>duration</code>.</p>
 <h2 id="key-presses">Key Presses<a class="headerlink" href="#key-presses" title="Permanent link">&para;</a></h2>
-<p>Send the <code>key</code> input source as a standalone action. Combining it with a <code>pointer</code> source in the
-same request is supported, but modifiers are not reliably kept pressed between the keys then.</p>
+<p>Key presses require using the <code>key</code> input source. Each key press requires two events: a <code>keyDown</code>
+event, followed by a <code>keyUp</code> event.</p>
+<p>The following values are supported as key modifiers:</p>
+<table>
+<thead>
+<tr>
+<th>Modifier</th>
+<th>Key value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Control</td>
+<td><code>\uE009</code></td>
+</tr>
+<tr>
+<td>Shift</td>
+<td><code>\uE008</code></td>
+</tr>
+<tr>
+<td>Option</td>
+<td><code>\uE00A</code></td>
+</tr>
+<tr>
+<td>Command</td>
+<td><code>\uE03D</code></td>
+</tr>
+</tbody>
+</table>
+<p>The <code>NULL</code> key (<code>\uE000</code>) can also be used to release all pressed modifiers.</p>
+<p>As an example, the following snippet sends the <code>Control+d -&gt; Control+e</code> key combinations:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">[</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"keyDown"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"\uE009"</span><span class="p">},</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"keyDown"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"d"</span><span class="p">},</span>
@@ -2430,42 +2614,46 @@ same request is supported, but modifiers are not reliably kept pressed between t
 </span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"keyUp"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"\uE009"</span><span class="p">}</span>
 </span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">]</span>
 </span></code></pre></div>
-<p>This snippet presses the Control key (<code>\uE009</code>), types <code>d</code> and <code>e</code> while it is held, and then
-releases it. The supported modifiers are Control (<code>\uE009</code>), Shift (<code>\uE008</code>), Option (<code>\uE00A</code>)
-and Command (<code>\uE03D</code>). The NULL key (<code>\uE000</code>) releases all the pressed modifiers when it goes down.</p>
-<p>In key-only requests, every key is either pressed or released. A repeated <code>keyDown</code> of a pressed key
-is a key repeat, and a single <code>keyUp</code> releases the key, so <code>a↓ a↓ a↑</code> is valid. A <code>keyUp</code> of a key
-that is not pressed is rejected, and every pressed key must be released at the end. The only exception
-is a modifier released by the NULL key: <code>Shift↓ NULL↓ NULL↑ Shift↑</code> is valid, as the trailing <code>keyUp</code>
-of Shift is still accepted.</p>
-<p>In key-only requests, regular keys are typed when their <code>keyDown</code> is processed, with the modifiers
-pressed at that moment, so <code>keyDown</code> of <code>a</code> twice types <code>a</code> twice. If a <code>key</code> source is combined with
-a <code>pointer</code> source, regular keys are typed when their <code>keyUp</code> is processed instead, and every
-<code>keyDown</code> must have a matching <code>keyUp</code>, so a repeated <code>keyDown</code> such as <code>a↓ a↓ a↑</code> is rejected.</p>
+<p>A <code>keyUp</code> event for a key that is not pressed is rejected, and every pressed key must be released
+at the end. The only exception is a modifier released by the <code>NULL</code> key: <code>Shift↓ NULL↓ NULL↑ Shift↑</code>
+is valid, as the trailing <code>keyUp</code> of Shift is still accepted.</p>
+<p>It is recommended to specify key presses in a standalone action instead of combining them with a
+<code>pointer</code> source in the same request. While combining sources is supported, this slightly changes
+the action behavior and may result in key modifiers not being reliably kept pressed between the
+keys:</p>
+<ul>
+<li>In <code>key</code>-only requests, regular keys are typed when their <code>keyDown</code> event is processed.
+  In combinations with a <code>pointer</code> source, regular keys are typed when their <code>keyUp</code> event is
+  processed instead.</li>
+<li>In <code>key</code>-only requests, repeated <code>keyDown</code> events for the same key trigger a repeated press, and
+  a single <code>keyUp</code> releases all of them. In combinations with a <code>pointer</code> source, every <code>keyDown</code>
+  must have a matching <code>keyUp</code>. This means that sequencces like <code>a↓ a↓ a↑</code> are only accepted in
+  standalone action requests.</li>
+</ul>
 <h2 id="scrolling">Scrolling<a class="headerlink" href="#scrolling" title="Permanent link">&para;</a></h2>
-<p>Use the <code>wheel</code> input source to scroll with the mouse wheel. Each <code>scroll</code> item moves the wheel
-by <code>deltaX</code>/<code>deltaY</code> at the <code>x</code>/<code>y</code> position. The position is relative to the viewport by default,
-or to the center of the <code>origin</code> element if one is given. The <code>pointer</code> origin is not supported.
-The <code>x</code>, <code>y</code>, <code>deltaX</code> and <code>deltaY</code> values are mandatory integers, and an explicit <code>duration</code>
-must be a non-negative integer. A <code>scroll</code> without a <code>duration</code> lasts as long as the longest
-item of its tick.</p>
+<p>Scrolling requires using the <code>wheel</code> input source. Each scroll requires a <code>scroll</code> event with the
+required <code>x</code>, <code>y</code>, <code>deltaX</code> and <code>deltaY</code> values, and the optional <code>origin</code> and <code>duration</code> values.</p>
+<p>Within each event, the wheel is moved by <code>deltaX</code>/<code>deltaY</code> at the <code>x</code>/<code>y</code> position:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">[</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"scroll"</span><span class="p">,</span><span class="w"> </span><span class="nt">"x"</span><span class="p">:</span><span class="w"> </span><span class="mi">300</span><span class="p">,</span><span class="w"> </span><span class="nt">"y"</span><span class="p">:</span><span class="w"> </span><span class="mi">300</span><span class="p">,</span><span class="w"> </span><span class="nt">"deltaX"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"deltaY"</span><span class="p">:</span><span class="w"> </span><span class="mi">-200</span><span class="p">,</span><span class="w"> </span><span class="nt">"duration"</span><span class="p">:</span><span class="w"> </span><span class="mi">200</span><span class="p">},</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pause"</span><span class="p">,</span><span class="w"> </span><span class="nt">"duration"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">},</span>
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"scroll"</span><span class="p">,</span><span class="w"> </span><span class="nt">"x"</span><span class="p">:</span><span class="w"> </span><span class="mi">300</span><span class="p">,</span><span class="w"> </span><span class="nt">"y"</span><span class="p">:</span><span class="w"> </span><span class="mi">300</span><span class="p">,</span><span class="w"> </span><span class="nt">"deltaX"</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="nt">"deltaY"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"duration"</span><span class="p">:</span><span class="w"> </span><span class="mi">200</span><span class="p">}</span>
 </span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="p">]</span>
 </span></code></pre></div>
-<p>The deltas are in pixels and follow W3C: positive <code>deltaY</code> scrolls down and positive <code>deltaX</code> scrolls
-right, regardless of the natural scrolling system setting. Note that the <a href="../../reference/execute-methods/#macos-scroll"><code>macos: scroll</code></a>
-execute method uses the raw XCTest deltas instead, where the directions are opposite.</p>
-<p>The cursor is moved to the given position before every scroll, which takes 0.2 seconds on top of
-the <code>duration</code>. The items of all the sources are synchronized by ticks, so the next item of any source
-starts only after the scroll of the current tick is over. Pauses, including the trailing ones, delay
-the completion of the command.</p>
-<p>Wheel actions can be combined with <code>pointer</code> sources, but not with held <code>key</code> modifiers. The position of
-an <code>origin</code> element is resolved when its scroll starts, so a scroll can target an element moved by the previous
-ones. This does not apply if the wheel is combined with <code>pointer</code> sources, as all the positions are
-calculated upfront then.</p>
+<p>The position is relative to the viewport by default, or to the center of the <code>origin</code> element if
+one is given. The <code>pointer</code> origin is not supported.</p>
+<p>The deltas are measured in pixels and follow W3C: a positive <code>deltaY</code> value scrolls down, and a
+positive <code>deltaX</code> value scrolls to the right, regardless of the configured macOS scrolling
+behavior. Note that the <a href="../../reference/execute-methods/#macos-scroll"><code>macos: scroll</code></a> execute
+method uses the raw XCTest deltas instead, where the directions are opposite.</p>
+<p>Duration values must be non-negative integers. A <code>scroll</code> without a <code>duration</code> lasts as
+long as the longest item of its tick. In both cases, the full duration of the action is increased
+by an extra 200ms, which is the time it takes to move the macOS cursor to the specified <code>x</code>/<code>y</code>
+position.</p>
+<p>Wheel actions can be combined with <code>pointer</code> sources, but not with held <code>key</code> modifiers. In
+<code>scroll</code>-only requests, the position of an <code>origin</code> element is resolved when its scroll starts, so
+a scroll can target an element moved by the previous ones. In combinations with a <code>pointer</code> source,
+all the positions are instead calculated upfront.</p>
 
 
 
@@ -2486,7 +2674,7 @@ calculated upfront then.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 5, 2026 07:49:40 UTC"><span class="timeago" datetime="2026-12-05T07:49:40+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 5, 2026 07:49:40 UTC">2026-12-05</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 6, 2026 13:15:55 UTC"><span class="timeago" datetime="2026-12-06T13:15:55+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 6, 2026 13:15:55 UTC">2026-12-06</span>
   </span>
 
     

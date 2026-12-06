@@ -13,10 +13,10 @@
         <link rel="canonical" href="https://appium.github.io/appium-mac2-driver/latest/guides/predicate/">
       
       
-        <link rel="prev" href="../class-chain/">
+        <link rel="prev" href="../app-under-test/">
       
       
-        <link rel="next" href="../w3c-action-recipes/">
+        <link rel="next" href="../class-chain/">
       
       
         
@@ -147,7 +147,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#quick-examples" class="md-skip">
+        <a href="#general-syntax" class="md-skip">
           Skip to content
         </a>
       
@@ -407,7 +407,7 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../applescript/" class="md-tabs__link">
+        <a href="../accessibility-permission/" class="md-tabs__link">
           
   
   
@@ -1155,6 +1155,8 @@
       
         
       
+        
+      
     
     
     
@@ -1214,12 +1216,6 @@
       
         
       
-        
-      
-        
-      
-        
-      
     
     
     
@@ -1246,7 +1242,7 @@
   <span class="md-ellipsis">
     
   
-    Session Configuration
+    Environment Configuration
   
 
     
@@ -1259,6 +1255,105 @@
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_5_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Environment Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../accessibility-permission/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accessibility Permission
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session Configuration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1352,34 +1447,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../accessibility-permission/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Accessibility Permission
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1425,10 +1492,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" checked>
         
           
-          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="">
             
   
   
@@ -1446,8 +1513,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5_2">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1472,62 +1539,6 @@
     
   
     Application Under Test
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../key-modifier-flags/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Key Modifier Flags
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../class-chain/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Class Chain Locator Strategy
   
 
     
@@ -1630,9 +1641,9 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#quick-examples" class="md-nav__link">
+  <a href="#general-syntax" class="md-nav__link">
     <span class="md-ellipsis">
-      Quick Examples
+      General Syntax
     </span>
   </a>
 
@@ -1667,17 +1678,135 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#available-attributes" class="md-nav__link">
+  <a href="#expression-rules" class="md-nav__link">
     <span class="md-ellipsis">
-      Available Attributes
+      Expression Rules
+    </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+    <nav class="md-nav" aria-label="Expression Rules">
+      <ul class="md-nav__list">
+        
+          <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
+  <a href="#supported-element-attributes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Supported Element Attributes
     </span>
   </a>
 
   <!-- Table of contents list -->
   
 </li>
+        
+          <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
+  <a href="#value-syntax" class="md-nav__link">
+    <span class="md-ellipsis">
+      Value Syntax
+    </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
       
         <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
+  <a href="#operator-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      Operator Rules
+    </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+    <nav class="md-nav" aria-label="Operator Rules">
+      <ul class="md-nav__list">
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -1713,82 +1842,8 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#boolean-value-predicates" class="md-nav__link">
-    <span class="md-ellipsis">
-      Boolean Value Predicates
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#basic-compound-predicates" class="md-nav__link">
-    <span class="md-ellipsis">
-      Basic Compound Predicates
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
-        <!--
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -1824,8 +1879,8 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -1861,41 +1916,9 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#identifiers" class="md-nav__link">
-    <span class="md-ellipsis">
-      Identifiers
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1926,9 +1949,9 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#literals" class="md-nav__link">
+  <a href="#compound-predicate-rules" class="md-nav__link">
     <span class="md-ellipsis">
-      Literals
+      Compound Predicate Rules
     </span>
   </a>
 
@@ -1973,47 +1996,66 @@
   
 </li>
       
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#more-information" class="md-nav__link">
-    <span class="md-ellipsis">
-      More Information
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../class-chain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Class Chain Locator Strategy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../key-modifier-flags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Key Modifier Flags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2167,9 +2209,9 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#quick-examples" class="md-nav__link">
+  <a href="#general-syntax" class="md-nav__link">
     <span class="md-ellipsis">
-      Quick Examples
+      General Syntax
     </span>
   </a>
 
@@ -2204,17 +2246,135 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#available-attributes" class="md-nav__link">
+  <a href="#expression-rules" class="md-nav__link">
     <span class="md-ellipsis">
-      Available Attributes
+      Expression Rules
+    </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+    <nav class="md-nav" aria-label="Expression Rules">
+      <ul class="md-nav__list">
+        
+          <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
+  <a href="#supported-element-attributes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Supported Element Attributes
     </span>
   </a>
 
   <!-- Table of contents list -->
   
 </li>
+        
+          <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
+  <a href="#value-syntax" class="md-nav__link">
+    <span class="md-ellipsis">
+      Value Syntax
+    </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
       
         <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
+  <a href="#operator-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      Operator Rules
+    </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+    <nav class="md-nav" aria-label="Operator Rules">
+      <ul class="md-nav__list">
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -2250,82 +2410,8 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#boolean-value-predicates" class="md-nav__link">
-    <span class="md-ellipsis">
-      Boolean Value Predicates
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#basic-compound-predicates" class="md-nav__link">
-    <span class="md-ellipsis">
-      Basic Compound Predicates
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
-        <!--
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -2361,8 +2447,8 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
+        
+          <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -2398,41 +2484,9 @@
   <!-- Table of contents list -->
   
 </li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#identifiers" class="md-nav__link">
-    <span class="md-ellipsis">
-      Identifiers
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2463,9 +2517,9 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#literals" class="md-nav__link">
+  <a href="#compound-predicate-rules" class="md-nav__link">
     <span class="md-ellipsis">
-      Literals
+      Compound Predicate Rules
     </span>
   </a>
 
@@ -2503,43 +2557,6 @@
   <a href="#reserved-keywords" class="md-nav__link">
     <span class="md-ellipsis">
       Reserved Keywords
-    </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#more-information" class="md-nav__link">
-    <span class="md-ellipsis">
-      More Information
     </span>
   </a>
 
@@ -2595,7 +2612,7 @@
     
     
       <li class="md-path__item">
-        <a href="../applescript/" class="md-path__link">
+        <a href="../accessibility-permission/" class="md-path__link">
           
   <span class="md-ellipsis">
     Guides
@@ -2648,201 +2665,312 @@
 
   <h1>Predicate Locator Strategy</h1>
 
-<p>The Mac2 driver supports searching elements using the <em>predicate string</em> and <em>class chain</em>
-<a href="../../reference/locator-strategies/">locator search strategies</a>. They are powered by Apple XCTest, provide
-flexibility and are much faster than XPath. Predicates can be used to restrict a set of elements to
-select only those for which some condition evaluates to true.</p>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p>In addition to the examples listed here, make sure to check the links in the
-<a href="#more-information">More Information</a> section below!</p>
-</div>
-<h2 id="quick-examples">Quick Examples<a class="headerlink" href="#quick-examples" title="Permanent link">&para;</a></h2>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Predicate String</label><label for="__tabbed_1_2">Class Chain</label></div>
+<p>The Mac2 driver supports element lookup using the <a href="../../reference/locator-strategies/#predicate-string">predicate string locator strategy</a>.
+It is powered by XCTest and is much faster than XPath.</p>
+<p>Predicate strings can be used to find elements only using one or more of their <em>own</em> properties.
+Properties of <em>other</em> elements (parents/siblings/children) cannot be used in such selectors - if
+those are required, prefer using the <a href="../class-chain/">Class Chain locator strategy</a> instead.</p>
+<p>The strategy can be referenced using the name <code>predicate string</code> (or <code>-ios predicate string</code> for
+clients that do not support the former name).</p>
+<h2 id="general-syntax">General Syntax<a class="headerlink" href="#general-syntax" title="Permanent link">&para;</a></h2>
+<p>The syntax of a predicate string selector is based on the syntax defined in Apple's <a href="https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Predicates/AdditionalChapters/Introduction.html">Predicate Programming Guide</a>,
+though the driver aims to only support a subset of the full syntax.</p>
+<p>A single predicate string must therefore consist of three parts:</p>
+<ul>
+<li>Left-hand expression: typically one of the supported <a href="../../reference/element-attributes/">element attributes</a></li>
+<li>Right-hand expression: typically one or more possible values for an element attribute</li>
+<li>Operator: how to compare the expressions, e.g., equality, regex match, inclusion, etc.</li>
+</ul>
+<p>The order of the two expressions can also be swapped, and multiple predicate strings can also be
+combined into a compound predicate.</p>
+<p>Here are a few simple examples with their equivalent XPaths:</p>
+<table>
+<thead>
+<tr>
+<th>Predicate string</th>
+<th>XPath equivalent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled == true</code></td>
+<td><code>//*[@enabled = 'true']</code></td>
+</tr>
+<tr>
+<td><code>label CONTAINS 'yolo'</code></td>
+<td><code>//*[contains(@label, 'yolo')]</code></td>
+</tr>
+<tr>
+<td><code>enabled == true AND label CONTAINS 'yolo'</code></td>
+<td><code>//*[@enabled = 'true' and contains(@label, 'yolo')]</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="expression-rules">Expression Rules<a class="headerlink" href="#expression-rules" title="Permanent link">&para;</a></h2>
+<h3 id="supported-element-attributes">Supported Element Attributes<a class="headerlink" href="#supported-element-attributes" title="Permanent link">&para;</a></h3>
+<p>For native element lookups, most available <a href="../../reference/element-attributes/">element attributes</a>
+are supported, except for the following:</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Suggested substitute</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x</code>, <code>y</code>, <code>width</code>, <code>height</code></td>
+<td><a href="../../reference/element-attributes/#amrect"><code>amRect</code></a></td>
+</tr>
+<tr>
+<td><code>focused</code></td>
+<td><a href="../../reference/element-attributes/#amhaskeyboardinputfocus"><code>amHasKeyboardInputFocus</code></a></td>
+</tr>
+<tr>
+<td><code>hittable</code></td>
+<td>N/A</td>
+</tr>
+</tbody>
+</table>
+<p>For WKWebView web element lookups, in addition to the native lookup limitations mentioned above,
+several attributes have no native XCTest equivalent, so lookups based on those attributes must
+instead use their <code>am</code>-prefixed aliases:</p>
+<table>
+<thead>
+<tr>
+<th>Original attributes</th>
+<th>Alias attribute</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>elementType</code></td>
+<td><a href="../../reference/element-attributes/#amtype"><code>amType</code></a></td>
+</tr>
+<tr>
+<td><code>identifier</code></td>
+<td><a href="../../reference/element-attributes/#amidentifier"><code>amIdentifier</code></a></td>
+</tr>
+<tr>
+<td><code>value</code>, <code>label</code>, <code>placeholderValue</code>, <code>title</code></td>
+<td><a href="../../reference/element-attributes/#amtext"><code>amText</code></a></td>
+</tr>
+<tr>
+<td><code>frame</code></td>
+<td><a href="../../reference/element-attributes/#amrect"><code>amRect</code></a></td>
+</tr>
+</tbody>
+</table>
+<p>Separately, <code>amIdentifier</code> is the only reliable way to match WKWebView web elements using their DOM
+id, by enabling the <a href="../../reference/settings/#usedomidasaccessibilityid"><code>useDomIdAsAccessibilityId</code></a>
+setting.</p>
+<h3 id="value-syntax">Value Syntax<a class="headerlink" href="#value-syntax" title="Permanent link">&para;</a></h3>
+<p>The driver supports multiple value types in predicate string expressions:</p>
+<table>
+<thead>
+<tr>
+<th><div style="width:7em">Type of value</div></th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Null</td>
+<td><code>NULL</code> or <code>NIL</code></td>
+</tr>
+<tr>
+<td>Boolean</td>
+<td><code>FALSE</code> or <code>NO</code> for a logical false, <code>TRUE</code> or <code>YES</code> for a logical true</td>
+</tr>
+<tr>
+<td>Decimal numbers</td>
+<td>Can be standard integer, fixed-point notation, or floating point notation with exponential (e.g. <code>1</code>, <code>27</code>, <code>2.71828</code>, <code>19.75</code>, <code>9.2e-5</code>)</td>
+</tr>
+<tr>
+<td>Binary numbers</td>
+<td>Must be prefixed with <code>0b</code> (e.g. <code>0b1010</code>)</td>
+</tr>
+<tr>
+<td>Octal numbers</td>
+<td>Can be prefixed with <code>0o</code> (e.g. <code>0o357</code>). Sequences of 3 digits can alternatively be escaped with <code>\</code> (e.g. <code>\123</code>)</td>
+</tr>
+<tr>
+<td>Hexadecimal numbers</td>
+<td>Can be prefixed with <code>0x</code> (e.g. <code>0xABCD</code>). Sequences of 2 digits can alternatively be escaped with <code>\x</code>/<code>\X</code> (e.g. <code>\xAB</code>), while Unicode numbers (4 digits) can be escaped with <code>\u</code>/<code>\U</code> (e.g. <code>\uABCD</code>)</td>
+</tr>
+<tr>
+<td>Strings</td>
+<td>Must be wrapped in single or double quotes. Both quote types are equivalent, e.g. (<code>"text"</code> is the same as <code>'text'</code>), however, they do not terminate each other  (e.g. <code>"a'b'c"</code> is equivalent to a space-separated concatenation of <code>a, 'b', c</code>)</td>
+</tr>
+<tr>
+<td>Arrays</td>
+<td>Items must be comma-separated and wrapped with curly braces (e.g. <code>{ 'comma', 'separated', 'literal', 'array' }</code>)</td>
+</tr>
+<tr>
+<td>Self</td>
+<td>Must be <code>SELF</code>. Can be used to reference the object being evaluated</td>
+</tr>
+</tbody>
+</table>
+<h2 id="operator-rules">Operator Rules<a class="headerlink" href="#operator-rules" title="Permanent link">&para;</a></h2>
+<p>The driver supports multiple categories of predicate operators.</p>
+<h3 id="basic-comparisons">Basic Comparisons<a class="headerlink" href="#basic-comparisons" title="Permanent link">&para;</a></h3>
+<ul>
+<li>
+<p><code>=</code> , <code>==</code> - the left-hand and right-hand expressions are equal</p>
+</li>
+<li>
+<p><code>!=</code> , <code>&lt;&gt;</code> - the left-hand and right-hand expressions are not equal</p>
+</li>
+<li>
+<p><code>&gt;</code> - the left-hand expression is greater than the right-hand expression</p>
+</li>
+<li>
+<p><code>&lt;</code> - the left-hand expression is lesser than the right-hand expression</p>
+</li>
+<li>
+<p><code>&gt;=</code> , <code>=&gt;</code> - the left-hand expression is greater than or equal to the right-hand expression</p>
+</li>
+<li>
+<p><code>&lt;=</code> , <code>=&lt;</code> - the left-hand expression is lesser than or equal to the right-hand expression</p>
+</li>
+<li>
+<p><code>BETWEEN</code> - the left-hand expression is between, or equal to either of, the values specified in
+  the right-hand expression. The right-hand expression must be an array consisting of two items -
+  the upper and lower bound (e.g. <code>1 BETWEEN { 0 , 33 }</code>).</p>
+</li>
+</ul>
+<h3 id="string-comparisons">String Comparisons<a class="headerlink" href="#string-comparisons" title="Permanent link">&para;</a></h3>
+<p>String comparisons are by default case and diacritic sensitive, but this can be changed using a
+postfix. The postfix must include both square braces, and contain the <code>c</code> character to specify
+case insensitivity, and/or the <code>d</code> character to specify diacritic insensitivity:</p>
+<table>
+<thead>
+<tr>
+<th>Default</th>
+<th>Case insensitive</th>
+<th>Diacritic insensitive</th>
+<th>Fully insensitive</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>value LIKE '*bar'</code></td>
+<td><code>value LIKE[c] '*bar'</code></td>
+<td><code>value LIKE[d] '*bar'</code></td>
+<td><code>value LIKE[cd] '*bar'</code></td>
+</tr>
+</tbody>
+</table>
+<p>The following string comparison operators are supported:</p>
+<ul>
+<li>
+<p><code>BEGINSWITH</code> - the left-hand expression begins with the right-hand expression:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Predicate String</label><label for="__tabbed_1_2">XPath</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1">// java</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElements</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">iOSNsPredicateString</span><span class="p">(</span><span class="s">"enabled == 1 AND label CONTAINS 'yolo'"</span><span class="p">));</span>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>identifier BEGINSWITH '_XCUI:'
 </span></code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="language-java highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1">// java</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElements</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">iOSClassChain</span><span class="p">(</span><span class="s">"**/XCUIElementTypeWindow[`label LIKE '*yolo*'`]"</span><span class="p">));</span>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>//*[starts-with(@identifier, '_XCUI:')]
 </span></code></pre></div>
 </div>
 </div>
 </div>
-<p>The predicate string example would select all enabled elements, whose label contains <code>yolo</code>, while
-the class chain example would find all elements of type <code>XCUIElementTypeWindow</code> whose label
-contains <code>yolo</code>. Class chain queries allow to create much more complicated search expressions
-and may contain multiple predicates. Check the <a href="../class-chain/">Class Chain Locator Strategy</a>
-article for how to build such queries.</p>
-<h2 id="available-attributes">Available Attributes<a class="headerlink" href="#available-attributes" title="Permanent link">&para;</a></h2>
-<p>All supported element <a href="../../reference/element-attributes/">attributes</a> can be used in predicate expressions.
-A few of them have no native XCTest equivalent that predicate expressions can reference directly,
-so they are only usable through their <code>am</code>-prefixed alias:
-<a href="../../reference/element-attributes/#amrect"><code>amRect</code></a>, <a href="../../reference/element-attributes/#amtext"><code>amText</code></a>,
-<a href="../../reference/element-attributes/#amtype"><code>amType</code></a> and
-<a href="../../reference/element-attributes/#amhaskeyboardinputfocus"><code>amHasKeyboardInputFocus</code></a>. Separately,
-<a href="../../reference/element-attributes/#amidentifier"><code>amIdentifier</code></a> is the only reliable way to match
-<code>WKWebView</code> web elements by their DOM id - see
-<a href="../../reference/settings/#usedomidasaccessibilityid"><code>useDomIdAsAccessibilityId</code></a> - e.g. <code>amIdentifier == 'done'</code>.</p>
-<h2 id="basic-comparisons">Basic Comparisons<a class="headerlink" href="#basic-comparisons" title="Permanent link">&para;</a></h2>
-<ul>
-<li>
-<p><code>=</code> , <code>==</code> - The left-hand expression is equal to the right-hand expression:
-  <div class="language-java highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1">// java</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElements</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">iOSNsPredicateString</span><span class="p">(</span><span class="s">"label == 'Olivia'"</span><span class="p">));</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1">// same in Xpath:</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElements</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">xpath</span><span class="p">(</span><span class="s">"//*[@label = 'Olivia']"</span><span class="p">));</span>
-</span></code></pre></div></p>
 </li>
 <li>
-<p><code>&gt;=</code> , <code>=&gt;</code> - The left-hand expression is greater than or equal to the right-hand expression.</p>
-</li>
-<li>
-<p><code>&lt;=</code> , <code>=&lt;</code> - The left-hand expression is less than or equal to the right-hand expression.</p>
-</li>
-<li>
-<p><code>&gt;</code> - The left-hand expression is greater than the right-hand expression.</p>
-</li>
-<li>
-<p><code>&lt;</code> - The left-hand expression is less than the right-hand expression.</p>
-</li>
-<li>
-<p><code>!=</code> , <code>&lt;&gt;</code> - The left-hand expression is not equal to the right-hand expression.</p>
-</li>
-<li>
-<p><code>BETWEEN</code> - The left-hand expression is between, or equal to either of, the values specified in
-  the right-hand side. The right-hand side is a two value array (an array is required to specify
-  order) giving upper and lower bounds. For example, <code>1 BETWEEN { 0 , 33 }</code>.</p>
-</li>
-</ul>
-<h2 id="boolean-value-predicates">Boolean Value Predicates<a class="headerlink" href="#boolean-value-predicates" title="Permanent link">&para;</a></h2>
-<ul>
-<li>
-<p><code>TRUEPREDICATE</code> - A predicate that always evaluates to <code>TRUE</code> .</p>
-</li>
-<li>
-<p><code>FALSEPREDICATE</code> - A predicate that always evaluates to <code>FALSE</code>.</p>
-</li>
-</ul>
-<h2 id="basic-compound-predicates">Basic Compound Predicates<a class="headerlink" href="#basic-compound-predicates" title="Permanent link">&para;</a></h2>
-<ul>
-<li>
-<p><code>AND</code> , <code>&amp;&amp;</code> - Logical AND.</p>
-</li>
-<li>
-<p><code>OR</code> , <code>||</code> - Logical OR.</p>
-</li>
-<li>
-<p><code>NOT</code> , <code>!</code> - Logical NOT.</p>
-</li>
-</ul>
-<h2 id="string-comparisons">String Comparisons<a class="headerlink" href="#string-comparisons" title="Permanent link">&para;</a></h2>
-<p>String comparisons are by default case and diacritic sensitive. You can modify an operator using the
-key characters <code>c</code> and <code>d</code> within square braces to specify case and diacritic insensitivity
-respectively, for example, <code>value BEGINSWITH[cd] 'bar'</code>.</p>
-<ul>
-<li>
-<p><code>BEGINSWITH</code> - The left-hand expression begins with the right-hand expression.</p>
-<div class="language-java highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">iOSNsPredicateString</span><span class="p">(</span><span class="s">"amType == 'XCUIElementTypeButton' AND identifier BEGINSWITH '_XCUI:'"</span><span class="p">));</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1">// same in Xpath:</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">xpath</span><span class="p">(</span><span class="s">"//XCUIElementTypeButton[starts-with(@identifier, '_XCUI:')]"</span><span class="p">));</span>
+<p><code>CONTAINS</code> - the left-hand expression contains the right-hand expression:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Predicate String</label><label for="__tabbed_2_2">XPath</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>label CONTAINS 'opera'
 </span></code></pre></div>
-</li>
-<li>
-<p><code>CONTAINS</code> - The left-hand expression contains the right-hand expression.</p>
-<div class="language-java highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">iOSNsPredicateString</span><span class="p">(</span><span class="s">"amType == 'XCUIElementTypeButton' AND label CONTAINS 'opera'"</span><span class="p">));</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1">// same in Xpath:</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">xpath</span><span class="p">(</span><span class="s">"//XCUIElementTypeButton[contains(@label, 'opera')]"</span><span class="p">));</span>
+</div>
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>//*[contains(@label, 'opera')]
 </span></code></pre></div>
+</div>
+</div>
+</div>
 </li>
 <li>
-<p><code>ENDSWITH</code> - The left-hand expression ends with the right-hand expression.</p>
-</li>
-<li>
-<p><code>LIKE</code> - The left hand expression equals the right-hand expression: <code>?</code> and <code>*</code> are allowed as
-  wildcard characters, where <code>?</code> matches 1 character and <code>*</code> matches 0 or more characters.</p>
-<div class="language-java highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">iOSNsPredicateString</span><span class="p">(</span><span class="s">"label LIKE '*Total: $*'"</span><span class="p">));</span>
+<p><code>ENDSWITH</code> - the left-hand expression ends with the right-hand expression:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Predicate String</label><label for="__tabbed_3_2">XPath</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>label ENDSWITH 'opera'
 </span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>//*[ends-with(@label, 'opera')]
+</span></code></pre></div>
+</div>
+</div>
+</div>
 </li>
 <li>
-<p><code>MATCHES</code> - The left hand expression equals the right hand expression using a regex-style
+<p><code>LIKE</code> - the left hand expression equals the right-hand expression using a limited
+  regex-style comparison - <code>?</code> and <code>*</code> are allowed as wildcard characters, where <code>?</code> matches 1
+  character and <code>*</code> matches 0 or more characters:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Predicate String</label><label for="__tabbed_4_2">XPath</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>label LIKE '*Total: $*'
+</span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>//*[matches(@label, '.*Total: \$.*')]
+</span></code></pre></div>
+</div>
+</div>
+</div>
+</li>
+<li>
+<p><code>MATCHES</code> - the left hand expression equals the right hand expression using a regex-style
   comparison according to ICU v3 (for more details see the ICU User Guide for
-  <a href="http://userguide.icu-project.org/strings/regexp">Regular Expressions</a>).</p>
-<div class="language-java highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">driver</span><span class="p">.</span><span class="na">findElement</span><span class="p">(</span><span class="n">AppiumBy</span><span class="p">.</span><span class="na">iOSNsPredicateString</span><span class="p">(</span><span class="s">"value MATCHES '.*of [1-9]'"</span><span class="p">));</span>
+  <a href="https://unicode-org.github.io/icu/userguide/strings/regexp.html">Regular Expressions</a>):</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Predicate String</label><label for="__tabbed_5_2">XPath</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>value MATCHES '.*of [1-9]'
 </span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>//*[matches(@value, '.*of [1-9]')]
+</span></code></pre></div>
+</div>
+</div>
+</div>
 </li>
 </ul>
-<h2 id="aggregate-operations">Aggregate Operations<a class="headerlink" href="#aggregate-operations" title="Permanent link">&para;</a></h2>
+<h3 id="aggregate-operations">Aggregate Operations<a class="headerlink" href="#aggregate-operations" title="Permanent link">&para;</a></h3>
 <ul>
-<li><code>IN</code> - Equivalent to an SQL IN operation, the left-hand side must appear in the collection
-  specified by the right-hand side. For example, <code>identifier IN { 'Ben', 'Melissa', 'Matthew' }</code>.
-  The collection may be an array, a set, or a dictionary (in the case of a dictionary, its values
-  are used).</li>
+<li><code>IN</code> - equivalent to an SQL <code>IN</code> operation, the left-hand side must appear in the collection
+  specified by the right-hand side (e.g. <code>identifier IN { 'Ben', 'Melissa', 'Matthew' }</code>).
+  The collection may be an array, set, or dictionary (for a dictionary, its values are used).</li>
 </ul>
-<h2 id="identifiers">Identifiers<a class="headerlink" href="#identifiers" title="Permanent link">&para;</a></h2>
+<h2 id="compound-predicate-rules">Compound Predicate Rules<a class="headerlink" href="#compound-predicate-rules" title="Permanent link">&para;</a></h2>
+<p>Compound predicates are created by combining two or more predicates using one of the following
+operators:</p>
 <ul>
 <li>
-<p><strong>C style identifier</strong> - Any C style identifier that is not a reserved word.</p>
+<p><code>AND</code> or <code>&amp;&amp;</code> - logical AND</p>
 </li>
 <li>
-<p><strong>#symbol</strong> - Used to escape a reserved word into a user identifier.</p>
+<p><code>OR</code> or <code>||</code> - logical OR</p>
 </li>
 <li>
-<p><strong>[\]{octaldigit}{3}</strong> - Used to escape an octal number ( <code>\</code> followed by 3 octal digits).</p>
-</li>
-<li>
-<p><strong>[\][xX]{hexdigit}{2}</strong> - Used to escape a hex number ( <code>\x</code> or <code>\X</code> followed by 2 hex digits).</p>
-</li>
-<li>
-<p><strong>[\][uU]{hexdigit}{4}</strong> - Used to escape a Unicode number ( <code>\u</code> or <code>\U</code> followed by 4 hex digits).</p>
+<p><code>NOT</code> or <code>!</code> - logical NOT</p>
 </li>
 </ul>
-<h2 id="literals">Literals<a class="headerlink" href="#literals" title="Permanent link">&para;</a></h2>
-<p>Single and double quotes produce the same result, but they do not terminate each other. For example,
-<code>"abc"</code> and <code>'abc'</code> are identical, whereas <code>"a'b'c"</code> is equivalent to a space-separated
-concatenation of <code>a, 'b', c</code>.</p>
+<p>The following keywords can also be used to substitute any predicate:</p>
 <ul>
 <li>
-<p><code>FALSE</code> , <code>NO</code> - Logical false.</p>
+<p><code>TRUEPREDICATE</code> - a predicate that always evaluates to <code>TRUE</code></p>
 </li>
 <li>
-<p><code>TRUE</code> , <code>YES</code> - Logical true.</p>
-</li>
-<li>
-<p><code>NULL</code> , <code>NIL</code> - A null value.</p>
-</li>
-<li>
-<p><code>SELF</code> - Represents the object being evaluated.</p>
-</li>
-<li>
-<p><code>"text"</code> - A character string.</p>
-</li>
-<li>
-<p><code>'text'</code> - A character string.</p>
-</li>
-<li>
-<p><strong>Comma-separated literal array</strong> - For example, <code>{ 'comma', 'separated', 'literal', 'array' }</code> .</p>
-</li>
-<li>
-<p><strong>Standard integer and fixed-point notations</strong> - For example, <code>1 , 27 , 2.71828 , 19.75</code> .</p>
-</li>
-<li>
-<p><strong>Floating-point notation with exponentiation</strong> - For example, <code>9.2e-5</code> .</p>
-</li>
-<li>
-<p><code>0x</code> - Prefix used to denote a hexadecimal digit sequence.</p>
-</li>
-<li>
-<p><code>0o</code> - Prefix used to denote an octal digit sequence.</p>
-</li>
-<li>
-<p><code>0b</code> - Prefix used to denote a binary digit sequence.</p>
+<p><code>FALSEPREDICATE</code> - a predicate that always evaluates to <code>FALSE</code></p>
 </li>
 </ul>
 <h2 id="reserved-keywords">Reserved Keywords<a class="headerlink" href="#reserved-keywords" title="Permanent link">&para;</a></h2>
@@ -2850,12 +2978,8 @@ concatenation of <code>a, 'b', c</code>.</p>
 <p><code>AND, OR, IN, NOT, ALL, ANY, SOME, NONE, LIKE, CASEINSENSITIVE, CI, MATCHES, CONTAINS, BEGINSWITH,
 ENDSWITH, BETWEEN, NULL, NIL, SELF, TRUE, YES, FALSE, NO, FIRST, LAST, SIZE, ANYKEY, SUBQUERY,
 CAST, TRUEPREDICATE, FALSEPREDICATE</code></p>
-<h2 id="more-information">More Information<a class="headerlink" href="#more-information" title="Permanent link">&para;</a></h2>
-<ul>
-<li><a href="https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Predicates/AdditionalChapters/Introduction.html">Apple Developer documentation on Predicates</a></li>
-<li><a href="https://academy.realm.io/posts/nspredicate-cheatsheet/">NSPredicate Cheat Sheet</a></li>
-<li><a href="../class-chain/">Class Chain Locator Strategy</a></li>
-</ul>
+<p>In order to use any of these keywords as a user identifier, they must be escaped using a hash
+(<code>#</code>), e.g. <code>#CONTAINS</code>.</p>
 
 
 
@@ -2876,7 +3000,7 @@ CAST, TRUEPREDICATE, FALSEPREDICATE</code></p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="November 25, 2026 08:58:57 UTC"><span class="timeago" datetime="2026-11-25T08:58:57+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="November 25, 2026 08:58:57 UTC">2026-11-25</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 6, 2026 13:15:55 UTC"><span class="timeago" datetime="2026-12-06T13:15:55+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 6, 2026 13:15:55 UTC">2026-12-06</span>
   </span>
 
     

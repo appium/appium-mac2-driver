@@ -407,7 +407,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../guides/applescript/" class="md-tabs__link">
+        <a href="../../guides/accessibility-permission/" class="md-tabs__link">
           
   
   
@@ -1292,6 +1292,8 @@
       
         
       
+        
+      
     
     
     
@@ -1348,12 +1350,6 @@
       
         
       
-        
-      
-        
-      
-        
-      
     
     
     
@@ -1377,7 +1373,7 @@
   <span class="md-ellipsis">
     
   
-    Session Configuration
+    Environment Configuration
   
 
     
@@ -1390,6 +1386,102 @@
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_5_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Environment Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/accessibility-permission/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accessibility Permission
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session Configuration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1483,34 +1575,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/accessibility-permission/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Accessibility Permission
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1551,10 +1615,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
         
           
-          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
             
   
   
@@ -1572,8 +1636,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_2">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1618,14 +1682,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/key-modifier-flags/" class="md-nav__link">
+      <a href="../../guides/predicate/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Key Modifier Flags
+    Predicate Locator Strategy
   
 
     
@@ -1674,14 +1738,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/predicate/" class="md-nav__link">
+      <a href="../../guides/key-modifier-flags/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Predicate Locator Strategy
+    Key Modifier Flags
   
 
     
@@ -2001,7 +2065,7 @@
 It inherits <a href="https://appium.io/docs/en/latest/reference/api/bidi/">the BiDi commands and events supported by the Appium base driver</a>,
 and additionally defines the events and commands listed below.</p>
 <h2 id="events">Events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h2>
-<h3 id="appiummac2nativevideorecordingchunkadded">appium:mac2.nativeVideoRecordingChunkAdded<a class="headerlink" href="#appiummac2nativevideorecordingchunkadded" title="Permanent link">&para;</a></h3>
+<h3 id="appiummac2nativevideorecordingchunkadded"><code>appium:mac2.nativeVideoRecordingChunkAdded</code><a class="headerlink" href="#appiummac2nativevideorecordingchunkadded" title="Permanent link">&para;</a></h3>
 <p>Indicates that a new native video recording chunk is available for consumption.</p>
 <p>This event is continuously emitted as soon as the <a href="../execute-methods/#macos-startnativescreenrecording"><code>macos: startNativeScreenRecording</code></a> execute
 method is invoked. Event emission stops as soon as the <a href="../execute-methods/#macos-stopnativescreenrecording"><code>macos: stopNativeScreenRecording</code></a> execute
@@ -2010,7 +2074,6 @@ method is called, or the test session is stopped.</p>
 <a href="../execute-methods/#macos-stopnativescreenrecording"><code>macos: stopNativeScreenRecording</code></a>, clients
 can stream and append decoded video chunks directly to a local file without loading the entire
 recording into memory as a Base64 string.</p>
-<p>Available since driver version 2.2.0.</p>
 <h4 id="event-type-cddl">Event Type (CDDL)<a class="headerlink" href="#event-type-cddl" title="Permanent link">&para;</a></h4>
 <div class="language-cddl highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="s">appium</span><span class="p">:</span><span class="nc">mac2.nativeVideoRecordingChunkAdded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="s">method</span><span class="p">:</span><span class="w"> </span><span class="s2">"appium:mac2.nativeVideoRecordingChunkAdded"</span><span class="p">,</span>
@@ -2058,7 +2121,7 @@ recording into memory as a Base64 string.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="October 26, 2026 16:51:34 UTC"><span class="timeago" datetime="2026-10-26T16:51:34+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="October 26, 2026 16:51:34 UTC">2026-10-26</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 6, 2026 13:15:55 UTC"><span class="timeago" datetime="2026-12-06T13:15:55+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 6, 2026 13:15:55 UTC">2026-12-06</span>
   </span>
 
     

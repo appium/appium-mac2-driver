@@ -407,7 +407,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../guides/applescript/" class="md-tabs__link">
+        <a href="../../guides/accessibility-permission/" class="md-tabs__link">
           
   
   
@@ -1360,6 +1360,8 @@
       
         
       
+        
+      
     
     
     
@@ -1416,12 +1418,6 @@
       
         
       
-        
-      
-        
-      
-        
-      
     
     
     
@@ -1445,7 +1441,7 @@
   <span class="md-ellipsis">
     
   
-    Session Configuration
+    Environment Configuration
   
 
     
@@ -1458,6 +1454,102 @@
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_5_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Environment Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/accessibility-permission/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accessibility Permission
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session Configuration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1551,34 +1643,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/accessibility-permission/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Accessibility Permission
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1619,10 +1683,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
         
           
-          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
             
   
   
@@ -1640,8 +1704,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_2">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1686,14 +1750,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/key-modifier-flags/" class="md-nav__link">
+      <a href="../../guides/predicate/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Key Modifier Flags
+    Predicate Locator Strategy
   
 
     
@@ -1742,14 +1806,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/predicate/" class="md-nav__link">
+      <a href="../../guides/key-modifier-flags/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Predicate Locator Strategy
+    Key Modifier Flags
   
 
     
@@ -2134,7 +2198,7 @@
   <h1>Settings</h1>
 
 <p>The Mac2 driver exposes various settings through Appium's <a href="https://appium.io/docs/en/latest/guides/settings/">Settings API</a>.</p>
-<h2 id="boundelementsbyindex">boundElementsByIndex<a class="headerlink" href="#boundelementsbyindex" title="Permanent link">&para;</a></h2>
+<h2 id="boundelementsbyindex"><code>boundElementsByIndex</code><a class="headerlink" href="#boundelementsbyindex" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -2155,7 +2219,7 @@ as opposed to the default approach using <a href="https://developer.apple.com/do
 explains the difference.</p>
 <p>This setting may help as a workaround for stale element reference errors containing
 <code>Identity Binding</code> text in their descriptions.</p>
-<h2 id="fetchfulltext">fetchFullText<a class="headerlink" href="#fetchfulltext" title="Permanent link">&para;</a></h2>
+<h2 id="fetchfulltext"><code>fetchFullText</code><a class="headerlink" href="#fetchfulltext" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -2175,10 +2239,9 @@ only the first 512 characters.</p>
 <p>The default approach is based on XCTest's standard snapshotting mechanism, which is known to cut
 off long payloads for performance reasons. Enabling this setting switches to a custom snapshotting
 mechanism, which is slower, but retrieves the full payload. The value can then be obtained using
-APIs like <a href="https://www.w3.org/TR/webdriver1/#get-element-attribute">Get Element Attribute</a> or
-<a href="https://www.w3.org/TR/webdriver1/#dfn-get-element-text">Get Element Text</a>.</p>
-<p>Available since driver version 3.2.0.</p>
-<h2 id="usedefaultuiinterruptionshandling">useDefaultUiInterruptionsHandling<a class="headerlink" href="#usedefaultuiinterruptionshandling" title="Permanent link">&para;</a></h2>
+standard W3C APIs like <a href="https://www.w3.org/TR/webdriver1/#get-element-attribute">Get Element Attribute</a>
+or <a href="https://www.w3.org/TR/webdriver1/#dfn-get-element-text">Get Element Text</a>.</p>
+<h2 id="usedefaultuiinterruptionshandling"><code>useDefaultUiInterruptionsHandling</code><a class="headerlink" href="#usedefaultuiinterruptionshandling" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -2198,7 +2261,7 @@ APIs like <a href="https://www.w3.org/TR/webdriver1/#get-element-attribute">Get 
 <p>Turning this off may be useful for scenarios that interact with the interrupting element itself,
 instead of having its view be implicitly closed. Refer to <a href="https://developer.apple.com/videos/play/wwdc2020/10220/">this WWDC presentation</a>
 to learn more about handling UI interruptions.</p>
-<h2 id="usedomidasaccessibilityid">useDomIdAsAccessibilityId<a class="headerlink" href="#usedomidasaccessibilityid" title="Permanent link">&para;</a></h2>
+<h2 id="usedomidasaccessibilityid"><code>useDomIdAsAccessibilityId</code><a class="headerlink" href="#usedomidasaccessibilityid" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -2213,29 +2276,16 @@ to learn more about handling UI interruptions.</p>
 </tr>
 </tbody>
 </table>
-<p>Whether to expose a <code>WKWebView</code> web element's DOM <code>id</code> as its accessibility identifier, so that
-web content can be located by <code>accessibility id</code> the same way as on other platforms.</p>
-<p>Web content rendered by WebKit does not populate the standard accessibility identifier
-(<code>AXIdentifier</code>) that the <code>accessibility id</code> locator matches. Instead it publishes the element's
-HTML <code>id</code> through the non-standard <code>AXDOMIdentifier</code> attribute. With this setting enabled the
-driver reads <code>AXDOMIdentifier</code> and uses it as a fallback for <code>accessibility id</code> lookups, for the
-<code>identifier</code> attribute and for the page source. The fallback only applies to elements whose native
-identifier is empty, so locating native elements is never affected.</p>
-<p>This setting requires the Accessibility permission to be granted to the WebDriverAgent runner.
-Refer to the <a href="../../guides/accessibility-permission/">Accessibility Permission</a> guide.</p>
-<p>Native XCTest predicate/class chain matching cannot reliably observe this fallback for the
-standard <code>identifier</code> attribute. To locate web elements by DOM id from <code>predicate string</code> or
-<code>class chain</code> locators, use the <a href="../element-attributes/#amidentifier"><code>amIdentifier</code></a> attribute
-instead - it has the exact same value and the exact same setting-gated fallback behavior as
-<code>identifier</code>, but can be reliably matched from these locators too, at any position in a class
-chain.</p>
-<p>Notes:</p>
-<ul>
-<li>Enabling this makes <code>accessibility id</code> lookups that find no native match inspect the
-  application's web nodes, which costs an extra snapshot walk. That is why it is off by default.</li>
-<li>WebKit builds a web view's accessibility subtree lazily, so the very first lookup after a page
-  appears may need a retry, or a page source request, before the web content is present.</li>
-</ul>
+<p>Whether to expose the DOM identifier of <code>WKWebView</code> web elements as their
+<a href="../element-attributes/#identifier"><code>identifier</code></a>/<a href="../element-attributes/#amidentifier"><code>amIdentifier</code></a>
+attribute, enabling its usage in different locator strategies.</p>
+<p>The use of this setting requires additional accessibility permissions - refer to the
+<a href="../../guides/accessibility-permission/">Accessibility Permission</a> guide.</p>
+<p>This setting only affects elements whose native identifier (<code>AXIdentifier</code>) is empty, in which case
+the driver attempts to read their web element identifier (<code>AXDOMIdentifier</code>). Since this incurs an
+extra performance cost, the setting is disabled by default.</p>
+<p>Note that WebKit builds a web view's accessibility subtree lazily, so the very first lookup after a
+page load may require a retry, or a page source request, before the web content is present.</p>
 
 
 
@@ -2256,7 +2306,7 @@ chain.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="October 19, 2026 18:34:14 UTC"><span class="timeago" datetime="2026-10-19T18:34:14+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="October 19, 2026 18:34:14 UTC">2026-10-19</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 6, 2026 13:15:55 UTC"><span class="timeago" datetime="2026-12-06T13:15:55+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 6, 2026 13:15:55 UTC">2026-12-06</span>
   </span>
 
     
