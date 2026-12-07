@@ -605,55 +605,95 @@ static BOOL AMWaitForWindowFlag(AMWindowHandle *handle, NSString *key, BOOL expe
   return nil;
 }
 
-+ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsOfApplication:(XCUIApplication *)application
-                                                                         error:(NSError **)error
++ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsForWindows:(NSArray<XCUIElement *> *)windows
+                                                didSkipUnidentifiableWindow:(nullable BOOL *)didSkipUnidentifiableWindow
+                                                                      error:(NSError **)error
 {
+  if (NULL != didSkipUnidentifiableWindow) {
+    *didSkipUnidentifiableWindow = NO;
+  }
   NSMutableArray<NSArray<NSString *> *> *groups = [NSMutableArray array];
   NSMutableSet<NSString *> *seen = [NSMutableSet set];
   NSError *firstError = nil;
-  NSUInteger candidateCount = 0;
+  BOOL skippedCandidate = NO;
+
+  for (XCUIElement *window in windows) {
+    NSError *windowError = nil;
+    NSArray<NSString *> *identities = [self windowIdentitiesForWindow:window error:&windowError];
+    if (nil == identities) {
+      skippedCandidate = YES;
+      if (nil == firstError && nil != windowError) {
+        firstError = windowError;
+      }
+      if (nil != windowError) {
+        [FBLogger logFmt:@"Skipping window whose identity could not be read: %@", windowError.localizedDescription];
+      }
+      continue;
+    }
+    [self addIdentityGroup:identities toGroups:groups seen:seen];
+  }
+
+  if (0 == groups.count && windows.count > 0 && nil != firstError) {
+    AMAssignError(error, firstError);
+    return nil;
+  }
+  if (NULL != didSkipUnidentifiableWindow) {
+    *didSkipUnidentifiableWindow = skippedCandidate;
+  }
+  return groups.copy;
+}
+
++ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsOfApplication:(XCUIApplication *)application
+                                                   didSkipUnidentifiableWindow:(nullable BOOL *)didSkipUnidentifiableWindow
+                                                                         error:(NSError **)error
+{
+  if (NULL != didSkipUnidentifiableWindow) {
+    *didSkipUnidentifiableWindow = NO;
+  }
 
   // Fetch AXWindows once to obtain both visible and minimized windows without taking
   // full XCTest UI hierarchy snapshots per window.
   NSArray<AMWindowHandle *> *axHandles = [self axWindowHandlesOfApplication:application];
-  if (nil != axHandles) {
-    candidateCount = axHandles.count;
-    for (AMWindowHandle *handle in axHandles) {
-      NSError *windowError = nil;
-      NSArray<NSString *> *identities = [self windowIdentitiesForHandle:handle error:&windowError];
-      if (nil == identities) {
-        if (nil == firstError && nil != windowError) {
-          firstError = windowError;
-        }
-        [FBLogger logFmt:@"Skipping unidentifiable window: %@", windowError.localizedDescription];
-        continue;
-      }
-      [self addIdentityGroup:identities toGroups:groups seen:seen];
-    }
-  } else {
-    NSArray<XCUIElement *> *windows = [self windowsOfApplication:application];
-    candidateCount = windows.count;
-    for (XCUIElement *window in windows) {
-      NSError *windowError = nil;
-      NSArray<NSString *> *identities = [self windowIdentitiesForWindow:window error:&windowError];
-      if (nil == identities) {
-        if (nil == firstError && nil != windowError) {
-          firstError = windowError;
-        }
-        if (nil != windowError) {
-          [FBLogger logFmt:@"Skipping window whose identity could not be read: %@", windowError.localizedDescription];
-        }
-        continue;
-      }
-      [self addIdentityGroup:identities toGroups:groups seen:seen];
-    }
+  if (nil == axHandles) {
+    return [self windowIdentityGroupsForWindows:[self windowsOfApplication:application]
+                    didSkipUnidentifiableWindow:didSkipUnidentifiableWindow
+                                          error:error];
   }
 
-  if (0 == groups.count && candidateCount > 0 && nil != firstError) {
+  NSMutableArray<NSArray<NSString *> *> *groups = [NSMutableArray array];
+  NSMutableSet<NSString *> *seen = [NSMutableSet set];
+  NSError *firstError = nil;
+  BOOL skippedCandidate = NO;
+  for (AMWindowHandle *handle in axHandles) {
+    NSError *windowError = nil;
+    NSArray<NSString *> *identities = [self windowIdentitiesForHandle:handle error:&windowError];
+    if (nil == identities) {
+      skippedCandidate = YES;
+      if (nil == firstError && nil != windowError) {
+        firstError = windowError;
+      }
+      [FBLogger logFmt:@"Skipping unidentifiable window: %@", windowError.localizedDescription];
+      continue;
+    }
+    [self addIdentityGroup:identities toGroups:groups seen:seen];
+  }
+
+  if (0 == groups.count && axHandles.count > 0 && nil != firstError) {
     AMAssignError(error, firstError);
     return nil;
   }
+  if (NULL != didSkipUnidentifiableWindow) {
+    *didSkipUnidentifiableWindow = skippedCandidate;
+  }
   return groups.copy;
+}
+
++ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsOfApplication:(XCUIApplication *)application
+                                                                         error:(NSError **)error
+{
+  return [self windowIdentityGroupsOfApplication:application
+                     didSkipUnidentifiableWindow:NULL
+                                           error:error];
 }
 
 + (nullable NSArray<NSString *> *)windowIdentitiesOfApplication:(XCUIApplication *)application
@@ -757,6 +797,12 @@ static BOOL AMWaitForWindowFlag(AMWindowHandle *handle, NSString *key, BOOL expe
 
 + (pid_t)processIdentifierOfApplication:(XCUIApplication *)application
 {
+  return [self processIdentifierOfApplication:application runningApplications:nil];
+}
+
++ (pid_t)processIdentifierOfApplication:(XCUIApplication *)application
+                    runningApplications:(nullable NSArray *)runningApplications
+{
   @try {
     id pidValue = [application valueForKey:@"processID"];
     if ([pidValue respondsToSelector:@selector(intValue)]) {
@@ -782,12 +828,33 @@ static BOOL AMWaitForWindowFlag(AMWindowHandle *handle, NSString *key, BOOL expe
     }
   }
 
-  NSString *bundleID = application.am_bundleID;
-  if (nil == bundleID) {
+  NSString *bundleID = nil;
+  @try {
+    id rawBundleID = [application valueForKey:@"am_bundleID"];
+    if ([rawBundleID isKindOfClass:NSString.class]) {
+      bundleID = rawBundleID;
+    }
+  } @catch (NSException * __unused e) {
+  }
+  if (0 == bundleID.length) {
     return 0;
   }
-  NSRunningApplication *runningApp = [NSRunningApplication runningApplicationsWithBundleIdentifier:bundleID].firstObject;
-  return nil != runningApp ? runningApp.processIdentifier : 0;
+  NSArray *candidates = nil != runningApplications
+    ? runningApplications
+    : [NSRunningApplication runningApplicationsWithBundleIdentifier:bundleID];
+  if (1 != candidates.count) {
+    return 0;
+  }
+  id match = candidates.firstObject;
+  @try {
+    id pidValue = [match valueForKey:@"processIdentifier"];
+    if ([pidValue respondsToSelector:@selector(intValue)]) {
+      pid_t pid = (pid_t)[pidValue intValue];
+      return pid > 0 ? pid : 0;
+    }
+  } @catch (NSException * __unused e) {
+  }
+  return 0;
 }
 
 // Lists all application windows (both visible and minimized) in one AXWindows call.

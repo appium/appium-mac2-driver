@@ -54,6 +54,42 @@
 }
 @end
 
+@interface AMStubFailingWindow : NSObject
+@end
+
+@implementation AMStubFailingWindow
+- (id)snapshotWithError:(NSError **)error
+{
+  if (NULL != error) {
+    *error = nil;
+  }
+  return [AMTokenlessSnapshot new];
+}
+@end
+
+@interface AMStubRunningApplication : NSObject
+@property (nonatomic) pid_t processIdentifier;
++ (instancetype)applicationWithPID:(pid_t)pid;
+@end
+
+@implementation AMStubRunningApplication
++ (instancetype)applicationWithPID:(pid_t)pid
+{
+  AMStubRunningApplication *app = [self new];
+  app.processIdentifier = pid;
+  return app;
+}
+@end
+
+@interface AMStubApplication : NSObject
+@property (nonatomic) int processID;
+@property (nonatomic) id accessibilityElement;
+@property (nonatomic, copy) NSString *am_bundleID;
+@end
+
+@implementation AMStubApplication
+@end
+
 @interface AMSessionTests : AMIntegrationTestCase
 @property (nonatomic) FBSession *session;
 @end
@@ -280,6 +316,272 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
   XCTAssertNotNil(afterPrune);
   XCTAssertNil(error);
   XCTAssertNotEqualObjects(afterPrune, secondHandle);
+}
+
+- (void)testCGWindowIdReuseWithoutEmptyPollAndCGOnlyUpgrade
+{
+  NSError *error = nil;
+  NSArray<NSString *> *firstWindow = @[@"xct-old-token", @"cgwindow:404"];
+  NSArray<NSString *> *reusedWindow = @[@"xct-new-token", @"cgwindow:404"];
+  NSArray<NSString *> *reusedCGOnly = @[@"cgwindow:404"];
+  NSArray<NSString *> *oldTokenOnly = @[@"xct-old-token"];
+
+  // Consecutive observations with no empty poll between them (miss count == 0):
+  // a conflicting XCTest token must not inherit the previous window's handle.
+  NSString *firstHandle = [self.session windowHandleForIdentities:firstWindow error:&error];
+  XCTAssertNotNil(firstHandle);
+  XCTAssertNil(error);
+
+  NSString *secondHandle = [self.session windowHandleForIdentities:reusedWindow error:&error];
+  XCTAssertNotNil(secondHandle);
+  XCTAssertNil(error);
+  XCTAssertNotEqualObjects(secondHandle, firstHandle);
+
+  // The reused CGWindowID now resolves to the new window handle while the old token stays separate.
+  NSString *cgLookup = [self.session windowHandleForIdentities:reusedCGOnly error:&error];
+  XCTAssertEqualObjects(cgLookup, secondHandle);
+  XCTAssertNil(error);
+  NSString *oldLookup = [self.session windowHandleForIdentities:oldTokenOnly error:&error];
+  XCTAssertEqualObjects(oldLookup, firstHandle);
+  XCTAssertNil(error);
+
+  // When two distinct XCTest tokens already have handles, observing the second token with the
+  // first handle's reused CGWindowID must keep both handles separate rather than merging them.
+  NSArray<NSString *> *windowA = @[@"xct-distinct-a", @"cgwindow:405"];
+  NSArray<NSString *> *windowBOnly = @[@"xct-distinct-b"];
+  NSArray<NSString *> *windowBWithReusedCG = @[@"xct-distinct-b", @"cgwindow:405"];
+  NSString *handleA = [self.session windowHandleForIdentities:windowA error:&error];
+  XCTAssertNotNil(handleA);
+  XCTAssertNil(error);
+  NSString *handleB = [self.session windowHandleForIdentities:windowBOnly error:&error];
+  XCTAssertNotNil(handleB);
+  XCTAssertNil(error);
+  XCTAssertNotEqualObjects(handleA, handleB);
+  NSString *resolvedB = [self.session windowHandleForIdentities:windowBWithReusedCG error:&error];
+  XCTAssertEqualObjects(resolvedB, handleB);
+  XCTAssertNil(error);
+  XCTAssertEqualObjects([self.session canonicalWindowHandleForHandle:handleA], handleA);
+
+  // A CG-only handle with no previously recorded XCTest token still adopts its first token,
+  // and rejects a subsequent conflicting token without any empty poll.
+  NSArray<NSString *> *cgOnlyInitial = @[@"cgwindow:406"];
+  NSArray<NSString *> *firstObservedToken = @[@"xct-first-token-406", @"cgwindow:406"];
+  NSArray<NSString *> *conflictingToken = @[@"xct-second-token-406", @"cgwindow:406"];
+  NSString *cgHandle = [self.session windowHandleForIdentities:cgOnlyInitial error:&error];
+  XCTAssertNotNil(cgHandle);
+  XCTAssertNil(error);
+  NSString *upgradedHandle = [self.session windowHandleForIdentities:firstObservedToken error:&error];
+  XCTAssertEqualObjects(upgradedHandle, cgHandle);
+  XCTAssertNil(error);
+  NSString *replacedHandle = [self.session windowHandleForIdentities:conflictingToken error:&error];
+  XCTAssertNotNil(replacedHandle);
+  XCTAssertNil(error);
+  XCTAssertNotEqualObjects(replacedHandle, cgHandle);
+}
+
+- (void)testWindowHandlePruningIsScopedToEnumeratedApplication
+{
+  NSError *error = nil;
+  NSString *scopeA = @"pid:1001";
+  NSString *scopeB = @"pid:2002";
+  NSArray<NSString *> *appAWindow = @[@"xct-app-a-1", @"cgwindow:601"];
+  NSArray<NSString *> *appBWindow = @[@"xct-app-b-1", @"cgwindow:602"];
+
+  NSString *handleA = [self.session windowHandleForIdentities:appAWindow scope:scopeA error:&error];
+  XCTAssertNotNil(handleA);
+  XCTAssertNil(error);
+  NSString *handleB = [self.session windowHandleForIdentities:appBWindow scope:scopeB error:&error];
+  XCTAssertNotNil(handleB);
+  XCTAssertNil(error);
+
+  // Enumerating app B twice (even with an empty window list) must not prune app A's handles.
+  NSSet<NSString *> *liveB = [NSSet setWithObject:handleB];
+  [self.session pruneWindowHandlesWithLiveHandles:liveB scope:scopeB];
+  [self.session pruneWindowHandlesWithLiveHandles:liveB scope:scopeB];
+
+  NSString *handleAAfterAppBPolls = [self.session windowHandleForIdentities:appAWindow scope:scopeA error:&error];
+  XCTAssertEqualObjects(handleAAfterAppBPolls, handleA);
+  XCTAssertNil(error);
+
+  // App B's own closed window is still pruned after two empty polls in scope B, while app A remains intact.
+  [self.session pruneWindowHandlesWithLiveHandles:[NSSet set] scope:scopeB];
+  [self.session pruneWindowHandlesWithLiveHandles:[NSSet set] scope:scopeB];
+
+  NSString *handleAAfterAppBEmptyPolls = [self.session windowHandleForIdentities:appAWindow scope:scopeA error:&error];
+  XCTAssertEqualObjects(handleAAfterAppBEmptyPolls, handleA);
+  XCTAssertNil(error);
+
+  NSString *handleBAfterPrune = [self.session windowHandleForIdentities:appBWindow scope:scopeB error:&error];
+  XCTAssertNotNil(handleBAfterPrune);
+  XCTAssertNil(error);
+  XCTAssertNotEqualObjects(handleBAfterPrune, handleB);
+}
+
+- (void)testWindowHandleSurvivesSwitchingToAnotherApplication
+{
+  NSError *error = nil;
+  NSString *testedAppBundleId = self.testedApplication.am_bundleID;
+  NSString *originalHandleA = [self.session currentWindowHandleWithError:&error];
+  XCTAssertNotNil(originalHandleA, @"%@", error);
+
+  @try {
+    [self.session launchApplicationWithBundleId:SETTINGS_BUNDLE_ID
+                                           path:nil
+                                      arguments:nil
+                                    environment:nil];
+    FBAssertWaitTillBecomesTrue([SETTINGS_BUNDLE_ID isEqualToString:self.session.currentApplication.am_bundleID]);
+
+    error = nil;
+    NSArray<NSString *> *settingsHandlesFirst = [self.session windowHandlesWithError:&error];
+    XCTAssertNotNil(settingsHandlesFirst, @"%@", error);
+    error = nil;
+    NSArray<NSString *> *settingsHandlesSecond = [self.session windowHandlesWithError:&error];
+    XCTAssertNotNil(settingsHandlesSecond, @"%@", error);
+
+    [self.session activateApplicationWithBundleId:testedAppBundleId path:nil];
+    FBAssertWaitTillBecomesTrue([testedAppBundleId isEqualToString:self.session.currentApplication.am_bundleID]);
+
+    error = nil;
+    NSString *reactivatedHandleA = [self.session currentWindowHandleWithError:&error];
+    XCTAssertEqualObjects(reactivatedHandleA, originalHandleA, @"%@", error);
+    error = nil;
+    NSArray<NSString *> *reactivatedHandlesA = [self.session windowHandlesWithError:&error];
+    XCTAssertNotNil(reactivatedHandlesA, @"%@", error);
+    XCTAssertTrue([reactivatedHandlesA containsObject:originalHandleA],
+                  @"%@ missing %@", reactivatedHandlesA, originalHandleA);
+  } @finally {
+    [self.session terminateApplicationWithBundleId:SETTINGS_BUNDLE_ID path:nil];
+    [self.session activateApplicationWithBundleId:testedAppBundleId path:nil];
+  }
+}
+
+- (void)testPartialEnumerationSkipsPruningUntilReadRecovers
+{
+  // Verify AMWindowUtils reports skipped unidentifiable candidates alongside identifiable windows.
+  XCUIElement *realWindow = [AMWindowUtils mainWindowOfApplication:self.testedApplication];
+  XCTAssertNotNil(realWindow);
+
+  AMStubFailingWindow *failingWindow = [AMStubFailingWindow new];
+  NSArray<XCUIElement *> *mixedWindows = @[realWindow, (XCUIElement *)failingWindow];
+  BOOL didSkip = NO;
+  NSError *error = nil;
+  NSArray<NSArray<NSString *> *> *partialGroups =
+    [AMWindowUtils windowIdentityGroupsForWindows:mixedWindows
+                      didSkipUnidentifiableWindow:&didSkip
+                                            error:&error];
+  XCTAssertNotNil(partialGroups, @"%@", error);
+  XCTAssertNil(error);
+  XCTAssertEqual(partialGroups.count, 1UL);
+  XCTAssertTrue(didSkip);
+
+  NSArray<XCUIElement *> *completeWindows = @[realWindow];
+  didSkip = YES;
+  error = nil;
+  NSArray<NSArray<NSString *> *> *completeGroups =
+    [AMWindowUtils windowIdentityGroupsForWindows:completeWindows
+                      didSkipUnidentifiableWindow:&didSkip
+                                            error:&error];
+  XCTAssertNotNil(completeGroups, @"%@", error);
+  XCTAssertNil(error);
+  XCTAssertEqual(completeGroups.count, 1UL);
+  XCTAssertFalse(didSkip);
+
+  // Verify FBSession keeps the skipped window's handle intact across consecutive partial polls.
+  NSString *scope = @"pid:3003";
+  NSArray<NSString *> *win1 = @[@"xct-partial-1", @"cgwindow:701"];
+  NSArray<NSString *> *win2 = @[@"xct-partial-2", @"cgwindow:702"];
+  NSArray<NSArray<NSString *> *> *bothGroups = @[win1, win2];
+  NSArray<NSArray<NSString *> *> *onlyWin1Groups = @[win1];
+
+  NSArray<NSString *> *initialHandles = [self.session windowHandlesForIdentityGroups:bothGroups
+                                                         didSkipUnidentifiableWindow:NO
+                                                                               scope:scope
+                                                                               error:&error];
+  XCTAssertEqual(initialHandles.count, 2UL);
+  XCTAssertNil(error);
+  NSString *handle1 = initialHandles[0];
+  NSString *handle2 = initialHandles[1];
+
+  // Inject two consecutive identity-read failures for win2: win1 is still returned, win2 is not pruned.
+  NSArray<NSString *> *partialFirst = [self.session windowHandlesForIdentityGroups:onlyWin1Groups
+                                                       didSkipUnidentifiableWindow:YES
+                                                                             scope:scope
+                                                                             error:&error];
+  NSArray<NSString *> *expectedOnlyWin1 = @[handle1];
+  XCTAssertEqualObjects(partialFirst, expectedOnlyWin1);
+  XCTAssertNil(error);
+
+  NSArray<NSString *> *partialSecond = [self.session windowHandlesForIdentityGroups:onlyWin1Groups
+                                                        didSkipUnidentifiableWindow:YES
+                                                                              scope:scope
+                                                                              error:&error];
+  XCTAssertEqualObjects(partialSecond, expectedOnlyWin1);
+  XCTAssertNil(error);
+
+  // Once reading recovers, win2 retains its original UUID.
+  NSArray<NSString *> *recoveredHandles = [self.session windowHandlesForIdentityGroups:bothGroups
+                                                           didSkipUnidentifiableWindow:NO
+                                                                                 scope:scope
+                                                                                 error:&error];
+  NSArray<NSString *> *expectedBoth = @[handle1, handle2];
+  XCTAssertEqualObjects(recoveredHandles, expectedBoth);
+  XCTAssertNil(error);
+
+  // Control: two complete enumerations missing win2 still prune it.
+  NSArray<NSString *> *completeMissFirst = [self.session windowHandlesForIdentityGroups:onlyWin1Groups
+                                                            didSkipUnidentifiableWindow:NO
+                                                                                  scope:scope
+                                                                                  error:&error];
+  XCTAssertEqualObjects(completeMissFirst, expectedOnlyWin1);
+  XCTAssertNil(error);
+  NSArray<NSString *> *completeMissSecond = [self.session windowHandlesForIdentityGroups:onlyWin1Groups
+                                                             didSkipUnidentifiableWindow:NO
+                                                                                   scope:scope
+                                                                                   error:&error];
+  XCTAssertEqualObjects(completeMissSecond, expectedOnlyWin1);
+  XCTAssertNil(error);
+  NSArray<NSString *> *reappearedHandles = [self.session windowHandlesForIdentityGroups:bothGroups
+                                                            didSkipUnidentifiableWindow:NO
+                                                                                  scope:scope
+                                                                                  error:&error];
+  XCTAssertEqual(reappearedHandles.count, 2UL);
+  XCTAssertEqualObjects(reappearedHandles[0], handle1);
+  XCTAssertNotEqualObjects(reappearedHandles[1], handle2);
+}
+
+- (void)testProcessIdentifierFallbackReturnsZeroWhenBundleIdIsAmbiguous
+{
+  AMStubRunningApplication *app101 = [AMStubRunningApplication applicationWithPID:101];
+  AMStubRunningApplication *app202 = [AMStubRunningApplication applicationWithPID:202];
+  NSArray *ambiguousMatches = @[app101, app202];
+  NSArray *singleMatch = @[app202];
+  NSArray *noMatches = @[];
+
+  AMStubApplication *stubApp = [AMStubApplication new];
+  stubApp.processID = 0;
+  stubApp.accessibilityElement = nil;
+  stubApp.am_bundleID = @"com.example.multi-instance";
+
+  // Multiple instances sharing the bundle ID must return 0 instead of picking firstObject (101).
+  pid_t ambiguousPid = [AMWindowUtils processIdentifierOfApplication:(XCUIApplication *)stubApp
+                                                 runningApplications:ambiguousMatches];
+  XCTAssertEqual(ambiguousPid, (pid_t)0);
+
+  // Zero running matches returns 0.
+  pid_t emptyPid = [AMWindowUtils processIdentifierOfApplication:(XCUIApplication *)stubApp
+                                             runningApplications:noMatches];
+  XCTAssertEqual(emptyPid, (pid_t)0);
+
+  // Exactly one running match succeeds.
+  pid_t uniquePid = [AMWindowUtils processIdentifierOfApplication:(XCUIApplication *)stubApp
+                                              runningApplications:singleMatch];
+  XCTAssertEqual(uniquePid, (pid_t)202);
+
+  // Direct processID lookup still wins even when multiple instances share the bundle ID.
+  stubApp.processID = 202;
+  pid_t directPid = [AMWindowUtils processIdentifierOfApplication:(XCUIApplication *)stubApp
+                                              runningApplications:ambiguousMatches];
+  XCTAssertEqual(directPid, (pid_t)202);
 }
 
 @end

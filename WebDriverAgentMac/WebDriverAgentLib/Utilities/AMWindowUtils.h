@@ -153,6 +153,44 @@ extern NSString *const AMWindowStateFullscreen;
                                                               error:(NSError **)error;
 
 /**
+ Resolves the process identifier for the given application, using direct XCTest
+ lookups first and falling back to bundle-ID matching only when there is a single
+ matching running instance. Returns 0 if the PID cannot be determined unambiguously.
+ */
++ (pid_t)processIdentifierOfApplication:(XCUIApplication *)application;
+
+/**
+ Resolves the process identifier for the given application, optionally supplying the
+ candidate running applications for the bundle-ID fallback (intended for tests).
+ */
++ (pid_t)processIdentifierOfApplication:(XCUIApplication *)application
+                    runningApplications:(nullable NSArray *)runningApplications;
+
+/**
+ Returns groups of stable opaque identity strings for all identifiable open windows
+ of the application, including minimized windows, in order without duplicates. Each
+ element is the list of known identities for a single window. Unidentifiable windows
+ are skipped as long as at least one window can be identified.
+
+ @param application The application whose windows should be enumerated
+ @param didSkipUnidentifiableWindow Optional out-parameter set to YES if at least one
+        candidate window could not be identified and was skipped from the returned list
+ @param error Populated if open windows exist but none can be identified
+ @returns Array of window identity groups, or nil if open windows exist but none can be identified
+ */
++ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsOfApplication:(XCUIApplication *)application
+                                                   didSkipUnidentifiableWindow:(nullable BOOL *)didSkipUnidentifiableWindow
+                                                                         error:(NSError **)error;
+
+/**
+ Resolves groups of stable opaque identity strings for the provided window elements,
+ skipping unidentifiable candidates when at least one window can be identified.
+ */
++ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsForWindows:(NSArray<XCUIElement *> *)windows
+                                                didSkipUnidentifiableWindow:(nullable BOOL *)didSkipUnidentifiableWindow
+                                                                      error:(NSError **)error;
+
+/**
  Returns groups of stable opaque identity strings for all identifiable open windows
  of the application, including minimized windows, in order without duplicates. Each
  element is the list of known identities for a single window. Unidentifiable windows
