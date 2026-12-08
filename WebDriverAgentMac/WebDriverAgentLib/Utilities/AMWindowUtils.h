@@ -173,8 +173,10 @@ extern NSString *const AMWindowStateFullscreen;
  are skipped as long as at least one window can be identified.
 
  @param application The application whose windows should be enumerated
- @param didSkipUnidentifiableWindow Optional out-parameter set to YES if at least one
-        candidate window could not be identified and was skipped from the returned list
+ @param didSkipUnidentifiableWindow Optional out-parameter set to YES if the returned list
+        may be incomplete for pruning (either because a candidate window could not be identified
+        and was skipped, or because AXWindows was unavailable and enumeration fell back to the
+        XCTest hierarchy, which omits minimized windows)
  @param error Populated if open windows exist but none can be identified
  @returns Array of window identity groups, or nil if open windows exist but none can be identified
  */

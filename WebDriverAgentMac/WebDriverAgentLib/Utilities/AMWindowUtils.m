@@ -655,9 +655,16 @@ static BOOL AMWaitForWindowFlag(AMWindowHandle *handle, NSString *key, BOOL expe
   // full XCTest UI hierarchy snapshots per window.
   NSArray<AMWindowHandle *> *axHandles = [self axWindowHandlesOfApplication:application];
   if (nil == axHandles) {
-    return [self windowIdentityGroupsForWindows:[self windowsOfApplication:application]
-                    didSkipUnidentifiableWindow:didSkipUnidentifiableWindow
-                                          error:error];
+    NSArray<NSArray<NSString *> *> *fallbackGroups =
+      [self windowIdentityGroupsForWindows:[self windowsOfApplication:application]
+               didSkipUnidentifiableWindow:didSkipUnidentifiableWindow
+                                     error:error];
+    if (nil != fallbackGroups && NULL != didSkipUnidentifiableWindow) {
+      // The XCTest hierarchy omits minimized windows, so mark fallback results as incomplete
+      // for pruning even when every visible candidate was identified.
+      *didSkipUnidentifiableWindow = YES;
+    }
+    return fallbackGroups;
   }
 
   NSMutableArray<NSArray<NSString *> *> *groups = [NSMutableArray array];

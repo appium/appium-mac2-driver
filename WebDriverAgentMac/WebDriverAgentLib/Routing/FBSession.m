@@ -308,15 +308,17 @@ static FBSession *_activeSession = nil;
         // Reject CGWindowID reuse when:
         // 1. The existing handle already recorded an XCTest token that conflicts with the
         //    observed XCTest token(s) (even when miss count is 0 between polls),
-        // 2. A fresh XCTest token arrives for a previously missed handle, or
+        // 2. A fresh XCTest token arrives for a previously missed handle that already
+        //    recorded an XCTest token, or
         // 3. The existing handle belongs to a different explicit process/application scope.
-        // A CG-only handle with no recorded XCTest token and zero misses still binds to its
-        // first observed XCTest token.
+        // A CG-only handle with no previously recorded XCTest token still retains its
+        // one-poll grace period and adopts its first observed XCTest token.
         NSSet<NSString *> *recordedNonCG = self.windowHandleNonCGIdentities[canonical];
         BOOL hasConflictingToken = observedNonCGIdentities.count > 0
           && recordedNonCG.count > 0
           && ![recordedNonCG intersectsSet:observedNonCGIdentities];
         BOOL hasStaleMissedCGReuse = hasFreshNonCGIdentity
+          && recordedNonCG.count > 0
           && self.windowHandleMissCounts[canonical].unsignedIntegerValue > 0;
         NSString *existingScope = self.windowHandleScopes[canonical];
         BOOL hasConflictingScope = nil != explicitScope

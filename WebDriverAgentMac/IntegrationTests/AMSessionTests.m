@@ -81,10 +81,23 @@
 }
 @end
 
+@interface AMStubWindowQuery : NSObject
+@property (nonatomic, copy) NSArray<XCUIElement *> *matches;
+- (NSArray<XCUIElement *> *)am_allMatches;
+@end
+
+@implementation AMStubWindowQuery
+- (NSArray<XCUIElement *> *)am_allMatches
+{
+  return self.matches ?: @[];
+}
+@end
+
 @interface AMStubApplication : NSObject
 @property (nonatomic) int processID;
 @property (nonatomic) id accessibilityElement;
 @property (nonatomic, copy) NSString *am_bundleID;
+@property (nonatomic, strong) id windows;
 @end
 
 @implementation AMStubApplication
@@ -582,6 +595,132 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
   pid_t directPid = [AMWindowUtils processIdentifierOfApplication:(XCUIApplication *)stubApp
                                               runningApplications:ambiguousMatches];
   XCTAssertEqual(directPid, (pid_t)202);
+}
+
+- (void)testXCTestFallbackMarksEnumerationIncompleteAndPreservesMinimizedHandle
+{
+  XCUIElement *realWindow = [AMWindowUtils mainWindowOfApplication:self.testedApplication];
+  XCTAssertNotNil(realWindow);
+
+  NSError *error = nil;
+  NSArray<NSString *> *visibleIdentities = [AMWindowUtils windowIdentitiesForWindow:realWindow error:&error];
+  XCTAssertNotNil(visibleIdentities, @"%@", error);
+  XCTAssertNil(error);
+
+  NSString *scope = @"pid:4004";
+  NSArray<NSString *> *minimizedIdentities = @[@"xct-minimized-token-880", @"cgwindow:881"];
+  NSArray<NSArray<NSString *> *> *allGroups = @[visibleIdentities, minimizedIdentities];
+
+  NSArray<NSString *> *initialHandles = [self.session windowHandlesForIdentityGroups:allGroups
+                                                         didSkipUnidentifiableWindow:NO
+                                                                               scope:scope
+                                                                               error:&error];
+  XCTAssertEqual(initialHandles.count, 2UL);
+  XCTAssertNil(error);
+  NSString *visibleHandle = initialHandles[0];
+  NSString *minimizedHandle = initialHandles[1];
+
+  // Configure a stub application whose AXWindows lookup returns nil so enumeration falls back
+  // to the XCTest hierarchy (which omits minimized windows even when every visible window succeeds).
+  AMStubWindowQuery *windowQuery = [AMStubWindowQuery new];
+  windowQuery.matches = @[realWindow];
+  AMStubApplication *stubApp = [AMStubApplication new];
+  stubApp.processID = 0;
+  stubApp.accessibilityElement = nil;
+  stubApp.am_bundleID = nil;
+  stubApp.windows = windowQuery;
+
+  // Simulate two consecutive unavailable AXWindows reads returning only the visible window.
+  for (NSUInteger poll = 0; poll < 2; poll++) {
+    BOOL isIncomplete = NO;
+    error = nil;
+    NSArray<NSArray<NSString *> *> *fallbackGroups =
+      [AMWindowUtils windowIdentityGroupsOfApplication:(XCUIApplication *)stubApp
+                           didSkipUnidentifiableWindow:&isIncomplete
+                                                 error:&error];
+    XCTAssertNotNil(fallbackGroups, @"%@", error);
+    XCTAssertNil(error);
+    XCTAssertEqual(fallbackGroups.count, 1UL);
+    XCTAssertTrue(isIncomplete);
+
+    NSArray<NSString *> *fallbackHandles = [self.session windowHandlesForIdentityGroups:fallbackGroups
+                                                            didSkipUnidentifiableWindow:isIncomplete
+                                                                                  scope:scope
+                                                                                  error:&error];
+    NSArray<NSString *> *expectedVisibleOnly = @[visibleHandle];
+    XCTAssertEqualObjects(fallbackHandles, expectedVisibleOnly);
+    XCTAssertNil(error);
+  }
+
+  // Also verify fallback marks empty visible lists (e.g. all windows minimized) as incomplete.
+  windowQuery.matches = @[];
+  BOOL emptyFallbackIncomplete = NO;
+  error = nil;
+  NSArray<NSArray<NSString *> *> *emptyFallbackGroups =
+    [AMWindowUtils windowIdentityGroupsOfApplication:(XCUIApplication *)stubApp
+                         didSkipUnidentifiableWindow:&emptyFallbackIncomplete
+                                               error:&error];
+  XCTAssertNotNil(emptyFallbackGroups, @"%@", error);
+  XCTAssertNil(error);
+  XCTAssertEqual(emptyFallbackGroups.count, 0UL);
+  XCTAssertTrue(emptyFallbackIncomplete);
+
+  NSArray<NSString *> *emptyFallbackHandles = [self.session windowHandlesForIdentityGroups:emptyFallbackGroups
+                                                               didSkipUnidentifiableWindow:emptyFallbackIncomplete
+                                                                                     scope:scope
+                                                                                     error:&error];
+  XCTAssertEqualObjects(emptyFallbackHandles, @[]);
+  XCTAssertNil(error);
+
+  // Restoring the original minimized window token after AXWindows recovers keeps the same UUID.
+  NSArray<NSString *> *restoredHandles = [self.session windowHandlesForIdentityGroups:allGroups
+                                                          didSkipUnidentifiableWindow:NO
+                                                                                scope:scope
+                                                                                error:&error];
+  NSArray<NSString *> *expectedRestored = @[visibleHandle, minimizedHandle];
+  XCTAssertEqualObjects(restoredHandles, expectedRestored);
+  XCTAssertNil(error);
+}
+
+- (void)testCGOnlyHandleRetainsGracePeriodForFirstTokenAfterSingleMissedPoll
+{
+  NSError *error = nil;
+  NSArray<NSString *> *cgOnly = @[@"cgwindow:880"];
+  NSArray<NSString *> *firstTokenWithCG = @[@"xct-first-token-880", @"cgwindow:880"];
+  NSArray<NSString *> *conflictingTokenWithCG = @[@"xct-second-token-880", @"cgwindow:880"];
+
+  // 1. Window initially observed only via CGWindowID.
+  NSString *originalHandle = [self.session windowHandleForIdentities:cgOnly error:&error];
+  XCTAssertNotNil(originalHandle);
+  XCTAssertNil(error);
+
+  // 2. Single missed poll keeps the CG-only handle within its one-poll grace period.
+  [self.session pruneWindowHandlesWithLiveHandles:[NSSet set]];
+
+  // 3. First observed XCTest token binds to the cached CG-only handle rather than allocating a new UUID.
+  NSString *upgradedHandle = [self.session windowHandleForIdentities:firstTokenWithCG error:&error];
+  XCTAssertEqualObjects(upgradedHandle, originalHandle);
+  XCTAssertNil(error);
+
+  // Once a token has been recorded, a single missed poll followed by a different token is rejected.
+  [self.session pruneWindowHandlesWithLiveHandles:[NSSet set]];
+  NSString *reusedHandle = [self.session windowHandleForIdentities:conflictingTokenWithCG error:&error];
+  XCTAssertNotNil(reusedHandle);
+  XCTAssertNil(error);
+  XCTAssertNotEqualObjects(reusedHandle, originalHandle);
+
+  // Control: two consecutive missed polls still prune a CG-only handle.
+  NSArray<NSString *> *prunedCGOnly = @[@"cgwindow:882"];
+  NSArray<NSString *> *prunedFirstToken = @[@"xct-first-token-882", @"cgwindow:882"];
+  NSString *prunedOriginalHandle = [self.session windowHandleForIdentities:prunedCGOnly error:&error];
+  XCTAssertNotNil(prunedOriginalHandle);
+  XCTAssertNil(error);
+  [self.session pruneWindowHandlesWithLiveHandles:[NSSet set]];
+  [self.session pruneWindowHandlesWithLiveHandles:[NSSet set]];
+  NSString *afterTwoMissesHandle = [self.session windowHandleForIdentities:prunedFirstToken error:&error];
+  XCTAssertNotNil(afterTwoMissesHandle);
+  XCTAssertNil(error);
+  XCTAssertNotEqualObjects(afterTwoMissesHandle, prunedOriginalHandle);
 }
 
 @end
