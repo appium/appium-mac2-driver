@@ -864,6 +864,39 @@ static BOOL AMWaitForWindowFlag(AMWindowHandle *handle, NSString *key, BOOL expe
   return 0;
 }
 
++ (nullable NSSet<NSString *> *)liveCGWindowIdentitiesOfApplication:(XCUIApplication *)application
+{
+  pid_t pid = [self processIdentifierOfApplication:application];
+  if (pid <= 0) {
+    return nil;
+  }
+  CFArrayRef windowList = CGWindowListCopyWindowInfo(kCGWindowListOptionAll, kCGNullWindowID);
+  if (NULL == windowList) {
+    return nil;
+  }
+  NSMutableSet<NSString *> *liveIdentities = [NSMutableSet set];
+  for (id entry in (__bridge NSArray *)windowList) {
+    if (![entry isKindOfClass:NSDictionary.class]) {
+      continue;
+    }
+    NSDictionary *info = (NSDictionary *)entry;
+    id ownerPID = info[(__bridge NSString *)kCGWindowOwnerPID];
+    if (![ownerPID isKindOfClass:NSNumber.class] || (pid_t)[ownerPID intValue] != pid) {
+      continue;
+    }
+    id windowNumber = info[(__bridge NSString *)kCGWindowNumber];
+    if (![windowNumber isKindOfClass:NSNumber.class]) {
+      continue;
+    }
+    CGWindowID windowId = (CGWindowID)[windowNumber unsignedIntValue];
+    if (kCGNullWindowID != windowId) {
+      [liveIdentities addObject:[NSString stringWithFormat:@"cgwindow:%u", (unsigned int)windowId]];
+    }
+  }
+  CFRelease(windowList);
+  return liveIdentities.copy;
+}
+
 // Lists all application windows (both visible and minimized) in one AXWindows call.
 // Returns nil if neither the XCTest accessibility interface nor Accessibility API is available.
 + (nullable NSArray<AMWindowHandle *> *)axWindowHandlesOfApplication:(XCUIApplication *)application

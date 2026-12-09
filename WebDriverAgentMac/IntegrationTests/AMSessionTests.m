@@ -723,4 +723,210 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
   XCTAssertNotEqualObjects(afterTwoMissesHandle, prunedOriginalHandle);
 }
 
+- (void)testIncompleteEmptyFallbackPreservesSelectedMinimizedCurrentHandle
+{
+  NSError *error = nil;
+  NSString *scope = @"pid:5005";
+  NSArray<NSString *> *windowA = @[@"xct-min-a", @"cgwindow:901"];
+  NSArray<NSString *> *windowB = @[@"xct-min-b", @"cgwindow:902"];
+  NSArray<NSArray<NSString *> *> *bothWindows = @[windowA, windowB];
+
+  // Register both windows and select B as the active/current window.
+  NSArray<NSString *> *initialHandles = [self.session windowHandlesForIdentityGroups:bothWindows
+                                                         didSkipUnidentifiableWindow:NO
+                                                                               scope:scope
+                                                                               error:&error];
+  XCTAssertEqual(initialHandles.count, 2UL);
+  XCTAssertNil(error);
+  NSString *handleA = initialHandles[0];
+  NSString *handleB = initialHandles[1];
+
+  NSString *selectedB = [self.session currentWindowHandleForMainIdentities:windowB
+                                                            identityGroups:nil
+                                               didSkipUnidentifiableWindow:NO
+                                                                     scope:scope
+                                                    liveCGWindowIdentities:nil
+                                                                     error:&error];
+  XCTAssertEqualObjects(selectedB, handleB);
+  XCTAssertNil(error);
+
+  // Both windows are minimized and one AXWindows read fails, falling back to an empty XCTest list.
+  NSString *duringFailedRead = [self.session currentWindowHandleForMainIdentities:nil
+                                                                   identityGroups:@[]
+                                                      didSkipUnidentifiableWindow:YES
+                                                                            scope:scope
+                                                           liveCGWindowIdentities:[NSSet setWithObjects:@"cgwindow:901", @"cgwindow:902", nil]
+                                                                            error:&error];
+  XCTAssertNil(duringFailedRead);
+  XCTAssertNil(error);
+
+  // Once AXWindows recovers with both minimized windows, handles keep their UUIDs and B remains current.
+  NSArray<NSString *> *recoveredHandles = [self.session windowHandlesForIdentityGroups:bothWindows
+                                                           didSkipUnidentifiableWindow:NO
+                                                                                 scope:scope
+                                                                                 error:&error];
+  NSArray<NSString *> *expectedBoth = @[handleA, handleB];
+  XCTAssertEqualObjects(recoveredHandles, expectedBoth);
+  XCTAssertNil(error);
+
+  NSString *recoveredCurrent = [self.session currentWindowHandleForMainIdentities:nil
+                                                                   identityGroups:bothWindows
+                                                      didSkipUnidentifiableWindow:NO
+                                                                            scope:scope
+                                                           liveCGWindowIdentities:nil
+                                                                            error:&error];
+  XCTAssertEqualObjects(recoveredCurrent, handleB);
+  XCTAssertNil(error);
+
+  // Control: a complete empty enumeration confirms there are no open windows and clears saved selection.
+  NSString *afterCompleteEmpty = [self.session currentWindowHandleForMainIdentities:nil
+                                                                     identityGroups:@[]
+                                                        didSkipUnidentifiableWindow:NO
+                                                                              scope:scope
+                                                             liveCGWindowIdentities:nil
+                                                                              error:&error];
+  XCTAssertNil(afterCompleteEmpty);
+  XCTAssertNil(error);
+
+  NSString *currentAfterReset = [self.session currentWindowHandleForMainIdentities:nil
+                                                                    identityGroups:bothWindows
+                                                       didSkipUnidentifiableWindow:NO
+                                                                             scope:scope
+                                                            liveCGWindowIdentities:nil
+                                                                             error:&error];
+  XCTAssertEqualObjects(currentAfterReset, handleA);
+  XCTAssertNil(error);
+}
+
+- (void)testSustainedFallbackReclaimsClosedWindowsWhilePreservingOmittedHandles
+{
+  NSError *error = nil;
+
+  // Verify liveCGWindowIdentitiesOfApplication returns nil when PID cannot be resolved
+  // and returns a set for the running tested application.
+  AMStubApplication *pidlessApp = [AMStubApplication new];
+  pidlessApp.processID = 0;
+  pidlessApp.accessibilityElement = nil;
+  pidlessApp.am_bundleID = nil;
+  XCTAssertNil([AMWindowUtils liveCGWindowIdentitiesOfApplication:(XCUIApplication *)pidlessApp]);
+  NSSet<NSString *> *testedAppCGIds = [AMWindowUtils liveCGWindowIdentitiesOfApplication:self.testedApplication];
+  XCTAssertNotNil(testedAppCGIds);
+
+  // 1. Sustained fallback with WindowServer CGWindowID liveness:
+  //    one minimized window stays alive across 300 transient windows + two empty polls,
+  //    while all 300 confirmed-closed windows are reclaimed.
+  NSString *cgScope = @"pid:6006";
+  NSArray<NSString *> *minimizedWindow = @[@"xct-sustained-min", @"cgwindow:9900"];
+  NSArray<NSString *> *firstClosedWindow = @[@"xct-sustained-0", @"cgwindow:10000"];
+  NSArray<NSString *> *lastClosedWindow = @[@"xct-sustained-299", @"cgwindow:10299"];
+
+  NSString *minimizedHandle = [self.session windowHandleForIdentities:minimizedWindow scope:cgScope error:&error];
+  XCTAssertNotNil(minimizedHandle);
+  XCTAssertNil(error);
+
+  NSString *firstClosedHandle = nil;
+  NSString *lastClosedHandle = nil;
+  for (NSUInteger i = 0; i < 300; i++) {
+    NSString *tokenId = [NSString stringWithFormat:@"xct-sustained-%lu", (unsigned long)i];
+    NSString *cgId = [NSString stringWithFormat:@"cgwindow:%lu", (unsigned long)(10000 + i)];
+    NSArray<NSArray<NSString *> *> *groups = @[@[tokenId, cgId]];
+    NSSet<NSString *> *liveCG = [NSSet setWithObjects:@"cgwindow:9900", cgId, nil];
+    NSArray<NSString *> *handles = [self.session windowHandlesForIdentityGroups:groups
+                                                    didSkipUnidentifiableWindow:YES
+                                                                          scope:cgScope
+                                                         liveCGWindowIdentities:liveCG
+                                                                          error:&error];
+    XCTAssertEqual(handles.count, 1UL);
+    XCTAssertNil(error);
+    if (0 == i) {
+      firstClosedHandle = handles.firstObject;
+    } else if (299 == i) {
+      lastClosedHandle = handles.firstObject;
+    }
+  }
+
+  NSSet<NSString *> *onlyMinimizedCG = [NSSet setWithObject:@"cgwindow:9900"];
+  for (NSUInteger poll = 0; poll < 2; poll++) {
+    NSArray<NSString *> *empty = [self.session windowHandlesForIdentityGroups:@[]
+                                                  didSkipUnidentifiableWindow:YES
+                                                                        scope:cgScope
+                                                       liveCGWindowIdentities:onlyMinimizedCG
+                                                                        error:&error];
+    XCTAssertEqualObjects(empty, @[]);
+    XCTAssertNil(error);
+  }
+
+  XCTAssertEqual([self.session trackedWindowHandleCountForScope:cgScope], 1UL);
+  NSString *minimizedAfterSustained = [self.session windowHandleForIdentities:minimizedWindow scope:cgScope error:&error];
+  XCTAssertEqualObjects(minimizedAfterSustained, minimizedHandle);
+  XCTAssertNil(error);
+
+  NSString *reopenedFirst = [self.session windowHandleForIdentities:firstClosedWindow scope:cgScope error:&error];
+  XCTAssertNotEqualObjects(reopenedFirst, firstClosedHandle);
+  XCTAssertNil(error);
+  NSString *reopenedLast = [self.session windowHandleForIdentities:lastClosedWindow scope:cgScope error:&error];
+  XCTAssertNotEqualObjects(reopenedLast, lastClosedHandle);
+  XCTAssertNil(error);
+
+  // 2. Sustained fallback without CGWindowID confirmation (token-only windows):
+  //    retained state stays bounded (at most 64 unseen handles, including any protected active handle)
+  //    while the active handle and recently omitted handles are preserved.
+  NSString *tokenOnlyScope = @"pid:6007";
+  NSArray<NSString *> *activeUnconfirmed = @[@"xct-unconfirmed-active"];
+  NSString *activeTokenHandle = [self.session currentWindowHandleForMainIdentities:activeUnconfirmed
+                                                                    identityGroups:nil
+                                                       didSkipUnidentifiableWindow:NO
+                                                                             scope:tokenOnlyScope
+                                                            liveCGWindowIdentities:nil
+                                                                             error:&error];
+  XCTAssertNotNil(activeTokenHandle);
+  XCTAssertNil(error);
+
+  NSString *oldestTokenHandle = nil;
+  NSString *newestTokenHandle = nil;
+  for (NSUInteger i = 0; i < 300; i++) {
+    NSString *tokenId = [NSString stringWithFormat:@"xct-unconfirmed-%lu", (unsigned long)i];
+    NSArray<NSString *> *handles = [self.session windowHandlesForIdentityGroups:@[@[tokenId]]
+                                                    didSkipUnidentifiableWindow:YES
+                                                                          scope:tokenOnlyScope
+                                                         liveCGWindowIdentities:nil
+                                                                          error:&error];
+    XCTAssertEqual(handles.count, 1UL);
+    XCTAssertNil(error);
+    // At most 1 currently visible handle + 64 unseen handles (including the protected active handle).
+    XCTAssertLessThanOrEqual([self.session trackedWindowHandleCountForScope:tokenOnlyScope], 65UL);
+    if (0 == i) {
+      oldestTokenHandle = handles.firstObject;
+    } else if (299 == i) {
+      newestTokenHandle = handles.firstObject;
+    }
+  }
+  for (NSUInteger poll = 0; poll < 2; poll++) {
+    NSArray<NSString *> *empty = [self.session windowHandlesForIdentityGroups:@[]
+                                                  didSkipUnidentifiableWindow:YES
+                                                                        scope:tokenOnlyScope
+                                                       liveCGWindowIdentities:nil
+                                                                        error:&error];
+    XCTAssertEqualObjects(empty, @[]);
+    XCTAssertNil(error);
+  }
+
+  XCTAssertLessThanOrEqual([self.session trackedWindowHandleCountForScope:tokenOnlyScope], 64UL);
+  NSString *activeAfterEmpty = [self.session windowHandleForIdentities:activeUnconfirmed
+                                                                 scope:tokenOnlyScope
+                                                                 error:&error];
+  XCTAssertEqualObjects(activeAfterEmpty, activeTokenHandle);
+  XCTAssertNil(error);
+  NSString *newestAfterEmpty = [self.session windowHandleForIdentities:@[@"xct-unconfirmed-299"]
+                                                                 scope:tokenOnlyScope
+                                                                 error:&error];
+  XCTAssertEqualObjects(newestAfterEmpty, newestTokenHandle);
+  XCTAssertNil(error);
+  NSString *oldestAfterEmpty = [self.session windowHandleForIdentities:@[@"xct-unconfirmed-0"]
+                                                                 scope:tokenOnlyScope
+                                                                 error:&error];
+  XCTAssertNotEqualObjects(oldestAfterEmpty, oldestTokenHandle);
+  XCTAssertNil(error);
+}
+
 @end

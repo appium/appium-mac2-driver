@@ -158,6 +158,37 @@ extern NSString *const FINDER_BUNDLE_ID;
                                                            error:(NSError **)error;
 
 /**
+ Resolves stable window handles for pre-enumerated identity groups in the given scope.
+ When enumeration is incomplete (e.g. XCTest fallback), optional WindowServer live CGWindowID
+ identities allow reclaiming confirmed-closed windows while preserving minimized handles;
+ when CGWindowID confirmation is unavailable, unseen handles in the scope are bounded by an
+ LRU cap to prevent unbounded growth during sustained fallback.
+ */
+- (nullable NSArray<NSString *> *)windowHandlesForIdentityGroups:(NSArray<NSArray<NSString *> *> *)identityGroups
+                                     didSkipUnidentifiableWindow:(BOOL)didSkipUnidentifiableWindow
+                                                           scope:(nullable NSString *)scope
+                                          liveCGWindowIdentities:(nullable NSSet<NSString *> *)liveCGWindowIdentities
+                                                           error:(NSError **)error;
+
+/**
+ Resolves the current W3C window handle from pre-enumerated main-window identities and fallback
+ identity groups. Only clears the remembered active handle on an empty list when enumeration is
+ complete (didSkipUnidentifiableWindow == NO).
+ */
+- (nullable NSString *)currentWindowHandleForMainIdentities:(nullable NSArray<NSString *> *)mainIdentities
+                                             identityGroups:(nullable NSArray<NSArray<NSString *> *> *)identityGroups
+                                didSkipUnidentifiableWindow:(BOOL)didSkipUnidentifiableWindow
+                                                      scope:(nullable NSString *)scope
+                                     liveCGWindowIdentities:(nullable NSSet<NSString *> *)liveCGWindowIdentities
+                                                      error:(NSError **)error;
+
+/**
+ Returns the number of tracked window handles currently retained for the given scope
+ (nil checks the default scope). Intended for diagnostics and tests.
+ */
+- (NSUInteger)trackedWindowHandleCountForScope:(nullable NSString *)scope;
+
+/**
  Returns the current W3C window handle for the active application, preserving the handle
  when the window is minimized and no visible windows remain.
  Returns nil without populating error if the application has no open windows.

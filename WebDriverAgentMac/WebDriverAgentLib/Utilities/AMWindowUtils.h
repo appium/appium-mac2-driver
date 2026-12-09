@@ -167,6 +167,13 @@ extern NSString *const AMWindowStateFullscreen;
                     runningApplications:(nullable NSArray *)runningApplications;
 
 /**
+ Returns the set of currently alive CGWindowID identities (formatted as @"cgwindow:<id>")
+ owned by the given application according to WindowServer, including minimized and off-screen
+ windows. Returns nil if the application's PID cannot be resolved or the query fails.
+ */
++ (nullable NSSet<NSString *> *)liveCGWindowIdentitiesOfApplication:(XCUIApplication *)application;
+
+/**
  Returns groups of stable opaque identity strings for all identifiable open windows
  of the application, including minimized windows, in order without duplicates. Each
  element is the list of known identities for a single window. Unidentifiable windows
