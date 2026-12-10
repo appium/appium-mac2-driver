@@ -271,7 +271,7 @@ static FBSession *_activeSession = nil;
     [trackedHandles addObjectsFromArray:self.windowHandleMissCounts.allKeys];
 
     NSMutableSet<NSString *> *prunedHandles = [NSMutableSet set];
-    NSMutableArray<NSString *> *unconfirmedUnseenHandles = [NSMutableArray array];
+    NSMutableArray<NSString *> *evictableUnconfirmedHandles = [NSMutableArray array];
     NSString *storedActive = self.activeWindowHandlesByScope[effectiveScope];
     NSString *canonicalActive = nil != storedActive
       ? [self resolvedCanonicalHandleLocked:storedActive]
@@ -313,18 +313,24 @@ static FBSession *_activeSession = nil;
         continue;
       }
 
+      NSUInteger currentMisses = self.windowHandleMissCounts[handle].unsignedIntegerValue;
+      NSUInteger misses = currentMisses < AM_WINDOW_HANDLE_PRUNE_THRESHOLD
+        ? currentMisses + 1
+        : AM_WINDOW_HANDLE_PRUNE_THRESHOLD;
+      self.windowHandleMissCounts[handle] = @(misses);
       if (nil != canonicalActive && [handle isEqualToString:canonicalActive]) {
         hasProtectedUnconfirmedActive = YES;
-      } else {
-        [unconfirmedUnseenHandles addObject:handle];
+      } else if (misses >= AM_WINDOW_HANDLE_PRUNE_THRESHOLD) {
+        // Give newly omitted token-only mappings a one-poll grace period before applying the LRU cap.
+        [evictableUnconfirmedHandles addObject:handle];
       }
     }
 
     NSUInteger evictionBudget = hasProtectedUnconfirmedActive && AM_WINDOW_HANDLE_INCOMPLETE_MAX_UNSEEN > 0
       ? AM_WINDOW_HANDLE_INCOMPLETE_MAX_UNSEEN - 1
       : AM_WINDOW_HANDLE_INCOMPLETE_MAX_UNSEEN;
-    if (didSkipUnidentifiableWindow && unconfirmedUnseenHandles.count > evictionBudget) {
-      [unconfirmedUnseenHandles sortUsingComparator:^NSComparisonResult(NSString *lhs, NSString *rhs) {
+    if (didSkipUnidentifiableWindow && evictableUnconfirmedHandles.count > evictionBudget) {
+      [evictableUnconfirmedHandles sortUsingComparator:^NSComparisonResult(NSString *lhs, NSString *rhs) {
         NSUInteger lhsOrder = self.windowHandleLastSeenOrder[lhs].unsignedIntegerValue;
         NSUInteger rhsOrder = self.windowHandleLastSeenOrder[rhs].unsignedIntegerValue;
         if (lhsOrder < rhsOrder) {
@@ -335,9 +341,9 @@ static FBSession *_activeSession = nil;
         }
         return [lhs compare:rhs];
       }];
-      NSUInteger excess = unconfirmedUnseenHandles.count - evictionBudget;
+      NSUInteger excess = evictableUnconfirmedHandles.count - evictionBudget;
       for (NSUInteger i = 0; i < excess; i++) {
-        [prunedHandles addObject:unconfirmedUnseenHandles[i]];
+        [prunedHandles addObject:evictableUnconfirmedHandles[i]];
       }
     }
 
@@ -580,6 +586,49 @@ static FBSession *_activeSession = nil;
                                     scope:scope
               didSkipUnidentifiableWindow:didSkipUnidentifiableWindow
                    liveCGWindowIdentities:liveCGWindowIdentities];
+  if (didSkipUnidentifiableWindow && liveCGWindowIdentities.count > 0) {
+    NSString *effectiveScope = scope.length > 0 ? scope : AM_DEFAULT_WINDOW_HANDLE_SCOPE;
+    @synchronized (self) {
+      NSMutableArray<NSString *> *normalizedHandles = [NSMutableArray arrayWithCapacity:handles.count];
+      NSMutableSet<NSString *> *includedHandles = [NSMutableSet setWithCapacity:handles.count];
+      for (NSString *handle in handles) {
+        NSString *canonical = [self resolvedCanonicalHandleLocked:handle];
+        if (![includedHandles containsObject:canonical]) {
+          [includedHandles addObject:canonical];
+          [normalizedHandles addObject:canonical];
+        }
+      }
+      NSMutableArray<NSString *> *confirmedLiveOmittedHandles = [NSMutableArray array];
+      for (NSString *handle in self.windowHandleCGIdentities) {
+        NSString *canonical = [self resolvedCanonicalHandleLocked:handle];
+        if ([includedHandles containsObject:canonical]) {
+          continue;
+        }
+        NSString *handleScope = self.windowHandleScopes[canonical] ?: AM_DEFAULT_WINDOW_HANDLE_SCOPE;
+        if (![handleScope isEqualToString:effectiveScope]) {
+          continue;
+        }
+        NSSet<NSString *> *cgIds = self.windowHandleCGIdentities[canonical];
+        if (cgIds.count > 0 && [cgIds intersectsSet:liveCGWindowIdentities]) {
+          [includedHandles addObject:canonical];
+          [confirmedLiveOmittedHandles addObject:canonical];
+        }
+      }
+      [confirmedLiveOmittedHandles sortUsingComparator:^NSComparisonResult(NSString *lhs, NSString *rhs) {
+        NSUInteger lhsOrder = self.windowHandleLastSeenOrder[lhs].unsignedIntegerValue;
+        NSUInteger rhsOrder = self.windowHandleLastSeenOrder[rhs].unsignedIntegerValue;
+        if (lhsOrder < rhsOrder) {
+          return NSOrderedAscending;
+        }
+        if (lhsOrder > rhsOrder) {
+          return NSOrderedDescending;
+        }
+        return [lhs compare:rhs];
+      }];
+      [normalizedHandles addObjectsFromArray:confirmedLiveOmittedHandles];
+      return normalizedHandles.copy;
+    }
+  }
   return handles.copy;
 }
 

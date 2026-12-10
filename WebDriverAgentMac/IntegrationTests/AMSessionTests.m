@@ -750,14 +750,45 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
   XCTAssertEqualObjects(selectedB, handleB);
   XCTAssertNil(error);
 
-  // Both windows are minimized and one AXWindows read fails, falling back to an empty XCTest list.
+  // WindowServer still reports both A and B live; an incomplete AX read returning only A
+  // must keep B listed in handles and preserve B as the current handle.
+  NSSet<NSString *> *bothLiveCG = [NSSet setWithObjects:@"cgwindow:901", @"cgwindow:902", nil];
+  NSArray<NSString *> *partialOnlyAHandles = [self.session windowHandlesForIdentityGroups:@[windowA]
+                                                              didSkipUnidentifiableWindow:YES
+                                                                                    scope:scope
+                                                                   liveCGWindowIdentities:bothLiveCG
+                                                                                    error:&error];
+  NSArray<NSString *> *expectedBoth = @[handleA, handleB];
+  XCTAssertEqualObjects(partialOnlyAHandles, expectedBoth);
+  XCTAssertNil(error);
+
+  NSString *currentDuringPartialOnlyA = [self.session currentWindowHandleForMainIdentities:nil
+                                                                            identityGroups:@[windowA]
+                                                               didSkipUnidentifiableWindow:YES
+                                                                                     scope:scope
+                                                                    liveCGWindowIdentities:bothLiveCG
+                                                                                     error:&error];
+  XCTAssertEqualObjects(currentDuringPartialOnlyA, handleB);
+  XCTAssertNil(error);
+
+  // Both windows are minimized and one AXWindows read fails, falling back to an empty XCTest list;
+  // because WindowServer still confirms both CGWindowIDs live, both remain listed and B stays current.
+  NSArray<NSString *> *emptyPartialHandles = [self.session windowHandlesForIdentityGroups:@[]
+                                                              didSkipUnidentifiableWindow:YES
+                                                                                    scope:scope
+                                                                   liveCGWindowIdentities:bothLiveCG
+                                                                                    error:&error];
+  XCTAssertEqual(emptyPartialHandles.count, 2UL);
+  XCTAssertEqualObjects([NSSet setWithArray:emptyPartialHandles], [NSSet setWithArray:expectedBoth]);
+  XCTAssertNil(error);
+
   NSString *duringFailedRead = [self.session currentWindowHandleForMainIdentities:nil
                                                                    identityGroups:@[]
                                                       didSkipUnidentifiableWindow:YES
                                                                             scope:scope
-                                                           liveCGWindowIdentities:[NSSet setWithObjects:@"cgwindow:901", @"cgwindow:902", nil]
+                                                           liveCGWindowIdentities:bothLiveCG
                                                                             error:&error];
-  XCTAssertNil(duringFailedRead);
+  XCTAssertEqualObjects(duringFailedRead, handleB);
   XCTAssertNil(error);
 
   // Once AXWindows recovers with both minimized windows, handles keep their UUIDs and B remains current.
@@ -765,7 +796,6 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
                                                            didSkipUnidentifiableWindow:NO
                                                                                  scope:scope
                                                                                  error:&error];
-  NSArray<NSString *> *expectedBoth = @[handleA, handleB];
   XCTAssertEqualObjects(recoveredHandles, expectedBoth);
   XCTAssertNil(error);
 
@@ -836,7 +866,8 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
                                                                           scope:cgScope
                                                          liveCGWindowIdentities:liveCG
                                                                           error:&error];
-    XCTAssertEqual(handles.count, 1UL);
+    XCTAssertEqual(handles.count, 2UL);
+    XCTAssertTrue([handles containsObject:minimizedHandle]);
     XCTAssertNil(error);
     if (0 == i) {
       firstClosedHandle = handles.firstObject;
@@ -846,13 +877,14 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
   }
 
   NSSet<NSString *> *onlyMinimizedCG = [NSSet setWithObject:@"cgwindow:9900"];
+  NSArray<NSString *> *expectedMinimizedOnly = @[minimizedHandle];
   for (NSUInteger poll = 0; poll < 2; poll++) {
     NSArray<NSString *> *empty = [self.session windowHandlesForIdentityGroups:@[]
                                                   didSkipUnidentifiableWindow:YES
                                                                         scope:cgScope
                                                        liveCGWindowIdentities:onlyMinimizedCG
                                                                         error:&error];
-    XCTAssertEqualObjects(empty, @[]);
+    XCTAssertEqualObjects(empty, expectedMinimizedOnly);
     XCTAssertNil(error);
   }
 
@@ -893,8 +925,8 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
                                                                           error:&error];
     XCTAssertEqual(handles.count, 1UL);
     XCTAssertNil(error);
-    // At most 1 currently visible handle + 64 unseen handles (including the protected active handle).
-    XCTAssertLessThanOrEqual([self.session trackedWindowHandleCountForScope:tokenOnlyScope], 65UL);
+    // At most 1 currently visible handle + 1 newly omitted in grace period + 64 sustained unseen (incl. active).
+    XCTAssertLessThanOrEqual([self.session trackedWindowHandleCountForScope:tokenOnlyScope], 66UL);
     if (0 == i) {
       oldestTokenHandle = handles.firstObject;
     } else if (299 == i) {
@@ -927,6 +959,54 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
                                                                  error:&error];
   XCTAssertNotEqualObjects(oldestAfterEmpty, oldestTokenHandle);
   XCTAssertNil(error);
+}
+
+- (void)testTransientIncompleteReadPreservesAll65TokenOnlyHandlesDuringGracePeriod
+{
+  NSError *error = nil;
+  NSString *scope = @"pid:6008";
+  NSMutableArray<NSArray<NSString *> *> *all65Groups = [NSMutableArray arrayWithCapacity:65];
+  for (NSUInteger i = 0; i < 65; i++) {
+    [all65Groups addObject:@[[NSString stringWithFormat:@"xct-grace-token-%lu", (unsigned long)i]]];
+  }
+
+  // Read 1: register 65 open token-only windows.
+  NSArray<NSString *> *initialHandles = [self.session windowHandlesForIdentityGroups:all65Groups
+                                                         didSkipUnidentifiableWindow:NO
+                                                                               scope:scope
+                                                                               error:&error];
+  XCTAssertEqual(initialHandles.count, 65UL);
+  XCTAssertNil(error);
+
+  // Read 2: a single empty incomplete read must keep all 65 newly omitted handles in grace period.
+  NSArray<NSString *> *duringEmptyIncomplete = [self.session windowHandlesForIdentityGroups:@[]
+                                                                didSkipUnidentifiableWindow:YES
+                                                                                      scope:scope
+                                                                     liveCGWindowIdentities:nil
+                                                                                      error:&error];
+  XCTAssertEqualObjects(duringEmptyIncomplete, @[]);
+  XCTAssertNil(error);
+  XCTAssertEqual([self.session trackedWindowHandleCountForScope:scope], 65UL);
+
+  // Read 3: supplying the same 65 tokens again restores every original UUID unchanged.
+  NSArray<NSString *> *recoveredHandles = [self.session windowHandlesForIdentityGroups:all65Groups
+                                                           didSkipUnidentifiableWindow:NO
+                                                                                 scope:scope
+                                                                                 error:&error];
+  XCTAssertEqualObjects(recoveredHandles, initialHandles);
+  XCTAssertNil(error);
+
+  // Control: two consecutive empty incomplete reads exhaust the grace period and enforce the 64-handle cap.
+  for (NSUInteger poll = 0; poll < 2; poll++) {
+    NSArray<NSString *> *empty = [self.session windowHandlesForIdentityGroups:@[]
+                                                  didSkipUnidentifiableWindow:YES
+                                                                        scope:scope
+                                                       liveCGWindowIdentities:nil
+                                                                        error:&error];
+    XCTAssertEqualObjects(empty, @[]);
+    XCTAssertNil(error);
+  }
+  XCTAssertEqual([self.session trackedWindowHandleCountForScope:scope], 64UL);
 }
 
 @end
