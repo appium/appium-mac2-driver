@@ -35,19 +35,25 @@ Specifies the Appium driver to use. Must be set to `mac2` (case-insensitive)
 
 | Name | Type | Default |
 | -- | -- | -- |
-| `appium:prerun` | `string` | Not specified |
+| `appium:prerun` | `object` | Not specified |
 
-AppleScript command or script to be executed prior to session startup. Refer to
-[the AppleScript guide](../guides/applescript.md) for more details.
+AppleScript to be executed prior to session startup. The value is an object with either a
+`command` (a single line) or a `script` key, e.g. `{"command": "do shell script \"echo hello\""}`.
+If both are set, `command` is used. The Appium server must enable the
+[`apple_script` insecure feature](./insecure-features.md#apple_script), otherwise the session
+cannot be created. Refer to [the AppleScript guide](../guides/applescript.md) for more details.
 
 ### postrun
 
 | Name | Type | Default |
 | -- | -- | -- |
-| `appium:postrun` | `string` | Not specified |
+| `appium:postrun` | `object` | Not specified |
 
-AppleScript command or script to be executed after session termination. Refer to
-[the AppleScript guide](../guides/applescript.md) for more details.
+AppleScript to be executed after session termination. The value is an object with either a
+`command` (a single line) or a `script` key, the same as for [`appium:prerun`](#prerun).
+It also requires the [`apple_script` insecure feature](./insecure-features.md#apple_script):
+without it, the script does not run and the error is only logged.
+Refer to [the AppleScript guide](../guides/applescript.md) for more details.
 
 ## App
 
