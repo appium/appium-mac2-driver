@@ -32,7 +32,7 @@ const APPLE_SCRIPT_FEATURE = 'apple_script';
  * @param command - A valid AppleScript as a single command (no line breaks) to execute
  * @param cwd - The path to an existing folder, which is going to be set as
  *                       the working directory for the command/script being executed.
- * @param timeout - The number of seconds to wait until a long-running command is finished.
+ * @param timeout - The number of milliseconds to wait until a long-running command is finished.
  *                           An error is thrown if the command is still running after this timeout expires.
  * @returns The actual stdout of the given command/script
  * @throws {Error} If the exit code of the given command/script is not zero.

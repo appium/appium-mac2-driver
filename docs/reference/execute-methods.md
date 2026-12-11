@@ -68,7 +68,7 @@ more details.
 | `command?`| `string` | AppleScript command to execute. Required if `script` is not set. If `script` is also set, only `command` is used. |
 | `script?`| `string` | AppleScript script to execute. Required if `command` is not set. Ignored if `command` is also set. |
 | `language?`| `string` | Overrides the scripting language (AppleScript by default). This translates to the `-l` argument of the `osascript` tool.  |
-| `timeout?`| `number` | Number of seconds to wait until a long-running blocking command is finished. An error is thrown if the command is still running after this timeout expires. |
+| `timeout?`| `number` | Number of milliseconds to wait until a long-running blocking command is finished. An error is thrown if the command is still running after this timeout expires. Not limited by default. |
 | `cwd?`| `string` | Path to an existing directory used as the working directory for the script execution. |
 
 #### Response
