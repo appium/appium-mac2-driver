@@ -106,6 +106,119 @@ extern NSString *const AMWindowStateFullscreen;
  */
 + (NSUInteger)minimizedWindowsCountOfApplication:(XCUIApplication *)application;
 
+/**
+ Returns all available stable opaque identity strings for the given window snapshot
+ (for example both the XCTest accessibility token hash and the CGWindowID when available).
+ Populates error with AMWindowErrorFailure if neither identity can be obtained.
+
+ @returns Non-empty array of stable window identity strings, or nil on failure
+ */
++ (nullable NSArray<NSString *> *)windowIdentitiesForSnapshot:(id)snapshot error:(NSError **)error;
+
+/**
+ Returns a stable opaque identity string for the given window snapshot.
+ Populates error with AMWindowErrorFailure if neither the accessibility token nor
+ the CGWindowID can be obtained.
+
+ @returns A stable window identity string, or nil on failure
+ */
++ (nullable NSString *)windowIdentityForSnapshot:(id)snapshot error:(NSError **)error;
+
+/**
+ Returns all available stable opaque identity strings for the given window element.
+ Populates error with the snapshot error if taking a snapshot fails, or with
+ AMWindowErrorFailure if the window exists but cannot be stably identified.
+
+ @returns Non-empty array of stable window identity strings, or nil if unavailable
+ */
++ (nullable NSArray<NSString *> *)windowIdentitiesForWindow:(XCUIElement *)window error:(NSError **)error;
+
+/**
+ Returns a stable opaque identity string for the given window element.
+ Populates error with the snapshot error if taking a snapshot fails, or with
+ AMWindowErrorFailure if the window exists but cannot be stably identified.
+
+ @returns A stable window identity string, or nil if unavailable
+ */
++ (nullable NSString *)windowIdentityForWindow:(XCUIElement *)window error:(NSError **)error;
+
+/**
+ Returns all available stable opaque identity strings for the main visible window
+ of the application without taking a redundant snapshot of the chosen window.
+ Returns nil without setting error if the application has no visible windows.
+
+ @returns Non-empty array of stable window identity strings, or nil if no visible window exists or on error
+ */
++ (nullable NSArray<NSString *> *)mainWindowIdentitiesOfApplication:(XCUIApplication *)application
+                                                              error:(NSError **)error;
+
+/**
+ Resolves the process identifier for the given application, using direct XCTest
+ lookups first and falling back to bundle-ID matching only when there is a single
+ matching running instance. Returns 0 if the PID cannot be determined unambiguously.
+ */
++ (pid_t)processIdentifierOfApplication:(XCUIApplication *)application;
+
+/**
+ Resolves the process identifier for the given application, optionally supplying the
+ candidate running applications for the bundle-ID fallback (intended for tests).
+ */
++ (pid_t)processIdentifierOfApplication:(XCUIApplication *)application
+                    runningApplications:(nullable NSArray *)runningApplications;
+
+/**
+ Returns the set of currently alive CGWindowID identities (formatted as @"cgwindow:<id>")
+ owned by the given application according to WindowServer, including minimized and off-screen
+ windows. Returns nil if the application's PID cannot be resolved or the query fails.
+ */
++ (nullable NSSet<NSString *> *)liveCGWindowIdentitiesOfApplication:(XCUIApplication *)application;
+
+/**
+ Returns groups of stable opaque identity strings for all identifiable open windows
+ of the application, including minimized windows, in order without duplicates. Each
+ element is the list of known identities for a single window. Unidentifiable windows
+ are skipped as long as at least one window can be identified.
+
+ @param application The application whose windows should be enumerated
+ @param didSkipUnidentifiableWindow Optional out-parameter set to YES if the returned list
+        may be incomplete for pruning (either because a candidate window could not be identified
+        and was skipped, or because AXWindows was unavailable and enumeration fell back to the
+        XCTest hierarchy, which omits minimized windows)
+ @param error Populated if open windows exist but none can be identified
+ @returns Array of window identity groups, or nil if open windows exist but none can be identified
+ */
++ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsOfApplication:(XCUIApplication *)application
+                                                   didSkipUnidentifiableWindow:(nullable BOOL *)didSkipUnidentifiableWindow
+                                                                         error:(NSError **)error;
+
+/**
+ Resolves groups of stable opaque identity strings for the provided window elements,
+ skipping unidentifiable candidates when at least one window can be identified.
+ */
++ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsForWindows:(NSArray<XCUIElement *> *)windows
+                                                didSkipUnidentifiableWindow:(nullable BOOL *)didSkipUnidentifiableWindow
+                                                                      error:(NSError **)error;
+
+/**
+ Returns groups of stable opaque identity strings for all identifiable open windows
+ of the application, including minimized windows, in order without duplicates. Each
+ element is the list of known identities for a single window. Unidentifiable windows
+ are skipped as long as at least one window can be identified.
+
+ @returns Array of window identity groups, or nil if open windows exist but none can be identified
+ */
++ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsOfApplication:(XCUIApplication *)application
+                                                                         error:(NSError **)error;
+
+/**
+ Returns stable opaque identity strings for all open windows of the application,
+ including minimized windows, in order without duplicates.
+
+ @returns Array of window identity strings, or nil if an open window cannot be stably identified
+ */
++ (nullable NSArray<NSString *> *)windowIdentitiesOfApplication:(XCUIApplication *)application
+                                                          error:(NSError **)error;
+
 @end
 
 NS_ASSUME_NONNULL_END

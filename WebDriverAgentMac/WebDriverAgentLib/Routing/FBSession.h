@@ -66,6 +66,149 @@ extern NSString *const FINDER_BUNDLE_ID;
 - (void)kill;
 
 /**
+ Returns a stable, session-scoped W3C window handle for the given stable window identities
+ (binding all provided identities to the same handle) within an optional process/application
+ scope without storing any element in the LRU elementCache.
+
+ @param identities Non-empty list of opaque stable window identity keys for a single window
+ @param scope Optional process/application scope key used to isolate pruning across apps
+ @param error Populated if no non-empty identity is provided
+ @return A stable window handle string, or nil if no identity is available
+ */
+- (nullable NSString *)windowHandleForIdentities:(nullable NSArray<NSString *> *)identities
+                                           scope:(nullable NSString *)scope
+                                           error:(NSError **)error;
+
+/**
+ Returns a stable, session-scoped W3C window handle for the given stable window identities
+ (binding all provided identities to the same handle) without storing any element in the
+ LRU elementCache.
+
+ @param identities Non-empty list of opaque stable window identity keys for a single window
+ @param error Populated if no non-empty identity is provided
+ @return A stable window handle string, or nil if no identity is available
+ */
+- (nullable NSString *)windowHandleForIdentities:(nullable NSArray<NSString *> *)identities
+                                           error:(NSError **)error;
+
+/**
+ Returns a stable, session-scoped W3C window handle for the given stable window identity
+ without storing any element in the LRU elementCache.
+
+ @param identity Opaque stable window identity key (for example from AMWindowUtils)
+ @param error Populated if identity is nil or empty
+ @return A stable window handle string, or nil if identity is unavailable
+ */
+- (nullable NSString *)windowHandleForIdentity:(nullable NSString *)identity
+                                         error:(NSError **)error;
+
+/**
+ Returns a stable, session-scoped W3C window handle for the given window element
+ without storing the element in the LRU elementCache.
+
+ @param window The window element to obtain a handle for
+ @param error Populated if the window exists but no stable identity can be obtained
+ @return A stable window handle string, or nil if the window no longer exists or cannot be identified
+ */
+- (nullable NSString *)windowHandleForWindow:(XCUIElement *)window
+                                       error:(NSError **)error;
+
+/**
+ Resolves any aliased window handle (created when previously separate identities are
+ later observed on the same window) to its canonical handle.
+
+ @param handle A window handle previously returned by this session
+ @return The canonical window handle, or handle unchanged if it is not aliased
+ */
+- (NSString *)canonicalWindowHandleForHandle:(NSString *)handle;
+
+/**
+ Updates liveness tracking for cached window handles within the given process/application
+ scope and prunes entries in that scope that have been absent across multiple full window
+ enumerations. Handles belonging to other scopes are left untouched.
+
+ @param liveHandles The set of handles observed in the latest full window enumeration
+ @param scope Optional process/application scope key (nil uses the default scope)
+ */
+- (void)pruneWindowHandlesWithLiveHandles:(NSSet<NSString *> *)liveHandles
+                                    scope:(nullable NSString *)scope;
+
+/**
+ Updates liveness tracking for cached window handles in the default scope and prunes entries
+ that have been absent across multiple full window enumerations.
+
+ @param liveHandles The set of handles observed in the latest full window enumeration
+ */
+- (void)pruneWindowHandlesWithLiveHandles:(NSSet<NSString *> *)liveHandles;
+
+/**
+ Resolves stable window handles for pre-enumerated identity groups in the given scope,
+ advancing miss counts and pruning only when no candidate window was skipped.
+
+ @param identityGroups Ordered identity groups for the enumerated windows
+ @param didSkipUnidentifiableWindow YES if at least one candidate window could not be
+        identified during enumeration, suppressing miss-count advancement for this poll
+ @param scope Optional process/application scope key
+ @param error Populated if any identity group is empty/invalid
+ @return Ordered array of deduplicated window handles, or nil on error
+ */
+- (nullable NSArray<NSString *> *)windowHandlesForIdentityGroups:(NSArray<NSArray<NSString *> *> *)identityGroups
+                                     didSkipUnidentifiableWindow:(BOOL)didSkipUnidentifiableWindow
+                                                           scope:(nullable NSString *)scope
+                                                           error:(NSError **)error;
+
+/**
+ Resolves stable window handles for pre-enumerated identity groups in the given scope.
+ When enumeration is incomplete (e.g. XCTest fallback), optional WindowServer live CGWindowID
+ identities allow reclaiming confirmed-closed windows while preserving minimized handles;
+ when CGWindowID confirmation is unavailable, unseen handles in the scope are bounded by an
+ LRU cap to prevent unbounded growth during sustained fallback.
+ */
+- (nullable NSArray<NSString *> *)windowHandlesForIdentityGroups:(NSArray<NSArray<NSString *> *> *)identityGroups
+                                     didSkipUnidentifiableWindow:(BOOL)didSkipUnidentifiableWindow
+                                                           scope:(nullable NSString *)scope
+                                          liveCGWindowIdentities:(nullable NSSet<NSString *> *)liveCGWindowIdentities
+                                                           error:(NSError **)error;
+
+/**
+ Resolves the current W3C window handle from pre-enumerated main-window identities and fallback
+ identity groups. Only clears the remembered active handle on an empty list when enumeration is
+ complete (didSkipUnidentifiableWindow == NO). Periodically reconciles cached handles in the scope
+ on the main-window fast path so clients that only query GET /window still reclaim closed handles.
+ */
+- (nullable NSString *)currentWindowHandleForMainIdentities:(nullable NSArray<NSString *> *)mainIdentities
+                                             identityGroups:(nullable NSArray<NSArray<NSString *> *> *)identityGroups
+                                didSkipUnidentifiableWindow:(BOOL)didSkipUnidentifiableWindow
+                                                      scope:(nullable NSString *)scope
+                                     liveCGWindowIdentities:(nullable NSSet<NSString *> *)liveCGWindowIdentities
+                                                      error:(NSError **)error;
+
+/**
+ Returns the number of tracked window handles currently retained for the given scope
+ (nil checks the default scope). Intended for diagnostics and tests.
+ */
+- (NSUInteger)trackedWindowHandleCountForScope:(nullable NSString *)scope;
+
+/**
+ Returns the current W3C window handle for the active application, preserving the handle
+ when the window is minimized and no visible windows remain.
+ Returns nil without populating error if the application has no open windows.
+
+ @param error Populated if an open window cannot be stably identified
+ @return Current window handle string, or nil if there are no open windows or on error
+ */
+- (nullable NSString *)currentWindowHandleWithError:(NSError **)error;
+
+/**
+ Returns stable W3C window handles for all open windows of the active application,
+ including minimized windows, in order without duplicates.
+
+ @param error Populated if an open window cannot be stably identified
+ @return Array of window handle strings, or nil on error
+ */
+- (nullable NSArray<NSString *> *)windowHandlesWithError:(NSError **)error;
+
+/**
  Launch an application with given bundle identifier in scope of current session.
 
  @param bundleIdentifier Valid bundle identifier of the application to be launched

@@ -35,6 +35,93 @@ describe('Mac2Driver - windows', {timeout: TEST_TIMEOUT}, () => {
     assert.ok(windows[0].rect.width > 0);
   });
 
+  it('should return stable window handles', async () => {
+    const handle = await driver.getWindowHandle();
+    const handles = await driver.getWindowHandles();
+    assert.equal(typeof handle, 'string');
+    assert.ok(handle.length > 0);
+    assert.ok(handles.includes(handle));
+    assert.equal(await driver.getWindowHandle(), handle);
+    assert.deepEqual(await driver.getWindowHandles(), handles);
+  });
+
+  it('should keep the same window handle while minimized and after restoration', async () => {
+    const FLAG_COMMAND = 1 << 4;
+    await driver.executeScript('macos: terminateApp', [{bundleId: TEXT_EDIT_BUNDLE_ID}]);
+    await driver.executeScript('macos: launchApp', [
+      {
+        bundleId: TEXT_EDIT_BUNDLE_ID,
+        arguments: ['-ApplePersistenceIgnoreState', 'YES', '-NSShowAppCentricOpenPanelInsteadOfUntitledFile', 'NO'],
+      },
+    ]);
+
+    let initialWindows: any[] = [];
+    try {
+      await driver.waitUntil(
+        async () => {
+          initialWindows = (await driver.executeScript('macos: listWindows', [])) as any[];
+          return initialWindows.length > 0;
+        },
+        {timeout: 3000, interval: 200},
+      );
+    } catch {
+      await driver.executeScript('macos: activateApp', [{bundleId: TEXT_EDIT_BUNDLE_ID}]);
+      await driver.executeScript('macos: keys', [{keys: [{key: 'n', modifierFlags: FLAG_COMMAND}]}]);
+      await driver.waitUntil(
+        async () => {
+          initialWindows = (await driver.executeScript('macos: listWindows', [])) as any[];
+          return initialWindows.length > 0;
+        },
+        {timeout: 10000, interval: 200, timeoutMsg: 'Expected TextEdit fixture to open a document window'},
+      );
+    }
+    assert.equal(initialWindows.length, 1, 'Expected fixture with exactly one minimizable window');
+    const [originalWindow] = initialWindows;
+    assert.equal(originalWindow.isMinimized, false);
+
+    const handle = await driver.getWindowHandle();
+    assert.deepEqual(await driver.getWindowHandles(), [handle]);
+
+    let attemptedMinimize = false;
+    let bodyError: unknown;
+    let cleanupError: unknown;
+    let restored: Record<string, any> | undefined;
+    try {
+      attemptedMinimize = true;
+      const minimizedWindow = (await driver.executeScript('macos: adjustWindow', [
+        {windowId: originalWindow.windowId, state: 'minimized'},
+      ])) as any;
+      assert.equal(minimizedWindow.isMinimized, true);
+      assert.deepEqual(await driver.executeScript('macos: listWindows', []), []);
+      assert.equal(await driver.getWindowHandle(), handle);
+      assert.deepEqual(await driver.getWindowHandles(), [handle]);
+    } catch (err) {
+      bodyError = err;
+      throw err;
+    } finally {
+      if (attemptedMinimize) {
+        try {
+          restored = (await driver.executeScript('macos: adjustWindow', [{state: 'normal'}])) as any;
+        } catch (err) {
+          if (!bodyError) {
+            cleanupError = err;
+          }
+        }
+      }
+    }
+    if (cleanupError) {
+      throw cleanupError;
+    }
+
+    assert.equal(restored?.isMinimized, false);
+    const visibleAfterCleanup = (await driver.executeScript('macos: listWindows', [])) as any[];
+    assert.equal(visibleAfterCleanup.length, 1);
+    assert.equal(visibleAfterCleanup[0].isMinimized, false);
+    assert.equal(visibleAfterCleanup[0].title, originalWindow.title);
+    assert.equal(await driver.getWindowHandle(), handle);
+    assert.deepEqual(await driver.getWindowHandles(), [handle]);
+  });
+
   it('should resize and move a window', async () => {
     const win = (await driver.executeScript('macos: adjustWindow', [{x: 120, y: 140, width: 640, height: 480}])) as any;
     assert.deepEqual(win.rect, {x: 120, y: 140, width: 640, height: 480});
