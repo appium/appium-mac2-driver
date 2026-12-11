@@ -1009,4 +1009,247 @@ static NSString *const SETTINGS_BUNDLE_ID = @"com.apple.systempreferences";
   XCTAssertEqual([self.session trackedWindowHandleCountForScope:scope], 64UL);
 }
 
+- (void)testIncompleteEmptyReadDoesNotConsumeCompletePruningGracePeriod
+{
+  NSError *error = nil;
+  NSString *scope = @"pid:6009";
+  NSArray<NSString *> *tokenOnlyWindow = @[@"xct-incomplete-complete-seq"];
+  NSArray<NSArray<NSString *> *> *singleGroup = @[tokenOnlyWindow];
+
+  // Register one token-only window.
+  NSArray<NSString *> *initialHandles = [self.session windowHandlesForIdentityGroups:singleGroup
+                                                         didSkipUnidentifiableWindow:NO
+                                                                               scope:scope
+                                                                               error:&error];
+  XCTAssertEqual(initialHandles.count, 1UL);
+  XCTAssertNil(error);
+  NSString *originalHandle = initialHandles.firstObject;
+
+  // Supply an incomplete empty read, then a complete empty read, then the original token.
+  // The inconclusive incomplete read must not count toward complete-read two-miss pruning.
+  NSArray<NSString *> *incompleteEmpty = [self.session windowHandlesForIdentityGroups:@[]
+                                                          didSkipUnidentifiableWindow:YES
+                                                                                scope:scope
+                                                               liveCGWindowIdentities:nil
+                                                                                error:&error];
+  XCTAssertEqualObjects(incompleteEmpty, @[]);
+  XCTAssertNil(error);
+
+  NSArray<NSString *> *completeEmpty = [self.session windowHandlesForIdentityGroups:@[]
+                                                        didSkipUnidentifiableWindow:NO
+                                                                              scope:scope
+                                                             liveCGWindowIdentities:nil
+                                                                              error:&error];
+  XCTAssertEqualObjects(completeEmpty, @[]);
+  XCTAssertNil(error);
+
+  NSArray<NSString *> *recoveredHandles = [self.session windowHandlesForIdentityGroups:singleGroup
+                                                           didSkipUnidentifiableWindow:NO
+                                                                                 scope:scope
+                                                                                 error:&error];
+  NSArray<NSString *> *expectedOriginal = @[originalHandle];
+  XCTAssertEqualObjects(recoveredHandles, expectedOriginal);
+  XCTAssertNil(error);
+
+  // Even multiple consecutive incomplete empty reads followed by one complete empty read
+  // still preserve the UUID until two complete misses occur.
+  for (NSUInteger poll = 0; poll < 3; poll++) {
+    NSArray<NSString *> *repeatedIncomplete = [self.session windowHandlesForIdentityGroups:@[]
+                                                               didSkipUnidentifiableWindow:YES
+                                                                                     scope:scope
+                                                                    liveCGWindowIdentities:nil
+                                                                                     error:&error];
+    XCTAssertEqualObjects(repeatedIncomplete, @[]);
+    XCTAssertNil(error);
+  }
+  NSArray<NSString *> *singleCompleteAfterRepeated = [self.session windowHandlesForIdentityGroups:@[]
+                                                                      didSkipUnidentifiableWindow:NO
+                                                                                            scope:scope
+                                                                           liveCGWindowIdentities:nil
+                                                                                            error:&error];
+  XCTAssertEqualObjects(singleCompleteAfterRepeated, @[]);
+  XCTAssertNil(error);
+
+  NSArray<NSString *> *recoveredAfterRepeated = [self.session windowHandlesForIdentityGroups:singleGroup
+                                                                 didSkipUnidentifiableWindow:NO
+                                                                                       scope:scope
+                                                                                       error:&error];
+  XCTAssertEqualObjects(recoveredAfterRepeated, expectedOriginal);
+  XCTAssertNil(error);
+
+  // Control: two consecutive complete empty reads still prune the token-only window.
+  for (NSUInteger poll = 0; poll < 2; poll++) {
+    NSArray<NSString *> *empty = [self.session windowHandlesForIdentityGroups:@[]
+                                                  didSkipUnidentifiableWindow:NO
+                                                                        scope:scope
+                                                       liveCGWindowIdentities:nil
+                                                                        error:&error];
+    XCTAssertEqualObjects(empty, @[]);
+    XCTAssertNil(error);
+  }
+  NSArray<NSString *> *afterCompletePrune = [self.session windowHandlesForIdentityGroups:singleGroup
+                                                             didSkipUnidentifiableWindow:NO
+                                                                                   scope:scope
+                                                                                   error:&error];
+  XCTAssertEqual(afterCompletePrune.count, 1UL);
+  XCTAssertNotEqualObjects(afterCompletePrune.firstObject, originalHandle);
+  XCTAssertNil(error);
+}
+
+- (void)testCurrentWindowOnlyPathPeriodicallyReconcilesClosedHandles
+{
+  NSError *error = nil;
+
+  // 1. Current-window-only path without CGWindowID or full-enumeration input:
+  //    replacing the sole open window 300 times stays bounded rather than retaining all 300 entries.
+  NSString *unconfirmedScope = @"pid:6010";
+  NSString *firstUnconfirmedHandle = nil;
+  NSString *lastUnconfirmedHandle = nil;
+  for (NSUInteger i = 0; i < 300; i++) {
+    NSArray<NSString *> *identities = @[
+      [NSString stringWithFormat:@"xct-cur-only-%lu", (unsigned long)i],
+      [NSString stringWithFormat:@"cgwindow:%lu", (unsigned long)(11000 + i)],
+    ];
+    NSString *handle = [self.session currentWindowHandleForMainIdentities:identities
+                                                           identityGroups:nil
+                                              didSkipUnidentifiableWindow:NO
+                                                                    scope:unconfirmedScope
+                                                   liveCGWindowIdentities:nil
+                                                                    error:&error];
+    XCTAssertNotNil(handle);
+    XCTAssertNil(error);
+    if (0 == i) {
+      firstUnconfirmedHandle = handle;
+    } else if (299 == i) {
+      lastUnconfirmedHandle = handle;
+    }
+  }
+  XCTAssertLessThanOrEqual([self.session trackedWindowHandleCountForScope:unconfirmedScope], 96UL);
+  NSString *recheckedLastUnconfirmed = [self.session windowHandleForIdentities:@[@"xct-cur-only-299", @"cgwindow:11299"]
+                                                                         scope:unconfirmedScope
+                                                                         error:&error];
+  XCTAssertEqualObjects(recheckedLastUnconfirmed, lastUnconfirmedHandle);
+  XCTAssertNil(error);
+  NSString *recheckedFirstUnconfirmed = [self.session windowHandleForIdentities:@[@"xct-cur-only-0", @"cgwindow:11000"]
+                                                                          scope:unconfirmedScope
+                                                                          error:&error];
+  XCTAssertNotEqualObjects(recheckedFirstUnconfirmed, firstUnconfirmedHandle);
+  XCTAssertNil(error);
+
+  // 2. Current-window-only path with WindowServer live CGWindowID confirmation:
+  //    reclaims closed handles while preserving an open non-main / minimized window across 300 replacements.
+  NSString *cgScope = @"pid:6011";
+  NSArray<NSString *> *backgroundWindow = @[@"xct-cur-cg-bg", @"cgwindow:11900"];
+  NSString *backgroundHandle = [self.session windowHandleForIdentities:backgroundWindow scope:cgScope error:&error];
+  XCTAssertNotNil(backgroundHandle);
+  XCTAssertNil(error);
+
+  NSString *firstCGHandle = nil;
+  NSString *lastCGHandle = nil;
+  NSArray<NSString *> *lastCGIdentities = nil;
+  NSSet<NSString *> *lastLiveCG = nil;
+  for (NSUInteger i = 0; i < 300; i++) {
+    NSString *tokenId = [NSString stringWithFormat:@"xct-cur-cg-%lu", (unsigned long)i];
+    NSString *cgId = [NSString stringWithFormat:@"cgwindow:%lu", (unsigned long)(12000 + i)];
+    NSArray<NSString *> *identities = @[tokenId, cgId];
+    NSSet<NSString *> *liveCG = [NSSet setWithObjects:@"cgwindow:11900", cgId, nil];
+    NSString *handle = [self.session currentWindowHandleForMainIdentities:identities
+                                                           identityGroups:nil
+                                              didSkipUnidentifiableWindow:NO
+                                                                    scope:cgScope
+                                                   liveCGWindowIdentities:liveCG
+                                                                    error:&error];
+    XCTAssertNotNil(handle);
+    XCTAssertNil(error);
+    if (0 == i) {
+      firstCGHandle = handle;
+    } else if (299 == i) {
+      lastCGHandle = handle;
+      lastCGIdentities = identities;
+      lastLiveCG = liveCG;
+    }
+  }
+  XCTAssertLessThanOrEqual([self.session trackedWindowHandleCountForScope:cgScope], 33UL);
+  // Two reconciliation intervals on the final window reclaim all remaining closed handles.
+  for (NSUInteger i = 0; i < 32; i++) {
+    NSString *steady = [self.session currentWindowHandleForMainIdentities:lastCGIdentities
+                                                           identityGroups:nil
+                                              didSkipUnidentifiableWindow:NO
+                                                                    scope:cgScope
+                                                   liveCGWindowIdentities:lastLiveCG
+                                                                    error:&error];
+    XCTAssertEqualObjects(steady, lastCGHandle);
+    XCTAssertNil(error);
+  }
+  XCTAssertEqual([self.session trackedWindowHandleCountForScope:cgScope], 2UL);
+  NSString *recheckedBackground = [self.session windowHandleForIdentities:backgroundWindow
+                                                                    scope:cgScope
+                                                                    error:&error];
+  XCTAssertEqualObjects(recheckedBackground, backgroundHandle);
+  XCTAssertNil(error);
+  NSArray<NSString *> *firstCGWindow = @[@"xct-cur-cg-0", @"cgwindow:12000"];
+  NSString *recheckedFirstCG = [self.session windowHandleForIdentities:firstCGWindow
+                                                                 scope:cgScope
+                                                                 error:&error];
+  XCTAssertNotEqualObjects(recheckedFirstCG, firstCGHandle);
+  XCTAssertNil(error);
+
+  // 3. Current-window-only path with periodic full-enumeration reconciliation (AX available):
+  //    reclaims closed token-only handles while preserving an open non-main token-only window.
+  NSString *fullReconcileScope = @"pid:6012";
+  NSArray<NSString *> *bgTokenWindow = @[@"xct-cur-full-bg"];
+  NSString *bgTokenHandle = [self.session windowHandleForIdentities:bgTokenWindow
+                                                              scope:fullReconcileScope
+                                                              error:&error];
+  XCTAssertNotNil(bgTokenHandle);
+  XCTAssertNil(error);
+
+  NSString *firstFullHandle = nil;
+  NSString *lastFullHandle = nil;
+  NSArray<NSString *> *lastFullIdentities = nil;
+  NSArray<NSArray<NSString *> *> *lastFullGroups = nil;
+  for (NSUInteger i = 0; i < 300; i++) {
+    NSArray<NSString *> *identities = @[[NSString stringWithFormat:@"xct-cur-full-%lu", (unsigned long)i]];
+    NSArray<NSArray<NSString *> *> *groups = @[identities, bgTokenWindow];
+    NSString *handle = [self.session currentWindowHandleForMainIdentities:identities
+                                                           identityGroups:groups
+                                              didSkipUnidentifiableWindow:NO
+                                                                    scope:fullReconcileScope
+                                                   liveCGWindowIdentities:nil
+                                                                    error:&error];
+    XCTAssertNotNil(handle);
+    XCTAssertNil(error);
+    if (0 == i) {
+      firstFullHandle = handle;
+    } else if (299 == i) {
+      lastFullHandle = handle;
+      lastFullIdentities = identities;
+      lastFullGroups = groups;
+    }
+  }
+  XCTAssertLessThanOrEqual([self.session trackedWindowHandleCountForScope:fullReconcileScope], 33UL);
+  for (NSUInteger i = 0; i < 32; i++) {
+    NSString *steady = [self.session currentWindowHandleForMainIdentities:lastFullIdentities
+                                                           identityGroups:lastFullGroups
+                                              didSkipUnidentifiableWindow:NO
+                                                                    scope:fullReconcileScope
+                                                   liveCGWindowIdentities:nil
+                                                                    error:&error];
+    XCTAssertEqualObjects(steady, lastFullHandle);
+    XCTAssertNil(error);
+  }
+  XCTAssertEqual([self.session trackedWindowHandleCountForScope:fullReconcileScope], 2UL);
+  NSString *recheckedBgToken = [self.session windowHandleForIdentities:bgTokenWindow
+                                                                 scope:fullReconcileScope
+                                                                 error:&error];
+  XCTAssertEqualObjects(recheckedBgToken, bgTokenHandle);
+  XCTAssertNil(error);
+  NSArray<NSString *> *firstFullWindow = @[@"xct-cur-full-0"];
+  NSString *recheckedFirstFull = [self.session windowHandleForIdentities:firstFullWindow
+                                                                   scope:fullReconcileScope
+                                                                   error:&error];
+  XCTAssertNotEqualObjects(recheckedFirstFull, firstFullHandle);
+  XCTAssertNil(error);
+}
+
 @end

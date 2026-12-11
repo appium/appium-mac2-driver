@@ -173,7 +173,8 @@ extern NSString *const FINDER_BUNDLE_ID;
 /**
  Resolves the current W3C window handle from pre-enumerated main-window identities and fallback
  identity groups. Only clears the remembered active handle on an empty list when enumeration is
- complete (didSkipUnidentifiableWindow == NO).
+ complete (didSkipUnidentifiableWindow == NO). Periodically reconciles cached handles in the scope
+ on the main-window fast path so clients that only query GET /window still reclaim closed handles.
  */
 - (nullable NSString *)currentWindowHandleForMainIdentities:(nullable NSArray<NSString *> *)mainIdentities
                                              identityGroups:(nullable NSArray<NSArray<NSString *> *> *)identityGroups

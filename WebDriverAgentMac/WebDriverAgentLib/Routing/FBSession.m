@@ -30,6 +30,9 @@ static const NSUInteger AM_WINDOW_HANDLE_PRUNE_THRESHOLD = 2;
 // Bound unseen unconfirmed handles retained per scope during sustained incomplete fallback
 // when WindowServer CGWindowID confirmation is unavailable (including any retained active handle).
 static const NSUInteger AM_WINDOW_HANDLE_INCOMPLETE_MAX_UNSEEN = 64;
+// Periodically reconcile cached handles per scope on the GET /window fast path so clients that
+// never call GET /window/handles still reclaim closed windows without scanning on every request.
+static const NSUInteger AM_WINDOW_HANDLE_CURRENT_RECONCILE_INTERVAL = 16;
 static NSString *const AM_DEFAULT_WINDOW_HANDLE_SCOPE = @"default";
 
 static BOOL AMIsCGWindowIdentity(NSString *identity)
@@ -42,12 +45,14 @@ static BOOL AMIsCGWindowIdentity(NSString *identity)
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *windowHandleMap;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *windowHandleAliases;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *windowHandleMissCounts;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *windowHandleIncompleteMissCounts;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *windowHandleScopes;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableSet<NSString *> *> *windowHandleNonCGIdentities;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableSet<NSString *> *> *windowHandleCGIdentities;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *windowHandleLastSeenOrder;
 @property (nonatomic, assign) NSUInteger windowHandleAccessCounter;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *activeWindowHandlesByScope;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *currentWindowReconcileCountsByScope;
 @end
 
 @implementation FBSession
@@ -58,12 +63,14 @@ static BOOL AMIsCGWindowIdentity(NSString *identity)
     _windowHandleMap = [NSMutableDictionary dictionary];
     _windowHandleAliases = [NSMutableDictionary dictionary];
     _windowHandleMissCounts = [NSMutableDictionary dictionary];
+    _windowHandleIncompleteMissCounts = [NSMutableDictionary dictionary];
     _windowHandleScopes = [NSMutableDictionary dictionary];
     _windowHandleNonCGIdentities = [NSMutableDictionary dictionary];
     _windowHandleCGIdentities = [NSMutableDictionary dictionary];
     _windowHandleLastSeenOrder = [NSMutableDictionary dictionary];
     _windowHandleAccessCounter = 0;
     _activeWindowHandlesByScope = [NSMutableDictionary dictionary];
+    _currentWindowReconcileCountsByScope = [NSMutableDictionary dictionary];
   }
   return self;
 }
@@ -116,12 +123,14 @@ static FBSession *_activeSession = nil;
     [self.windowHandleMap removeAllObjects];
     [self.windowHandleAliases removeAllObjects];
     [self.windowHandleMissCounts removeAllObjects];
+    [self.windowHandleIncompleteMissCounts removeAllObjects];
     [self.windowHandleScopes removeAllObjects];
     [self.windowHandleNonCGIdentities removeAllObjects];
     [self.windowHandleCGIdentities removeAllObjects];
     [self.windowHandleLastSeenOrder removeAllObjects];
     self.windowHandleAccessCounter = 0;
     [self.activeWindowHandlesByScope removeAllObjects];
+    [self.currentWindowReconcileCountsByScope removeAllObjects];
   }
   // The recording belongs to the active session, so a stale one must not touch it
   if (_activeSession != self) {
@@ -204,6 +213,7 @@ static FBSession *_activeSession = nil;
 
   NSArray<NSString *> *removedList = handlesToRemove.allObjects;
   [self.windowHandleMissCounts removeObjectsForKeys:removedList];
+  [self.windowHandleIncompleteMissCounts removeObjectsForKeys:removedList];
   [self.windowHandleScopes removeObjectsForKeys:removedList];
   [self.windowHandleNonCGIdentities removeObjectsForKeys:removedList];
   [self.windowHandleCGIdentities removeObjectsForKeys:removedList];
@@ -232,6 +242,7 @@ static FBSession *_activeSession = nil;
     }];
     [self removeHandlesLocked:handlesToRemove];
     [self.activeWindowHandlesByScope removeObjectForKey:scope];
+    [self.currentWindowReconcileCountsByScope removeObjectForKey:scope];
   }
 }
 
@@ -256,11 +267,15 @@ static FBSession *_activeSession = nil;
 {
   NSString *effectiveScope = scope.length > 0 ? scope : AM_DEFAULT_WINDOW_HANDLE_SCOPE;
   @synchronized (self) {
+    if (!didSkipUnidentifiableWindow) {
+      [self.currentWindowReconcileCountsByScope removeObjectForKey:effectiveScope];
+    }
     NSMutableSet<NSString *> *canonicalLiveHandles = [NSMutableSet setWithCapacity:liveHandles.count];
     for (NSString *handle in liveHandles) {
       NSString *canonical = [self resolvedCanonicalHandleLocked:handle];
       [canonicalLiveHandles addObject:canonical];
       self.windowHandleMissCounts[canonical] = @0;
+      [self.windowHandleIncompleteMissCounts removeObjectForKey:canonical];
       self.windowHandleLastSeenOrder[canonical] = @(++self.windowHandleAccessCounter);
       if (scope.length > 0 || nil == self.windowHandleScopes[canonical]) {
         self.windowHandleScopes[canonical] = effectiveScope;
@@ -301,6 +316,7 @@ static FBSession *_activeSession = nil;
         if ([cgIds intersectsSet:liveCGWindowIdentities]) {
           // WindowServer still reports this window (e.g. minimized); preserve it.
           self.windowHandleMissCounts[handle] = @0;
+          [self.windowHandleIncompleteMissCounts removeObjectForKey:handle];
         } else {
           // WindowServer no longer reports any of this handle's CGWindowIDs.
           NSUInteger misses = self.windowHandleMissCounts[handle].unsignedIntegerValue + 1;
@@ -313,14 +329,16 @@ static FBSession *_activeSession = nil;
         continue;
       }
 
-      NSUInteger currentMisses = self.windowHandleMissCounts[handle].unsignedIntegerValue;
-      NSUInteger misses = currentMisses < AM_WINDOW_HANDLE_PRUNE_THRESHOLD
-        ? currentMisses + 1
+      // Track inconclusive incomplete-read omissions separately from complete pruning misses
+      // so an incomplete read cannot consume the two-miss threshold used for complete pruning.
+      NSUInteger currentIncompleteMisses = self.windowHandleIncompleteMissCounts[handle].unsignedIntegerValue;
+      NSUInteger incompleteMisses = currentIncompleteMisses < AM_WINDOW_HANDLE_PRUNE_THRESHOLD
+        ? currentIncompleteMisses + 1
         : AM_WINDOW_HANDLE_PRUNE_THRESHOLD;
-      self.windowHandleMissCounts[handle] = @(misses);
+      self.windowHandleIncompleteMissCounts[handle] = @(incompleteMisses);
       if (nil != canonicalActive && [handle isEqualToString:canonicalActive]) {
         hasProtectedUnconfirmedActive = YES;
-      } else if (misses >= AM_WINDOW_HANDLE_PRUNE_THRESHOLD) {
+      } else if (incompleteMisses >= AM_WINDOW_HANDLE_PRUNE_THRESHOLD) {
         // Give newly omitted token-only mappings a one-poll grace period before applying the LRU cap.
         [evictableUnconfirmedHandles addObject:handle];
       }
@@ -475,6 +493,7 @@ static FBSession *_activeSession = nil;
       }
       [self.windowHandleCGIdentities removeObjectForKey:losingHandle];
       [self.windowHandleMissCounts removeObjectForKey:losingHandle];
+      [self.windowHandleIncompleteMissCounts removeObjectForKey:losingHandle];
       [self.windowHandleLastSeenOrder removeObjectForKey:losingHandle];
       NSString *losingScope = self.windowHandleScopes[losingHandle];
       NSString *winningScope = self.windowHandleScopes[handle];
@@ -527,6 +546,7 @@ static FBSession *_activeSession = nil;
       self.windowHandleScopes[handle] = AM_DEFAULT_WINDOW_HANDLE_SCOPE;
     }
     self.windowHandleMissCounts[handle] = @0;
+    [self.windowHandleIncompleteMissCounts removeObjectForKey:handle];
     self.windowHandleLastSeenOrder[handle] = @(++self.windowHandleAccessCounter);
     return handle;
   }
@@ -668,6 +688,33 @@ static FBSession *_activeSession = nil;
                                      error:error];
 }
 
+- (BOOL)hasMultipleTrackedWindowHandlesInScopeLocked:(NSString *)effectiveScope
+{
+  NSUInteger count = 0;
+  for (NSString *handle in self.windowHandleScopes) {
+    NSString *handleScope = self.windowHandleScopes[handle] ?: AM_DEFAULT_WINDOW_HANDLE_SCOPE;
+    if ([handleScope isEqualToString:effectiveScope]) {
+      count += 1;
+      if (count > 1) {
+        return YES;
+      }
+    }
+  }
+  return NO;
+}
+
+- (BOOL)willReconcileOnNextCurrentWindowLookupForScope:(nullable NSString *)scope
+{
+  NSString *effectiveScope = scope.length > 0 ? scope : AM_DEFAULT_WINDOW_HANDLE_SCOPE;
+  @synchronized (self) {
+    if (![self hasMultipleTrackedWindowHandlesInScopeLocked:effectiveScope]) {
+      return NO;
+    }
+    NSUInteger nextCount = self.currentWindowReconcileCountsByScope[effectiveScope].unsignedIntegerValue + 1;
+    return nextCount >= AM_WINDOW_HANDLE_CURRENT_RECONCILE_INTERVAL;
+  }
+}
+
 - (nullable NSString *)currentWindowHandleForMainIdentities:(nullable NSArray<NSString *> *)mainIdentities
                                              identityGroups:(nullable NSArray<NSArray<NSString *> *> *)identityGroups
                                 didSkipUnidentifiableWindow:(BOOL)didSkipUnidentifiableWindow
@@ -678,13 +725,53 @@ static FBSession *_activeSession = nil;
   NSString *effectiveScope = scope.length > 0 ? scope : AM_DEFAULT_WINDOW_HANDLE_SCOPE;
   if (nil != mainIdentities) {
     NSString *handle = [self windowHandleForIdentities:mainIdentities scope:scope error:error];
-    if (nil != handle) {
-      @synchronized (self) {
-        self.activeWindowHandlesByScope[effectiveScope] = handle;
-      }
-      return handle;
+    if (nil == handle) {
+      return nil;
     }
-    return nil;
+    BOOL shouldReconcile = NO;
+    @synchronized (self) {
+      self.activeWindowHandlesByScope[effectiveScope] = handle;
+      if ([self hasMultipleTrackedWindowHandlesInScopeLocked:effectiveScope]) {
+        NSUInteger count = self.currentWindowReconcileCountsByScope[effectiveScope].unsignedIntegerValue + 1;
+        if (count >= AM_WINDOW_HANDLE_CURRENT_RECONCILE_INTERVAL) {
+          self.currentWindowReconcileCountsByScope[effectiveScope] = @0;
+          shouldReconcile = YES;
+        } else {
+          self.currentWindowReconcileCountsByScope[effectiveScope] = @(count);
+        }
+      } else {
+        [self.currentWindowReconcileCountsByScope removeObjectForKey:effectiveScope];
+      }
+    }
+    if (shouldReconcile) {
+      if (nil != identityGroups) {
+        NSMutableSet<NSString *> *liveHandles = [NSMutableSet setWithObject:handle];
+        BOOL reconcileIncomplete = didSkipUnidentifiableWindow;
+        for (NSArray<NSString *> *identities in identityGroups) {
+          NSString *groupHandle = [self windowHandleForIdentities:identities scope:scope error:NULL];
+          if (nil != groupHandle) {
+            [liveHandles addObject:groupHandle];
+          } else {
+            reconcileIncomplete = YES;
+          }
+        }
+        handle = [self canonicalWindowHandleForHandle:handle];
+        [liveHandles addObject:handle];
+        @synchronized (self) {
+          self.activeWindowHandlesByScope[effectiveScope] = handle;
+        }
+        [self pruneWindowHandlesWithLiveHandles:liveHandles
+                                          scope:scope
+                    didSkipUnidentifiableWindow:reconcileIncomplete
+                         liveCGWindowIdentities:liveCGWindowIdentities];
+      } else {
+        [self pruneWindowHandlesWithLiveHandles:[NSSet setWithObject:handle]
+                                          scope:scope
+                    didSkipUnidentifiableWindow:YES
+                         liveCGWindowIdentities:liveCGWindowIdentities];
+      }
+    }
+    return handle;
   }
 
   NSArray<NSString *> *handles = [self windowHandlesForIdentityGroups:(identityGroups ?: @[])
@@ -726,11 +813,22 @@ static FBSession *_activeSession = nil;
   NSArray<NSString *> *mainIdentities = [AMWindowUtils mainWindowIdentitiesOfApplication:application
                                                                                    error:&windowError];
   if (nil != mainIdentities) {
+    NSArray<NSArray<NSString *> *> *reconcileGroups = nil;
+    BOOL reconcileIncomplete = NO;
+    NSSet<NSString *> *reconcileLiveCG = nil;
+    if ([self willReconcileOnNextCurrentWindowLookupForScope:scope]) {
+      reconcileGroups = [AMWindowUtils windowIdentityGroupsOfApplication:application
+                                             didSkipUnidentifiableWindow:&reconcileIncomplete
+                                                                   error:NULL];
+      if (nil == reconcileGroups || reconcileIncomplete) {
+        reconcileLiveCG = [AMWindowUtils liveCGWindowIdentitiesOfApplication:application];
+      }
+    }
     return [self currentWindowHandleForMainIdentities:mainIdentities
-                                       identityGroups:nil
-                          didSkipUnidentifiableWindow:NO
+                                       identityGroups:reconcileGroups
+                          didSkipUnidentifiableWindow:reconcileIncomplete
                                                 scope:scope
-                               liveCGWindowIdentities:nil
+                               liveCGWindowIdentities:reconcileLiveCG
                                                 error:error];
   }
   if (nil != windowError) {
