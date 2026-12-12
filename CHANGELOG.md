@@ -1,3 +1,9 @@
+## [5.3.2](https://github.com/appium/appium-mac2-driver/compare/v5.3.1...v5.3.2) (2026-12-12)
+
+### Bug Fixes
+
+* route the coordinate form of macos: pressAndDragAndHold to its handler ([#475](https://github.com/appium/appium-mac2-driver/issues/475)) ([0509b35](https://github.com/appium/appium-mac2-driver/commit/0509b3593205075f73224a7c210fd46c0732256c))
+
 ## [5.3.1](https://github.com/appium/appium-mac2-driver/compare/v5.3.0...v5.3.1) (2026-12-12)
 
 ### Miscellaneous Chores
