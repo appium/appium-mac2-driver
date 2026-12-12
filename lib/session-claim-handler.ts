@@ -5,7 +5,12 @@ import {errors} from 'appium/driver.js';
 import {node, util} from 'appium/support.js';
 import {AsyncLock, waitForCondition} from 'asyncbox';
 
-import type {Mac2Driver} from './driver.js';
+/** The driver members the handler uses; it must not import the driver class. */
+export interface SessionClaimDriver {
+  readonly sessionId: string | null;
+  readonly log: AppiumLogger;
+  startUnexpectedShutdown(err?: Error): Promise<void>;
+}
 
 export type SessionIpcMessage = {
   sessionId: string;
@@ -40,7 +45,7 @@ export class SessionClaimHandler {
   }
 
   /** Subscribe the session to claim messages from newer sessions. */
-  async registerActiveSession(driver: Mac2Driver): Promise<void> {
+  async registerActiveSession(driver: SessionClaimDriver): Promise<void> {
     const ipc = await this.getIpc();
     const sessionId = driver.sessionId;
     if (!ipc || !sessionId) {
@@ -60,7 +65,7 @@ export class SessionClaimHandler {
   }
 
   /** Unsubscribe the session from claim messages. */
-  unregisterActiveSession(driver: Mac2Driver): void {
+  unregisterActiveSession(driver: SessionClaimDriver): void {
     const sessionId = driver.sessionId;
     if (!sessionId) {
       return;
@@ -89,12 +94,12 @@ export class SessionClaimHandler {
   }
 
   /** Make any other active session quit and wait until it has released the host. */
-  async claimHost(driver: Mac2Driver): Promise<void> {
+  async claimHost(driver: SessionClaimDriver): Promise<void> {
     await this.requestRelease(driver);
     await this.waitForPendingTeardowns(driver);
   }
 
-  private async waitForPendingTeardowns(driver: Mac2Driver): Promise<void> {
+  private async waitForPendingTeardowns(driver: SessionClaimDriver): Promise<void> {
     if (this.pendingTeardowns.size === 0) {
       return;
     }
@@ -121,7 +126,7 @@ export class SessionClaimHandler {
     }
   }
 
-  private async requestRelease(driver: Mac2Driver): Promise<void> {
+  private async requestRelease(driver: SessionClaimDriver): Promise<void> {
     const ipc = await this.getIpc();
     if (!ipc) {
       driver.log.debug('Driver-instance IPC is unavailable. Skipping the session claim.');
@@ -200,7 +205,7 @@ export class SessionClaimHandler {
   }
 
   private async dispatchClaimMessage(
-    driver: Mac2Driver,
+    driver: SessionClaimDriver,
     sessionId: string,
     message: IpcMessage<SessionIpcMessage>,
   ): Promise<void> {
@@ -213,7 +218,7 @@ export class SessionClaimHandler {
   }
 
   private async handleClaimMessage(
-    driver: Mac2Driver,
+    driver: SessionClaimDriver,
     sessionId: string,
     message: IpcMessage<SessionIpcMessage>,
   ): Promise<void> {
@@ -233,7 +238,7 @@ export class SessionClaimHandler {
     await this.terminateSession(driver, sessionId);
   }
 
-  private async terminateSession(driver: Mac2Driver, sessionId: string): Promise<void> {
+  private async terminateSession(driver: SessionClaimDriver, sessionId: string): Promise<void> {
     const publisherId = this.getPublisherId(driver);
     const {log} = driver;
 
@@ -253,7 +258,7 @@ export class SessionClaimHandler {
   }
 
   private async publish(
-    driver: Mac2Driver,
+    driver: SessionClaimDriver,
     topic: string,
     sessionId: string,
     publisherId: string = this.getPublisherId(driver),
@@ -268,7 +273,7 @@ export class SessionClaimHandler {
     }
   }
 
-  private getPublisherId(driver: Mac2Driver): string {
+  private getPublisherId(driver: SessionClaimDriver): string {
     return node.getObjectId(driver);
   }
 }

@@ -1,0 +1,64 @@
+{
+  "boundaries": [],
+  "cycles": {
+    "runtime": [],
+    "typeOnly": [
+      {
+        "cycle": ["lib/commands/app-management.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      },
+      {
+        "cycle": ["lib/commands/applescript.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      },
+      {
+        "cycle": ["lib/commands/audit.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      },
+      {
+        "cycle": ["lib/commands/clipboard.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      },
+      {
+        "cycle": ["lib/commands/context.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      },
+      {
+        "cycle": ["lib/commands/execute.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      },
+      {
+        "cycle": ["lib/commands/find.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      },
+      {
+        "cycle": ["lib/commands/gestures.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      },
+      {
+        "cycle": ["lib/commands/native-record-screen.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      },
+      {
+        "cycle": ["lib/commands/navigation.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      },
+      {
+        "cycle": ["lib/commands/record-screen.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      },
+      {
+        "cycle": ["lib/commands/screenshots.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      },
+      {
+        "cycle": ["lib/commands/source.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      },
+      {
+        "cycle": ["lib/commands/windows.ts", "lib/driver.ts"],
+        "reason": "Mixin: the module types `this` as the driver class that attaches it."
+      }
+    ]
+  }
+}
