@@ -3,9 +3,47 @@ import type {AdjustedWindowInfo, WindowInfo, WindowState} from '../types.js';
 
 declare module '../driver.js' {
   interface Mac2Driver {
+    getWindowHandle(...args: Parameters<typeof getWindowHandle>): ReturnType<typeof getWindowHandle>;
+    getWindowHandles(...args: Parameters<typeof getWindowHandles>): ReturnType<typeof getWindowHandles>;
     macosListWindows(...args: Parameters<typeof macosListWindows>): ReturnType<typeof macosListWindows>;
     macosAdjustWindow(...args: Parameters<typeof macosAdjustWindow>): ReturnType<typeof macosAdjustWindow>;
   }
+}
+
+/**
+ * Returns the handle of the active window of the current application.
+ *
+ * HTTP `GET /session/:sessionId/window` requests are proxied directly to WDA
+ * (or Chromedriver in a web view context); this method exists for programmatic
+ * and plugin callers.
+ *
+ * Note: WDA window handles are read-only session-scoped UUIDs (`POST /window`
+ * and `DELETE /window` are not yet implemented) and are distinct from the
+ * element-cache `windowId` values used by `macos: listWindows` and
+ * `macos: adjustWindow`.
+ *
+ * @returns The window handle of the active window
+ */
+export async function getWindowHandle(this: Mac2Driver): Promise<string> {
+  return (await this.proxyCommand('/window', 'GET')) as string;
+}
+
+/**
+ * Returns the handles of all open windows of the current application.
+ *
+ * HTTP `GET /session/:sessionId/window/handles` requests are proxied directly to
+ * WDA (or Chromedriver in a web view context); this method exists for
+ * programmatic and plugin callers.
+ *
+ * Note: WDA window handles are read-only session-scoped UUIDs (`POST /window`
+ * and `DELETE /window` are not yet implemented) and are distinct from the
+ * element-cache `windowId` values used by `macos: listWindows` and
+ * `macos: adjustWindow`.
+ *
+ * @returns A list of unique window handles
+ */
+export async function getWindowHandles(this: Mac2Driver): Promise<string[]> {
+  return (await this.proxyCommand('/window/handles', 'GET')) as string[];
 }
 
 /**

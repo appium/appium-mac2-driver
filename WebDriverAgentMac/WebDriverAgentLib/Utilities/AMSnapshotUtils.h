@@ -32,6 +32,23 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)hashWithSnapshot:(id)snapshot;
 
 /**
+ Retrieves the unique hash for an XCTest accessibility element (XCAccessibilityElement).
+ Produces the same base64 token hash as hashWithSnapshot: for the same underlying element.
+
+ @param element XCTest accessibility element
+ @return The hash value as base64-encoded string, or nil if the token is unavailable
+ */
++ (nullable NSString *)hashWithAccessibilityElement:(nullable id)element;
+
+/**
+ Retrieves a stable window identity derived from an AXUIElementRef's CGWindowID.
+
+ @param axElement Accessibility window element
+ @return A stable identity string, or nil if the window ID cannot be obtained
+ */
++ (nullable NSString *)windowIdentityForAXElement:(nullable AXUIElementRef)axElement;
+
+/**
  Retrieves the identifier WebDriver clients should observe for the given snapshot.
  This is the standard accessibility identifier, except for WebKit (WKWebView) web
  nodes, which leave it empty and publish their HTML `id` through the non-standard
