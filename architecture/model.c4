@@ -1,0 +1,74 @@
+// Component boundaries of appium-mac2-driver, checked by `archward` (see /AGENTS.md).
+// Each component owns the files in `metadata.paths`; each `a -> b` ALLOWS a to import b.
+// Type-only cycles through the mixin host (Mac2Driver) are baselined with a reason; new ones fail.
+model {
+  appium-mac2-driver = container 'appium-mac2-driver' {
+    logger = component 'logger' {
+      description 'Package logger; imports nothing.'
+      metadata { paths 'lib/logger.ts' }
+    }
+    types = component 'types' {
+      description 'Driver-wide types; imports nothing.'
+      metadata { paths 'lib/types.ts' }
+    }
+    utils = component 'utils' {
+      description 'Generic helpers (process tree, paths, objects); imports nothing.'
+      metadata { paths 'lib/utils.ts' }
+    }
+    constraints = component 'constraints' {
+      description 'Capability constraints of the driver; imports nothing.'
+      metadata { paths 'lib/constraints.ts' }
+    }
+    bidi-events = component 'bidi-events' {
+      description 'BiDi event names and payload factories that the commands emit.'
+      metadata { paths 'lib/commands/bidi/**' }
+    }
+    commands-helpers = component 'commands-helpers' {
+      description 'Helpers shared by the command modules; they must not import the driver.'
+      metadata { paths 'lib/commands/helpers.ts' }
+    }
+    commands = component 'commands' {
+      description 'One module per command group, mixed into the driver class.'
+      metadata { paths 'lib/commands/!(helpers).ts' }
+    }
+    wda-mac = component 'wda-mac' {
+      description 'WebDriverAgentMac process management and proxy.'
+      metadata { paths 'lib/wda-mac.ts' }
+    }
+    session-claim = component 'session-claim' {
+      description 'Lets a new session make the previous one quit; takes a narrow driver interface.'
+      metadata { paths 'lib/session-claim-handler.ts' }
+    }
+    method-maps = component 'method-maps' {
+      description 'Route and execute-method maps that the driver class registers; they must not import the driver.'
+      metadata { paths ['lib/method-map.ts', 'lib/execute-method-map.ts'] }
+    }
+    driver = component 'driver' {
+      description 'The Mac2Driver class; hosts the command mixins.'
+      metadata { paths 'lib/driver.ts' }
+    }
+    doctor = component 'doctor' {
+      description 'Appium doctor checks.'
+      metadata { paths 'lib/doctor/**' }
+    }
+    index = component 'index' {
+      description 'Public entry point.'
+      metadata { paths 'lib/index.ts' }
+    }
+  }
+
+  appium-mac2-driver.commands -> appium-mac2-driver.bidi-events
+  appium-mac2-driver.commands -> appium-mac2-driver.commands-helpers
+  appium-mac2-driver.commands -> appium-mac2-driver.driver
+  appium-mac2-driver.commands -> appium-mac2-driver.logger
+  appium-mac2-driver.commands -> appium-mac2-driver.types
+  appium-mac2-driver.commands -> appium-mac2-driver.utils
+  appium-mac2-driver.driver -> appium-mac2-driver.commands
+  appium-mac2-driver.driver -> appium-mac2-driver.constraints
+  appium-mac2-driver.driver -> appium-mac2-driver.logger
+  appium-mac2-driver.driver -> appium-mac2-driver.method-maps
+  appium-mac2-driver.driver -> appium-mac2-driver.session-claim
+  appium-mac2-driver.driver -> appium-mac2-driver.wda-mac
+  appium-mac2-driver.index -> appium-mac2-driver.driver
+  appium-mac2-driver.wda-mac -> appium-mac2-driver.utils
+}
