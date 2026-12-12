@@ -1,3 +1,9 @@
+## [5.3.1](https://github.com/appium/appium-mac2-driver/compare/v5.3.0...v5.3.1) (2026-12-12)
+
+### Miscellaneous Chores
+
+* check the architecture with @appium/archward ([#476](https://github.com/appium/appium-mac2-driver/issues/476)) ([cb1473c](https://github.com/appium/appium-mac2-driver/commit/cb1473c5e1705817712d46d56a0f47d3cb297149))
+
 ## [5.3.0](https://github.com/appium/appium-mac2-driver/compare/v5.2.2...v5.3.0) (2026-12-05)
 
 ### Features
