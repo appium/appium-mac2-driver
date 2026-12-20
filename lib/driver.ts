@@ -244,8 +244,8 @@ export class Mac2Driver
     await Promise.all(this._stoppingChromedrivers);
   }
 
-  /** Stops a replaced Chromedriver without making the caller wait for it */
-  stopChromedriverInBackground(cd: Chromedriver): void {
+  /** @internal Stops a replaced Chromedriver without making the caller wait for it */
+  _stopChromedriverInBackground(cd: Chromedriver): void {
     let stop!: Promise<void>;
     stop = (async () => {
       await this.stopChromedriverQuietly(cd);

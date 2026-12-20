@@ -176,7 +176,7 @@ describe('webview contexts', () => {
             stopped = true;
           },
         } as any;
-        driver.stopChromedriverInBackground(old);
+        driver._stopChromedriverInBackground(old);
         await new Promise((resolve) => setImmediate(resolve));
         assert.equal(stopped, false);
         const stopping = driver.stopChromedriver();
@@ -187,7 +187,7 @@ describe('webview contexts', () => {
 
       it('does not fail if a replaced Chromedriver cannot be stopped', async () => {
         const driver = makeDriver();
-        driver.stopChromedriverInBackground({
+        driver._stopChromedriverInBackground({
           stop: async () => {
             throw new Error('boom');
           },

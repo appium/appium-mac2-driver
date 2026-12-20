@@ -105,7 +105,7 @@ export async function setContext(this: Mac2Driver, name?: string | null): Promis
   this._currentContext = contextName;
   // The new context is usable already, there is no need to wait for the old process
   if (previous) {
-    this.stopChromedriverInBackground(previous);
+    this._stopChromedriverInBackground(previous);
   }
 }
 
