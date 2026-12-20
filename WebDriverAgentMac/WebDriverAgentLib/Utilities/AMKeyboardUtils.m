@@ -16,10 +16,13 @@
 
 #import "AMKeyboardUtils.h"
 
+static NSString *const KEY_NAME_PREFIX = @"XCUIKeyboardKey";
+
 NSString *AMKeyValueForName(NSString *name)
 {
   static dispatch_once_t onceKeys;
   static NSDictionary<NSString *, NSString *> *keysMapping;
+  static NSDictionary<NSString *, NSString *> *aliasesMapping;
   dispatch_once(&onceKeys, ^{
     keysMapping = @{
       @"XCUIKeyboardKeyDelete": XCUIKeyboardKeyDelete,
@@ -73,6 +76,19 @@ NSString *AMKeyValueForName(NSString *name)
       @"XCUIKeyboardKeyRightCommand": XCUIKeyboardKeyRightCommand,
       @"XCUIKeyboardKeySecondaryFn": XCUIKeyboardKeySecondaryFn
     };
+
+    NSMutableDictionary<NSString *, NSString *> *aliases = [@{
+      @"backspace": XCUIKeyboardKeyDelete,
+      @"esc": XCUIKeyboardKeyEscape,
+      @"up": XCUIKeyboardKeyUpArrow,
+      @"down": XCUIKeyboardKeyDownArrow,
+      @"left": XCUIKeyboardKeyLeftArrow,
+      @"right": XCUIKeyboardKeyRightArrow
+    } mutableCopy];
+    for (NSString *fullName in keysMapping) {
+      aliases[[fullName substringFromIndex:KEY_NAME_PREFIX.length].lowercaseString] = keysMapping[fullName];
+    }
+    aliasesMapping = aliases.copy;
   });
-  return keysMapping[name];
+  return keysMapping[name] ?: aliasesMapping[name.lowercaseString];
 }

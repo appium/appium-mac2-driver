@@ -21,7 +21,8 @@ NS_ASSUME_NONNULL_BEGIN
 /**
  Transforms key name to its string representation, which could be used with XCTest
 
- @param name one of available keyboard key names defined in https://developer.apple.com/documentation/xctest/xcuikeyboardkey?language=objc
+ @param name one of available keyboard key names defined in https://developer.apple.com/documentation/xctest/xcuikeyboardkey?language=objc,
+ or its case-insensitive short alias, for example 'escape' or 'backspace'
  @return Either the key value or nil if no matches have been found
  */
 NSString *_Nullable AMKeyValueForName(NSString *name);
