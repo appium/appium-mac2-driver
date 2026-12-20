@@ -441,7 +441,7 @@ method.
 | <div style="width:12em">Name</div> | <div style="width:11em">Type</div> | Description |
 | --- | --- | --- |
 | `elementId?`| `string` | Identifier of the element to send the keys to. If not set, keys are sent to the application under test. |
-| `keys` | `Array<string|Record>` | Array of keys to type. A single key can be either a string (the key itself or an [XCUIKeyboardKey constant](https://developer.apple.com/documentation/xcuiautomation/xcuikeyboardkey)), or an object with the `key` and `modifierFlags` entries. Refer to the [Key Modifier Flags guide](../guides/key-modifier-flags.md) for more details. |
+| `keys` | `Array<string|Record>` | Array of keys to type. A single key can be either a string (the key itself or an [XCUIKeyboardKey constant](https://developer.apple.com/documentation/xcuiautomation/xcuikeyboardkey) name, or its [short alias](#key-aliases)), or an object with the `key` and `modifierFlags` entries. Refer to the [Key Modifier Flags guide](../guides/key-modifier-flags.md) for more details. |
 | `confirmationInterval?`| `number` | Number of seconds to hold each key event until an accessibility confirmation is received (several seconds by default). Toggle-style system shortcuts, such as Mission Control, close again when the key is released, so set a small value (e.g. `0.05`) to tap the key quickly. Applied for the duration of the call only. |
 
 #### Key Examples
@@ -449,7 +449,17 @@ method.
 * `['h', 'i']`
 * `[{key: 'h', modifierFlags: 1 << 1}, {key: 'i', modifierFlags: 1 << 2}]`
 * `['XCUIKeyboardKeyEscape']`
+* `['escape', 'backspace']`
 * `{keys: [{key: 'XCUIKeyboardKeyUpArrow', modifierFlags: (1 << 2) | (1 << 5)}], confirmationInterval: 0.05}` (opens Mission Control)
+
+#### Key Aliases
+
+Every `XCUIKeyboardKey` constant name can be shortened by omitting the prefix, for example
+`escape`, `delete`, `return`, `tab`, `space`, `upArrow`, `pageDown` or `f5`. The following extra
+aliases are also available: `esc`, `backspace` (same as `delete`), `up`, `down`, `left` and `right`.
+Aliases are case-insensitive. Note that `enter` is the `XCUIKeyboardKeyEnter` key, which differs
+from `return`. An unknown name results in an `invalid argument` error, which suggests the closest
+known name if there is one.
 
 #### Response
 

@@ -517,6 +517,11 @@
       return FBResponseWithStatus([FBCommandStatus invalidArgumentErrorWithMessage:message
                                                                          traceback:nil]);
     }
+    NSString *errorMessage = AMUnknownKeyNameMessage(key);
+    if (nil != errorMessage) {
+      return FBResponseWithStatus([FBCommandStatus invalidArgumentErrorWithMessage:errorMessage
+                                                                         traceback:nil]);
+    }
     [destination typeKey:(AMKeyValueForName(key) ?: key) modifierFlags:modifierFlags];
   }
   return nil;

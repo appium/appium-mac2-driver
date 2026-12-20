@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		C2A1D0E3F4B5A6978877AA01 /* AMW3CKeyActionsTests.m in Sources */ = {isa = PBXBuildFile; fileRef = C2A1D0E3F4B5A6978877AA02 /* AMW3CKeyActionsTests.m */; };
+		C2A1D0E3F4B5A6978877BB01 /* AMKeyboardUtilsTests.m in Sources */ = {isa = PBXBuildFile; fileRef = C2A1D0E3F4B5A6978877BB02 /* AMKeyboardUtilsTests.m */; };
 		C2A1D0E3F4B5A6978877AB01 /* AMW3CWheelActionsTests.m in Sources */ = {isa = PBXBuildFile; fileRef = C2A1D0E3F4B5A6978877AB02 /* AMW3CWheelActionsTests.m */; };
 		B182601DDE174B5AB2AD7701 /* AMXPathTests.m in Sources */ = {isa = PBXBuildFile; fileRef = B182601DDE174B5AB2AD7702 /* AMXPathTests.m */; };
 		C1A55C4A1D2E4F7B9A3E0001 /* FBClassChainTests.m in Sources */ = {isa = PBXBuildFile; fileRef = C1A55C4A1D2E4F7B9A3E0002 /* FBClassChainTests.m */; };
@@ -267,6 +268,7 @@
 
 /* Begin PBXFileReference section */
 		C2A1D0E3F4B5A6978877AA02 /* AMW3CKeyActionsTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AMW3CKeyActionsTests.m; sourceTree = "<group>"; };
+		C2A1D0E3F4B5A6978877BB02 /* AMKeyboardUtilsTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AMKeyboardUtilsTests.m; sourceTree = "<group>"; };
 		C2A1D0E3F4B5A6978877AB02 /* AMW3CWheelActionsTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AMW3CWheelActionsTests.m; sourceTree = "<group>"; };
 		B182601DDE174B5AB2AD7702 /* AMXPathTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AMXPathTests.m; sourceTree = "<group>"; };
 		C1A55C4A1D2E4F7B9A3E0002 /* FBClassChainTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = FBClassChainTests.m; sourceTree = "<group>"; };
@@ -864,6 +866,7 @@
 			children = (
 				6AFF6D8DC9CE6831D94DFA00 /* AMHTTPServerTests.m */,
 				C2A1D0E3F4B5A6978877AA02 /* AMW3CKeyActionsTests.m */,
+				C2A1D0E3F4B5A6978877BB02 /* AMKeyboardUtilsTests.m */,
 				C2A1D0E3F4B5A6978877AB02 /* AMW3CWheelActionsTests.m */,
 				B182601DDE174B5AB2AD7702 /* AMXPathTests.m */,
 				C1A55C4A1D2E4F7B9A3E0002 /* FBClassChainTests.m */,
@@ -1160,6 +1163,7 @@
 			files = (
 				1E964A1C6D82FF8B9E17C024 /* AMHTTPServerTests.m in Sources */,
 				C2A1D0E3F4B5A6978877AA01 /* AMW3CKeyActionsTests.m in Sources */,
+				C2A1D0E3F4B5A6978877BB01 /* AMKeyboardUtilsTests.m in Sources */,
 				C2A1D0E3F4B5A6978877AB01 /* AMW3CWheelActionsTests.m in Sources */,
 				B182601DDE174B5AB2AD7701 /* AMXPathTests.m in Sources */,
 				C1A55C4A1D2E4F7B9A3E0001 /* FBClassChainTests.m in Sources */,
