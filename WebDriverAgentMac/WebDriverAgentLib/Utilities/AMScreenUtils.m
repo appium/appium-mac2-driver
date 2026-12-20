@@ -23,6 +23,18 @@
   return CGDisplayBounds((CGDirectDisplayID)self.identifier);
 }
 
+- (double)scale
+{
+  CGDisplayModeRef mode = CGDisplayCopyDisplayMode((CGDirectDisplayID)self.identifier);
+  if (NULL == mode) {
+    return 1;
+  }
+  size_t width = CGDisplayModeGetWidth(mode);
+  double result = width > 0 ? (double)CGDisplayModeGetPixelWidth(mode) / width : 1;
+  CGDisplayModeRelease(mode);
+  return result;
+}
+
 - (CGRect)visibleBounds
 {
   CGRect bounds = self.bounds;

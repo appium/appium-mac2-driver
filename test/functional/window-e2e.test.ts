@@ -23,10 +23,11 @@ describe('Mac2Driver - windows', {timeout: TEST_TIMEOUT}, () => {
     await driver?.deleteSession();
   });
 
-  it('should list displays with rects', async () => {
+  it('should list displays with rects and scales', async () => {
     const displays = (await driver.executeScript('macos: listDisplays', [])) as Record<string, any>;
     const main = Object.values(displays).find((d) => d.isMain);
     assert.ok(main.rect.width > 0 && main.rect.height > 0);
+    assert.ok(main.scale >= 1);
   });
 
   it('should list windows', async () => {
