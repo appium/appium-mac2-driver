@@ -52,7 +52,8 @@ export async function getContexts(this: Mac2Driver): Promise<string[]> {
 
 /**
  * Switches the context. `NATIVE_APP` (or an empty name) goes back to WebDriverAgentMac,
- * `WEBVIEW_<id>` starts a Chromedriver attached to the given CDP page and proxies to it.
+ * `WEBVIEW_<id>` proxies to a Chromedriver attached to the app's browser and switched to the given page.
+ * The running Chromedriver is reused for other pages; a new one starts only if it cannot switch.
  *
  * @param name - The context name
  */
@@ -77,7 +78,22 @@ export async function setContext(this: Mac2Driver, name?: string | null): Promis
     throw new errors.InvalidArgumentError(`Web view '${name}' does not expose a debugger address`);
   }
 
-  // Only one Chromedriver may be alive at a time, so a webview-to-webview switch replaces it
+  const contextName = `${WEBVIEW_PREFIX}${page.id}`;
+  if (this.chromedriver) {
+    if (this._currentContext === contextName) {
+      return;
+    }
+    // Chromedriver is attached to the whole browser, so it can switch pages by itself
+    try {
+      await switchToPage(this.chromedriver, page.id);
+      this._currentContext = contextName;
+      return;
+    } catch (e: any) {
+      this.log.debug(`Chromedriver cannot switch to the page, restarting it: ${e.message}`);
+    }
+  }
+
+  // Only one Chromedriver may be alive at a time, so a failed reuse replaces it
   await this.stopChromedriver();
 
   const cd = new Chromedriver(getChromedriverOpts.call(this, details));
@@ -101,7 +117,7 @@ export async function setContext(this: Mac2Driver, name?: string | null): Promis
     throw e;
   }
   this.chromedriver = cd;
-  this._currentContext = `${WEBVIEW_PREFIX}${page.id}`;
+  this._currentContext = contextName;
 }
 
 /**

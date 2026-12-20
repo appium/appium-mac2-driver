@@ -105,6 +105,66 @@ describe('webview contexts', () => {
       await assert.rejects(setContext.call(makeDriver({}), 'WEBVIEW_X'), /webviewEnabled/);
     });
 
+    describe('reusing Chromedriver', () => {
+      function makeWebviewDriver(commands: [string, string, unknown][], failSwitch = false) {
+        const driver = makeDriver();
+        driver.getWebViewDetails = (async () => ({
+          port: 1,
+          pages: [
+            {id: 'A', type: 'page', webSocketDebuggerUrl: 'ws://127.0.0.1:1/devtools/page/A'},
+            {id: 'B', type: 'page', webSocketDebuggerUrl: 'ws://127.0.0.1:1/devtools/page/B'},
+          ],
+        })) as any;
+        let stopped = 0;
+        driver.chromedriver = {
+          jwproxy: {
+            command: async (url: string, method: string, body: unknown) => {
+              commands.push([url, method, body]);
+              if (failSwitch) {
+                throw new Error('boom');
+              }
+              return url === '/window/handles' ? ['CDwindow-A', 'CDwindow-B'] : null;
+            },
+          },
+          stop: async () => {
+            stopped++;
+          },
+        } as any;
+        driver._currentContext = 'WEBVIEW_A';
+        return {driver, stopped: () => stopped};
+      }
+
+      it('does nothing when the page is already selected', async () => {
+        const commands: [string, string, unknown][] = [];
+        const {driver, stopped} = makeWebviewDriver(commands);
+        await setContext.call(driver, 'WEBVIEW_A');
+        assert.deepEqual(commands, []);
+        assert.equal(stopped(), 0);
+      });
+
+      it('switches the page without restarting Chromedriver', async () => {
+        const commands: [string, string, unknown][] = [];
+        const {driver, stopped} = makeWebviewDriver(commands);
+        const cd = driver.chromedriver;
+        await setContext.call(driver, 'WEBVIEW_B');
+        assert.deepEqual(commands, [
+          ['/window/handles', 'GET', undefined],
+          ['/window', 'POST', {handle: 'CDwindow-B'}],
+        ]);
+        assert.equal(stopped(), 0);
+        assert.equal(driver.chromedriver, cd);
+        assert.equal(await driver.getCurrentContext(), 'WEBVIEW_B');
+      });
+
+      it('stops Chromedriver if it cannot switch the page', async () => {
+        const {driver, stopped} = makeWebviewDriver([], true);
+        // The replacement cannot start in a unit test; only the stop matters here
+        await assert.rejects(setContext.call(driver, 'WEBVIEW_B'));
+        assert.equal(stopped(), 1);
+        assert.equal(driver.chromedriver, null);
+      });
+    });
+
     it('stops Chromedriver and switches the proxy back on NATIVE_APP', async () => {
       const driver = makeDriver();
       let stopped = 0;
