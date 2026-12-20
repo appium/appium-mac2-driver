@@ -2,10 +2,12 @@
 title: Coordinates and Screenshots
 ---
 
-This guide describes the `NATIVE_APP` context. In a [web view context](./hybrid.md), ChromeDriver
-handles the standard endpoints, such as screenshots, element rectangles and W3C Actions, and they use
-web page coordinates. `macos:` execute methods still use native coordinates, so do not apply the
-conversions below to web view screenshots.
+Certain endpoints and execute methods of the Mac2 driver may use different units for specifying screen coordinates. This guide aims to explain the differences.
+
+The contents of this guide are only relevant in the `NATIVE_APP` context. In a [web view context](./hybrid.md),
+ChromeDriver handles the standard endpoints, such as screenshots, element rectangles and W3C
+Actions, which use web page coordinates. However, `macos:` execute methods continue to use
+native coordinates, so the conversions below cannot apply.
 
 ## Units and Origin
 
