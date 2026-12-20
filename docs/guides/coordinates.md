@@ -17,6 +17,13 @@ pixels. This includes element locations, the rectangles returned by
 [`macos: listWindows`](../reference/execute-methods.md#macos-listwindows), and the positions passed to
 gesture execute methods and W3C Actions.
 
+However, screenshots returned by the Get Screenshot/Get Element Screenshot endpoints are in
+*pixels*, not points. Therefore, in order to use screenshot coordinates in any driver methods, they
+must be converted to points first. This can be done by using the `macos: listDisplays` execute
+method, which returns each display's `rect` and `scale`, then dividing the pixel values by `scale`, and
+adding them to the values of `rect`. The same approach also applies to the [`macos: screenshots`](../reference/execute-methods.md#macos-screenshots)
+execute method.
+
 Scroll deltas, such as the `deltaX`/`deltaY` of [W3C wheel actions](./w3c-action-recipes.md#scrolling)
 and [`macos: scroll`](../reference/execute-methods.md#macos-scroll), are scroll amounts rather than
 screen positions. The driver does not scale them, so do not convert them using the display `scale`.
@@ -67,9 +74,8 @@ window you have addressed. Make sure the window is not covered, for example by c
 
 ## Screenshot Pixels
 
-Screenshots are captured in pixels, so on a Retina display they are larger than the display
-rectangle, usually twice in each dimension. Do not hardcode this factor: use the `scale` of the
-display the screenshot was taken from.
+On a Retina display a screenshot is usually twice as large as the display rectangle in each
+dimension. Do not hardcode this factor: use the `scale` of the display the screenshot was taken from.
 
 ```js
 const displays = await driver.executeScript('macos: listDisplays', []);
@@ -84,3 +90,6 @@ const point = {
 The standard Get Screenshot endpoint captures the main display. To work with another display, take
 its screenshot with [`macos: screenshots`](../reference/execute-methods.md#macos-screenshots) and use
 the `rect` and `scale` of the same display identifier.
+
+A pixel position on an element screenshot is relative to the element, so add the converted offset to
+the location of the element instead of the display `rect`.
