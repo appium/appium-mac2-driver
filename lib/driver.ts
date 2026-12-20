@@ -62,7 +62,7 @@ import {
 } from './commands/record-screen.js';
 import {macosScreenshots} from './commands/screenshots.js';
 import {macosSource} from './commands/source.js';
-import {macosListWindows, macosAdjustWindow} from './commands/windows.js';
+import {getWindowHandle, getWindowHandles, macosListWindows, macosAdjustWindow} from './commands/windows.js';
 import {MAC2_CONSTRAINTS, type Mac2Constraints} from './constraints.js';
 import {executeMethodMap} from './execute-method-map.js';
 import {log} from './logger.js';
@@ -421,6 +421,8 @@ Object.assign(Mac2Driver.prototype, {
   // source
   macosSource,
   // windows
+  getWindowHandle,
+  getWindowHandles,
   macosListWindows,
   macosAdjustWindow,
 });

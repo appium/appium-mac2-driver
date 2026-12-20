@@ -23,6 +23,7 @@
 #import "AMScreenUtils.h"
 #import "AMSnapshotUtils.h"
 #import "AMXCTAccessibility.h"
+#import "FBLogger.h"
 #import "XCUIApplication+AMHelpers.h"
 #import "XCUIElementQuery+AMHelpers.h"
 
@@ -251,6 +252,54 @@ static NSDictionary<NSString *, id> *_Nullable AMReadWindow(AMWindowHandle *hand
   return result.copy;
 }
 
+static BOOL AMIsWindowMinimized(AMWindowHandle *handle)
+{
+  if (gUsesUnprivilegedRoutes && nil != handle.accessibilityElement) {
+    NSDictionary *attrs = [AMXCTAccessibility attributes:@[@"AXMinimized"] ofElement:handle.accessibilityElement];
+    if ([attrs[@"AXMinimized"] isKindOfClass:NSNumber.class]) {
+      return [attrs[@"AXMinimized"] boolValue];
+    }
+    if (attrs.count > 0) {
+      return NO;
+    }
+  }
+  AXUIElementRef ref = [handle axElement];
+  return NULL != ref && [AMAXBool(ref, kAXMinimizedAttribute) boolValue];
+}
+
+static NSDictionary<NSString *, NSNumber *> *_Nullable AMReadWindowSelectionFlags(AMWindowHandle *handle)
+{
+  if (gUsesUnprivilegedRoutes && nil != handle.accessibilityElement) {
+    NSDictionary *attrs = [AMXCTAccessibility attributes:@[@"AXMinimized", @"AXMain", @"AXFocused"]
+                                               ofElement:handle.accessibilityElement];
+    if (attrs.count > 0) {
+      NSMutableDictionary<NSString *, NSNumber *> *result = [NSMutableDictionary dictionaryWithCapacity:3];
+      NSDictionary *keys = @{AM_KEY_MINIMIZED: @"AXMinimized", AM_KEY_MAIN: @"AXMain", AM_KEY_FOCUSED: @"AXFocused"};
+      for (NSString *key in keys) {
+        if ([attrs[keys[key]] isKindOfClass:NSNumber.class]) {
+          result[key] = attrs[keys[key]];
+        }
+      }
+      return result.copy;
+    }
+  }
+  AXUIElementRef ref = [handle axElement];
+  if (NULL == ref) {
+    return nil;
+  }
+  NSMutableDictionary<NSString *, NSNumber *> *result = [NSMutableDictionary dictionaryWithCapacity:3];
+  NSDictionary *keys = @{AM_KEY_MINIMIZED: (__bridge NSString *)kAXMinimizedAttribute,
+                         AM_KEY_MAIN: (__bridge NSString *)kAXMainAttribute,
+                         AM_KEY_FOCUSED: (__bridge NSString *)kAXFocusedAttribute};
+  for (NSString *key in keys) {
+    NSNumber *value = AMAXBool(ref, (__bridge CFStringRef)keys[key]);
+    if (nil != value) {
+      result[key] = value;
+    }
+  }
+  return result.copy;
+}
+
 static BOOL AMWindowFlag(AMWindowHandle *handle, NSString *key)
 {
   return [AMReadWindow(handle)[key] boolValue];
@@ -278,10 +327,14 @@ static BOOL AMWaitForWindowFlag(AMWindowHandle *handle, NSString *key, BOOL expe
   return [application.windows am_allMatches];
 }
 
-+ (nullable AMWindowHandle *)handleWithWindow:(XCUIElement *)window
++ (nullable AMWindowHandle *)handleWithWindow:(XCUIElement *)window error:(NSError **)error
 {
-  id<XCUIElementSnapshot> snapshot = [window snapshotWithError:nil];
+  NSError *snapshotError = nil;
+  id<XCUIElementSnapshot> snapshot = [window snapshotWithError:&snapshotError];
   if (nil == snapshot) {
+    if (nil != snapshotError) {
+      AMAssignError(error, snapshotError);
+    }
     return nil;
   }
   AMWindowHandle *handle = [AMWindowHandle new];
@@ -294,6 +347,11 @@ static BOOL AMWaitForWindowFlag(AMWindowHandle *handle, NSString *key, BOOL expe
     [handle adoptAXElement:[AMSnapshotUtils createAXElementWithSnapshot:snapshot]];
   }
   return handle;
+}
+
++ (nullable AMWindowHandle *)handleWithWindow:(XCUIElement *)window
+{
+  return [self handleWithWindow:window error:nil];
 }
 
 + (nullable XCUIElement *)mainWindowOfApplication:(XCUIApplication *)application
@@ -393,6 +451,274 @@ static BOOL AMWaitForWindowFlag(AMWindowHandle *handle, NSString *key, BOOL expe
   return [self minimizedWindowsOfApplication:application].count;
 }
 
++ (nullable NSArray<NSString *> *)windowIdentitiesForAccessibilityElement:(nullable id)accessibilityElement
+                                                                axElement:(nullable AXUIElementRef)axElement
+                                                                    error:(NSError **)error
+{
+  NSMutableArray<NSString *> *identities = [NSMutableArray array];
+  if (gUsesUnprivilegedRoutes && nil != accessibilityElement) {
+    NSString *tokenHash = [AMSnapshotUtils hashWithAccessibilityElement:accessibilityElement];
+    if (tokenHash.length > 0) {
+      [identities addObject:tokenHash];
+    }
+  }
+  if (NULL != axElement) {
+    NSString *axIdentity = [AMSnapshotUtils windowIdentityForAXElement:axElement];
+    if (axIdentity.length > 0 && ![identities containsObject:axIdentity]) {
+      [identities addObject:axIdentity];
+    }
+  }
+  if (identities.count > 0) {
+    return identities.copy;
+  }
+  AMAssignError(error, [self windowErrorWithCode:AMWindowErrorFailure
+                                          format:@"Cannot determine a stable identifier for the window"]);
+  return nil;
+}
+
++ (void)addIdentityGroup:(NSArray<NSString *> *)identities
+                toGroups:(NSMutableArray<NSArray<NSString *> *> *)groups
+                    seen:(NSMutableSet<NSString *> *)seen
+{
+  for (NSString *identity in identities) {
+    if ([seen containsObject:identity]) {
+      return;
+    }
+  }
+  [seen addObjectsFromArray:identities];
+  [groups addObject:identities];
+}
+
++ (nullable NSArray<NSString *> *)windowIdentitiesForSnapshot:(id)snapshot error:(NSError **)error
+{
+  id accessibilityElement = gUsesUnprivilegedRoutes
+    ? [AMXCTAccessibility accessibilityElementWithSnapshot:snapshot]
+    : nil;
+  AXUIElementRef axElement = [AMSnapshotUtils createAXElementWithSnapshot:snapshot];
+  NSArray<NSString *> *identities = [self windowIdentitiesForAccessibilityElement:accessibilityElement
+                                                                        axElement:axElement
+                                                                            error:error];
+  if (NULL != axElement) {
+    CFRelease(axElement);
+  }
+  return identities;
+}
+
++ (nullable NSString *)windowIdentityForSnapshot:(id)snapshot error:(NSError **)error
+{
+  return [self windowIdentitiesForSnapshot:snapshot error:error].firstObject;
+}
+
++ (nullable NSArray<NSString *> *)windowIdentitiesForWindow:(XCUIElement *)window error:(NSError **)error
+{
+  NSError *snapshotError = nil;
+  id<XCUIElementSnapshot> snapshot = [window snapshotWithError:&snapshotError];
+  if (nil == snapshot) {
+    if (nil != snapshotError) {
+      AMAssignError(error, snapshotError);
+    }
+    return nil;
+  }
+  return [self windowIdentitiesForSnapshot:snapshot error:error];
+}
+
++ (nullable NSString *)windowIdentityForWindow:(XCUIElement *)window error:(NSError **)error
+{
+  return [self windowIdentitiesForWindow:window error:error].firstObject;
+}
+
++ (nullable NSArray<NSString *> *)windowIdentitiesForHandle:(AMWindowHandle *)handle error:(NSError **)error
+{
+  return [self windowIdentitiesForAccessibilityElement:handle.accessibilityElement
+                                             axElement:[handle axElement]
+                                                 error:error];
+}
+
++ (nullable NSArray<NSString *> *)mainWindowIdentitiesOfApplication:(XCUIApplication *)application
+                                                              error:(NSError **)error
+{
+  NSArray<AMWindowHandle *> *axHandles = [self axWindowHandlesOfApplication:application];
+  if (nil != axHandles) {
+    AMWindowHandle *focused = nil;
+    AMWindowHandle *firstVisible = nil;
+    for (AMWindowHandle *handle in axHandles) {
+      NSDictionary<NSString *, NSNumber *> *flags = AMReadWindowSelectionFlags(handle);
+      if (nil == flags) {
+        if (nil == firstVisible) {
+          firstVisible = handle;
+        }
+        continue;
+      }
+      if ([flags[AM_KEY_MINIMIZED] boolValue]) {
+        continue;
+      }
+      if (nil == firstVisible) {
+        firstVisible = handle;
+      }
+      if ([flags[AM_KEY_MAIN] boolValue]) {
+        return [self windowIdentitiesForHandle:handle error:error];
+      }
+      if ([flags[AM_KEY_FOCUSED] boolValue] && nil == focused) {
+        focused = handle;
+      }
+    }
+    AMWindowHandle *winner = focused ?: firstVisible;
+    return nil != winner ? [self windowIdentitiesForHandle:winner error:error] : nil;
+  }
+
+  // Fallback when AXWindows cannot be queried directly: reuse the winning AMWindowHandle
+  // so we avoid snapshotting the chosen window a second time.
+  NSArray<XCUIElement *> *windows = [self windowsOfApplication:application];
+  AMWindowHandle *focused = nil;
+  AMWindowHandle *firstHandle = nil;
+  NSError *firstSnapshotError = nil;
+  for (XCUIElement *window in windows) {
+    NSError *snapshotError = nil;
+    AMWindowHandle *handle = [self handleWithWindow:window error:&snapshotError];
+    if (nil == handle) {
+      if (nil == firstSnapshotError && nil != snapshotError) {
+        firstSnapshotError = snapshotError;
+      }
+      continue;
+    }
+    if (nil == firstHandle) {
+      firstHandle = handle;
+    }
+    NSDictionary *attrs = AMReadWindow(handle);
+    if (nil == attrs) {
+      break;
+    }
+    if ([attrs[AM_KEY_MAIN] boolValue]) {
+      return [self windowIdentitiesForHandle:handle error:error];
+    }
+    if ([attrs[AM_KEY_FOCUSED] boolValue] && nil == focused) {
+      focused = handle;
+    }
+  }
+  AMWindowHandle *winner = focused ?: firstHandle;
+  if (nil != winner) {
+    return [self windowIdentitiesForHandle:winner error:error];
+  }
+  if (windows.count > 0 && nil != firstSnapshotError) {
+    AMAssignError(error, firstSnapshotError);
+  }
+  return nil;
+}
+
++ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsForWindows:(NSArray<XCUIElement *> *)windows
+                                                didSkipUnidentifiableWindow:(nullable BOOL *)didSkipUnidentifiableWindow
+                                                                      error:(NSError **)error
+{
+  if (NULL != didSkipUnidentifiableWindow) {
+    *didSkipUnidentifiableWindow = NO;
+  }
+  NSMutableArray<NSArray<NSString *> *> *groups = [NSMutableArray array];
+  NSMutableSet<NSString *> *seen = [NSMutableSet set];
+  NSError *firstError = nil;
+  BOOL skippedCandidate = NO;
+
+  for (XCUIElement *window in windows) {
+    NSError *windowError = nil;
+    NSArray<NSString *> *identities = [self windowIdentitiesForWindow:window error:&windowError];
+    if (nil == identities) {
+      skippedCandidate = YES;
+      if (nil == firstError && nil != windowError) {
+        firstError = windowError;
+      }
+      if (nil != windowError) {
+        [FBLogger logFmt:@"Skipping window whose identity could not be read: %@", windowError.localizedDescription];
+      }
+      continue;
+    }
+    [self addIdentityGroup:identities toGroups:groups seen:seen];
+  }
+
+  if (0 == groups.count && windows.count > 0 && nil != firstError) {
+    AMAssignError(error, firstError);
+    return nil;
+  }
+  if (NULL != didSkipUnidentifiableWindow) {
+    *didSkipUnidentifiableWindow = skippedCandidate;
+  }
+  return groups.copy;
+}
+
++ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsOfApplication:(XCUIApplication *)application
+                                                   didSkipUnidentifiableWindow:(nullable BOOL *)didSkipUnidentifiableWindow
+                                                                         error:(NSError **)error
+{
+  if (NULL != didSkipUnidentifiableWindow) {
+    *didSkipUnidentifiableWindow = NO;
+  }
+
+  // Fetch AXWindows once to obtain both visible and minimized windows without taking
+  // full XCTest UI hierarchy snapshots per window.
+  NSArray<AMWindowHandle *> *axHandles = [self axWindowHandlesOfApplication:application];
+  if (nil == axHandles) {
+    NSArray<NSArray<NSString *> *> *fallbackGroups =
+      [self windowIdentityGroupsForWindows:[self windowsOfApplication:application]
+               didSkipUnidentifiableWindow:didSkipUnidentifiableWindow
+                                     error:error];
+    if (nil != fallbackGroups && NULL != didSkipUnidentifiableWindow) {
+      // The XCTest hierarchy omits minimized windows, so mark fallback results as incomplete
+      // for pruning even when every visible candidate was identified.
+      *didSkipUnidentifiableWindow = YES;
+    }
+    return fallbackGroups;
+  }
+
+  NSMutableArray<NSArray<NSString *> *> *groups = [NSMutableArray array];
+  NSMutableSet<NSString *> *seen = [NSMutableSet set];
+  NSError *firstError = nil;
+  BOOL skippedCandidate = NO;
+  for (AMWindowHandle *handle in axHandles) {
+    NSError *windowError = nil;
+    NSArray<NSString *> *identities = [self windowIdentitiesForHandle:handle error:&windowError];
+    if (nil == identities) {
+      skippedCandidate = YES;
+      if (nil == firstError && nil != windowError) {
+        firstError = windowError;
+      }
+      [FBLogger logFmt:@"Skipping unidentifiable window: %@", windowError.localizedDescription];
+      continue;
+    }
+    [self addIdentityGroup:identities toGroups:groups seen:seen];
+  }
+
+  if (0 == groups.count && axHandles.count > 0 && nil != firstError) {
+    AMAssignError(error, firstError);
+    return nil;
+  }
+  if (NULL != didSkipUnidentifiableWindow) {
+    *didSkipUnidentifiableWindow = skippedCandidate;
+  }
+  return groups.copy;
+}
+
++ (nullable NSArray<NSArray<NSString *> *> *)windowIdentityGroupsOfApplication:(XCUIApplication *)application
+                                                                         error:(NSError **)error
+{
+  return [self windowIdentityGroupsOfApplication:application
+                     didSkipUnidentifiableWindow:NULL
+                                           error:error];
+}
+
++ (nullable NSArray<NSString *> *)windowIdentitiesOfApplication:(XCUIApplication *)application
+                                                          error:(NSError **)error
+{
+  NSArray<NSArray<NSString *> *> *groups = [self windowIdentityGroupsOfApplication:application error:error];
+  if (nil == groups) {
+    return nil;
+  }
+  NSMutableArray<NSString *> *identities = [NSMutableArray arrayWithCapacity:groups.count];
+  for (NSArray<NSString *> *group in groups) {
+    if (group.count > 0) {
+      [identities addObject:group.firstObject];
+    }
+  }
+  return identities.copy;
+}
+
 #pragma mark - Private
 
 + (NSError *)windowErrorWithCode:(AMWindowErrorCode)code format:(NSString *)format, ... NS_FORMAT_FUNCTION(2,3)
@@ -476,38 +802,152 @@ static BOOL AMWaitForWindowFlag(AMWindowHandle *handle, NSString *key, BOOL expe
   return YES;
 }
 
-// Minimized windows are not in the XCUIElement hierarchy, but the accessibility application keeps them
-+ (NSArray<AMWindowHandle *> *)minimizedWindowsOfApplication:(XCUIApplication *)application
++ (pid_t)processIdentifierOfApplication:(XCUIApplication *)application
 {
-  NSMutableArray<AMWindowHandle *> *result = [NSMutableArray array];
-  if (gUsesUnprivilegedRoutes) {
-    id appElement = [AMXCTAccessibility accessibilityElementWithApplication:application];
-    NSArray *windows = [AMXCTAccessibility attributes:@[@"AXWindows"] ofElement:appElement][@"AXWindows"];
-    if ([windows isKindOfClass:NSArray.class]) {
-      for (id element in windows) {
-        AMWindowHandle *handle = [AMWindowHandle new];
-        handle.accessibilityElement = element;
-        if (AMWindowFlag(handle, AM_KEY_MINIMIZED)) {
-          [result addObject:handle];
+  return [self processIdentifierOfApplication:application runningApplications:nil];
+}
+
++ (pid_t)processIdentifierOfApplication:(XCUIApplication *)application
+                    runningApplications:(nullable NSArray *)runningApplications
+{
+  @try {
+    id pidValue = [application valueForKey:@"processID"];
+    if ([pidValue respondsToSelector:@selector(intValue)]) {
+      pid_t pid = (pid_t)[pidValue intValue];
+      if (pid > 0) {
+        return pid;
+      }
+    }
+  } @catch (NSException * __unused e) {
+  }
+
+  id appElement = [AMXCTAccessibility accessibilityElementWithApplication:application];
+  if (nil != appElement) {
+    @try {
+      id pidValue = [appElement valueForKey:@"processIdentifier"];
+      if ([pidValue respondsToSelector:@selector(intValue)]) {
+        pid_t pid = (pid_t)[pidValue intValue];
+        if (pid > 0) {
+          return pid;
         }
       }
-      return result.copy;
+    } @catch (NSException * __unused e) {
+    }
+  }
+
+  NSString *bundleID = nil;
+  @try {
+    id rawBundleID = [application valueForKey:@"am_bundleID"];
+    if ([rawBundleID isKindOfClass:NSString.class]) {
+      bundleID = rawBundleID;
+    }
+  } @catch (NSException * __unused e) {
+  }
+  if (0 == bundleID.length) {
+    return 0;
+  }
+  NSArray *candidates = nil != runningApplications
+    ? runningApplications
+    : [NSRunningApplication runningApplicationsWithBundleIdentifier:bundleID];
+  if (1 != candidates.count) {
+    return 0;
+  }
+  id match = candidates.firstObject;
+  @try {
+    id pidValue = [match valueForKey:@"processIdentifier"];
+    if ([pidValue respondsToSelector:@selector(intValue)]) {
+      pid_t pid = (pid_t)[pidValue intValue];
+      return pid > 0 ? pid : 0;
+    }
+  } @catch (NSException * __unused e) {
+  }
+  return 0;
+}
+
++ (nullable NSSet<NSString *> *)liveCGWindowIdentitiesOfApplication:(XCUIApplication *)application
+{
+  pid_t pid = [self processIdentifierOfApplication:application];
+  if (pid <= 0) {
+    return nil;
+  }
+  CFArrayRef windowList = CGWindowListCopyWindowInfo(kCGWindowListOptionAll, kCGNullWindowID);
+  if (NULL == windowList) {
+    return nil;
+  }
+  NSMutableSet<NSString *> *liveIdentities = [NSMutableSet set];
+  for (id entry in (__bridge NSArray *)windowList) {
+    if (![entry isKindOfClass:NSDictionary.class]) {
+      continue;
+    }
+    NSDictionary *info = (NSDictionary *)entry;
+    id ownerPID = info[(__bridge NSString *)kCGWindowOwnerPID];
+    if (![ownerPID isKindOfClass:NSNumber.class] || (pid_t)[ownerPID intValue] != pid) {
+      continue;
+    }
+    id windowNumber = info[(__bridge NSString *)kCGWindowNumber];
+    if (![windowNumber isKindOfClass:NSNumber.class]) {
+      continue;
+    }
+    CGWindowID windowId = (CGWindowID)[windowNumber unsignedIntValue];
+    if (kCGNullWindowID != windowId) {
+      [liveIdentities addObject:[NSString stringWithFormat:@"cgwindow:%u", (unsigned int)windowId]];
+    }
+  }
+  CFRelease(windowList);
+  return liveIdentities.copy;
+}
+
+// Lists all application windows (both visible and minimized) in one AXWindows call.
+// Returns nil if neither the XCTest accessibility interface nor Accessibility API is available.
++ (nullable NSArray<AMWindowHandle *> *)axWindowHandlesOfApplication:(XCUIApplication *)application
+{
+  if (gUsesUnprivilegedRoutes) {
+    id appElement = [AMXCTAccessibility accessibilityElementWithApplication:application];
+    if (nil != appElement) {
+      NSArray *windows = [AMXCTAccessibility attributes:@[@"AXWindows"] ofElement:appElement][@"AXWindows"];
+      if ([windows isKindOfClass:NSArray.class]) {
+        NSMutableArray<AMWindowHandle *> *result = [NSMutableArray arrayWithCapacity:windows.count];
+        for (id element in windows) {
+          AMWindowHandle *handle = [AMWindowHandle new];
+          handle.accessibilityElement = element;
+          [result addObject:handle];
+        }
+        return result.copy;
+      }
     }
   }
   if (!AMSnapshotUtils.isAccessibilityTrusted) {
-    return @[];
+    return nil;
   }
-  NSRunningApplication *runningApp = [NSRunningApplication runningApplicationsWithBundleIdentifier:application.am_bundleID].firstObject;
-  if (nil == runningApp) {
-    return @[];
+  pid_t pid = [self processIdentifierOfApplication:application];
+  if (pid <= 0) {
+    return nil;
   }
-  AXUIElementRef appRef = AXUIElementCreateApplication(runningApp.processIdentifier);
+  AXUIElementRef appRef = AXUIElementCreateApplication(pid);
   id windows = AMCopyAXAttribute(appRef, kAXWindowsAttribute);
   CFRelease(appRef);
-  for (id window in [windows isKindOfClass:NSArray.class] ? windows : @[]) {
+  if (![windows isKindOfClass:NSArray.class]) {
+    return nil;
+  }
+  NSMutableArray<AMWindowHandle *> *result = [NSMutableArray arrayWithCapacity:[(NSArray *)windows count]];
+  for (id window in (NSArray *)windows) {
     AMWindowHandle *handle = [AMWindowHandle new];
     [handle adoptAXElement:(AXUIElementRef)CFRetain((__bridge CFTypeRef)window)];
-    if (AMWindowFlag(handle, AM_KEY_MINIMIZED)) {
+    [result addObject:handle];
+  }
+  return result.copy;
+}
+
+// Minimized windows are not in the XCUIElement hierarchy, but the accessibility application keeps them
++ (NSArray<AMWindowHandle *> *)minimizedWindowsOfApplication:(XCUIApplication *)application
+{
+  NSArray<AMWindowHandle *> *handles = [self axWindowHandlesOfApplication:application];
+  if (nil == handles) {
+    return @[];
+  }
+  NSMutableArray<AMWindowHandle *> *result = [NSMutableArray array];
+  for (AMWindowHandle *handle in handles) {
+    if (AMIsWindowMinimized(handle)) {
       [result addObject:handle];
     }
   }

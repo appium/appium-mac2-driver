@@ -33,6 +33,7 @@ static NSString *const AM_DOM_IDENTIFIER_ATTRIBUTE = @"AXDOMIdentifier";
  underscore-prefixed name is the one actually present in the framework.
  */
 typedef AXUIElementRef _Nullable (*AMCreateWithRemoteTokenFn)(CFDataRef);
+typedef AXError (*AMGetWindowIdFn)(AXUIElementRef, CGWindowID *);
 
 static AMCreateWithRemoteTokenFn AMRemoteTokenFn(void)
 {
@@ -41,6 +42,16 @@ static AMCreateWithRemoteTokenFn AMRemoteTokenFn(void)
   dispatch_once(&onceToken, ^{
     fn = (AMCreateWithRemoteTokenFn)(dlsym(RTLD_DEFAULT, "_AXUIElementCreateWithRemoteToken")
                                      ?: dlsym(RTLD_DEFAULT, "AXUIElementCreateWithRemoteToken"));
+  });
+  return fn;
+}
+
+static AMGetWindowIdFn AMWindowIdFn(void)
+{
+  static AMGetWindowIdFn fn = NULL;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    fn = (AMGetWindowIdFn)dlsym(RTLD_DEFAULT, "_AXUIElementGetWindow");
   });
   return fn;
 }
@@ -200,6 +211,38 @@ static NSArray<XCUIElement *> *AMElementsWithHashesViaQuery(NSSet<NSString *> *h
 {
   NSData *token = [[snapshot valueForKey:@"_accessibilityElement"] valueForKey:@"_token"];
   return [token base64EncodedStringWithOptions:0];
+}
+
++ (nullable NSString *)hashWithAccessibilityElement:(nullable id)element
+{
+  if (nil == element) {
+    return nil;
+  }
+  @try {
+    NSData *token = [element valueForKey:@"_token"];
+    return [token isKindOfClass:NSData.class] && token.length > 0
+      ? [token base64EncodedStringWithOptions:0]
+      : nil;
+  } @catch (NSException *e) {
+    [FBLogger logFmt:@"Cannot read accessibility element token. Original error: %@", e.reason];
+    return nil;
+  }
+}
+
++ (nullable NSString *)windowIdentityForAXElement:(nullable AXUIElementRef)axElement
+{
+  if (NULL == axElement) {
+    return nil;
+  }
+  AMGetWindowIdFn getWindowId = AMWindowIdFn();
+  if (NULL == getWindowId) {
+    return nil;
+  }
+  CGWindowID windowId = kCGNullWindowID;
+  if (kAXErrorSuccess != getWindowId(axElement, &windowId) || kCGNullWindowID == windowId) {
+    return nil;
+  }
+  return [NSString stringWithFormat:@"cgwindow:%u", (unsigned int)windowId];
 }
 
 + (nullable NSString *)wdIdentifierWithSnapshot:(nullable id<XCUIElementSnapshot>)snapshot
