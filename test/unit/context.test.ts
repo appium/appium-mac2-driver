@@ -156,12 +156,43 @@ describe('webview contexts', () => {
         assert.equal(await driver.getCurrentContext(), 'WEBVIEW_B');
       });
 
-      it('stops Chromedriver if it cannot switch the page', async () => {
+      it('keeps the current Chromedriver if it cannot switch and a new one cannot start', async () => {
         const {driver, stopped} = makeWebviewDriver([], true);
-        // The replacement cannot start in a unit test; only the stop matters here
+        const cd = driver.chromedriver;
+        // No Chromedriver executable is available in a unit test, so the replacement fails to start
         await assert.rejects(setContext.call(driver, 'WEBVIEW_B'));
-        assert.equal(stopped(), 1);
-        assert.equal(driver.chromedriver, null);
+        assert.equal(stopped(), 0);
+        assert.equal(driver.chromedriver, cd);
+        assert.equal(await driver.getCurrentContext(), 'WEBVIEW_A');
+      });
+
+      it('stops a replaced Chromedriver in the background and waits for it on stop', async () => {
+        const driver = makeDriver();
+        let release!: () => void;
+        let stopped = false;
+        const old = {
+          stop: async () => {
+            await new Promise<void>((resolve) => (release = resolve));
+            stopped = true;
+          },
+        } as any;
+        driver.stopChromedriverInBackground(old);
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(stopped, false);
+        const stopping = driver.stopChromedriver();
+        release();
+        await stopping;
+        assert.equal(stopped, true);
+      });
+
+      it('does not fail if a replaced Chromedriver cannot be stopped', async () => {
+        const driver = makeDriver();
+        driver.stopChromedriverInBackground({
+          stop: async () => {
+            throw new Error('boom');
+          },
+        } as any);
+        await driver.stopChromedriver();
       });
     });
 

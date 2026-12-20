@@ -53,7 +53,8 @@ export async function getContexts(this: Mac2Driver): Promise<string[]> {
 /**
  * Switches the context. `NATIVE_APP` (or an empty name) goes back to WebDriverAgentMac,
  * `WEBVIEW_<id>` proxies to a Chromedriver attached to the app's browser and switched to the given page.
- * The running Chromedriver is reused for other pages; a new one starts only if it cannot switch.
+ * The running Chromedriver is reused for other pages; a new one starts only if it cannot switch,
+ * and replaces the old one only once it runs.
  *
  * @param name - The context name
  */
@@ -89,14 +90,44 @@ export async function setContext(this: Mac2Driver, name?: string | null): Promis
       this._currentContext = contextName;
       return;
     } catch (e: any) {
-      this.log.debug(`Chromedriver cannot switch to the page, restarting it: ${e.message}`);
+      this.log.debug(`Chromedriver cannot switch to the page, starting another one: ${e.message}`);
     }
   }
 
-  // Only one Chromedriver may be alive at a time, so a failed reuse replaces it
-  await this.stopChromedriver();
+  // The replacement starts first, so a failed switch keeps the current context
+  const cd = await startChromedriver.call(this, details, debuggerAddress, page.id);
+  const browser = details.info?.Browser;
+  if (browser && cd.chromedriver) {
+    this._foundChromedriver = {browser, executable: cd.chromedriver};
+  }
+  const previous = this.chromedriver;
+  this.chromedriver = cd;
+  this._currentContext = contextName;
+  // The new context is usable already, there is no need to wait for the old process
+  if (previous) {
+    this.stopChromedriverInBackground(previous);
+  }
+}
 
-  const cd = new Chromedriver(getChromedriverOpts.call(this, details));
+/**
+ * Starts a Chromedriver attached to the browser of the app, switched to the page and given the session timeouts.
+ * It is stopped again if any of that fails.
+ */
+async function startChromedriver(
+  this: Mac2Driver,
+  details: WebViewDetails,
+  debuggerAddress: string,
+  pageId: string,
+): Promise<Chromedriver> {
+  const opts = getChromedriverOpts.call(this, details);
+  // Each Chromedriver has its own port, as the previous one may still be running
+  opts.port = String(await net.getFreePort({host: CDP_HOST}));
+  // The one found for this browser is used again, without looking at the executables once more
+  const found = this._foundChromedriver;
+  if (found && found.browser === details.info?.Browser && !opts.executable) {
+    opts.executable = found.executable;
+  }
+  const cd = new Chromedriver(opts);
   cd.on(Chromedriver.EVENT_CHANGED, (msg: {state: string}) => {
     // An unexpected exit must not leave the proxy pointing at a dead process
     if (msg.state === Chromedriver.STATE_STOPPED && this.chromedriver === cd) {
@@ -104,10 +135,9 @@ export async function setContext(this: Mac2Driver, name?: string | null): Promis
       this.resetWebviewState();
     }
   });
-
   try {
     await cd.start({'goog:chromeOptions': {debuggerAddress}});
-    await switchToPage(cd, page.id);
+    await switchToPage(cd, pageId);
     // Timeouts belong to the session, but a new Chromedriver session starts with its defaults
     await cd.jwproxy.command('/timeouts', 'POST', getSessionTimeouts.call(this));
   } catch (e) {
@@ -116,8 +146,7 @@ export async function setContext(this: Mac2Driver, name?: string | null): Promis
     } catch {}
     throw e;
   }
-  this.chromedriver = cd;
-  this._currentContext = contextName;
+  return cd;
 }
 
 /**

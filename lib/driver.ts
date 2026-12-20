@@ -122,6 +122,10 @@ export class Mac2Driver
 
   chromedriver: Chromedriver | null = null;
   _currentContext: string | null = null;
+  /** The Chromedriver found for a browser, so the next one for it skips the lookup */
+  _foundChromedriver: {browser: string; executable: string} | null = null;
+  /** Replaced Chromedrivers that are being stopped in the background */
+  private readonly _stoppingChromedrivers = new Set<Promise<void>>();
   _webviewDevtoolsPort: number | null = null;
 
   private isProxyActive: boolean = false;
@@ -236,12 +240,25 @@ export class Mac2Driver
   async stopChromedriver(): Promise<void> {
     const cd = this.chromedriver;
     this.resetWebviewState();
-    if (cd) {
-      try {
-        await cd.stop();
-      } catch (e: any) {
-        log.warn(`Chromedriver cannot be stopped: ${e.message}`);
-      }
+    await this.stopChromedriverQuietly(cd);
+    await Promise.all(this._stoppingChromedrivers);
+  }
+
+  /** Stops a replaced Chromedriver without making the caller wait for it */
+  stopChromedriverInBackground(cd: Chromedriver): void {
+    let stop!: Promise<void>;
+    stop = (async () => {
+      await this.stopChromedriverQuietly(cd);
+      this._stoppingChromedrivers.delete(stop);
+    })();
+    this._stoppingChromedrivers.add(stop);
+  }
+
+  private async stopChromedriverQuietly(cd: Chromedriver | null): Promise<void> {
+    try {
+      await cd?.stop();
+    } catch (e: any) {
+      log.warn(`Chromedriver cannot be stopped: ${e.message}`);
     }
   }
 
@@ -317,6 +334,7 @@ export class Mac2Driver
 
   private async teardownSession(): Promise<void> {
     await this.stopChromedriver();
+    this._foundChromedriver = null;
     await this._screenRecorder?.stop(true);
     if (this._videoChunksBroadcaster.hasPublishers) {
       if (this._wda?.isSessionActive(this._wdaSessionId)) {
