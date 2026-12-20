@@ -2,6 +2,11 @@
 title: Coordinates and Screenshots
 ---
 
+This guide describes the `NATIVE_APP` context. In a [web view context](./hybrid.md), ChromeDriver
+handles the standard endpoints, such as screenshots, element rectangles and W3C Actions, and they use
+web page coordinates. `macos:` execute methods still use native coordinates, so do not apply the
+conversions below to web view screenshots.
+
 ## Units and Origin
 
 All coordinates and sizes accepted or returned by the driver are in macOS *points*, not physical
@@ -18,7 +23,8 @@ What `x` and `y` are relative to depends on how a gesture is invoked:
 
 | Gesture | `x`/`y` are relative to |
 | --- | --- |
-| [Execute method](../reference/execute-methods.md) without `elementId` | The global origin |
+| Desktop [execute method](../reference/execute-methods.md), such as `macos: click`, without `elementId` | The global origin |
+| Touch Bar execute method (`macos: tap`, `doubleTap`, `press`, `pressAndDrag`, `pressAndDragAndHold`) without element identifiers | The top-left corner of the Touch Bar |
 | Execute method with `elementId` | The top-left corner of the element |
 | [W3C Actions](./w3c-action-recipes.md) with the default `viewport` origin | The global origin |
 | W3C Actions with an element `origin` | The center of the element |
