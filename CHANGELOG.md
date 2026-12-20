@@ -1,3 +1,9 @@
+## [5.4.0](https://github.com/appium/appium-mac2-driver/compare/v5.3.2...v5.4.0) (2026-12-20)
+
+### Features
+
+* implement W3C getWindowHandle and getWindowHandles commands ([#469](https://github.com/appium/appium-mac2-driver/issues/469)) ([a69c48a](https://github.com/appium/appium-mac2-driver/commit/a69c48a60ee706aaef9d25464e35d529ecc0d8d0)), closes [#320](https://github.com/appium/appium-mac2-driver/issues/320)
+
 ## [5.3.2](https://github.com/appium/appium-mac2-driver/compare/v5.3.1...v5.3.2) (2026-12-12)
 
 ### Bug Fixes
