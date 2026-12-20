@@ -85,20 +85,6 @@ describe('Mac2Driver - elements interaction', {timeout: TEST_TIMEOUT}, () => {
     assert.equal(await driver!.getElementText(elementId(el)), 'HI');
   });
 
-  it('should send keys given by their short aliases', async () => {
-    const el = await driver!.findElement('class name', 'XCUIElementTypeTextView');
-    await driver!.elementClick(elementId(el));
-    await driver!.executeScript('macos: keys', [{keys: ['a', 'b', 'Backspace', 'space', 'c']}]);
-    assert.equal(await driver!.getElementText(elementId(el)), 'a c');
-  });
-
-  it('should fail to send an unknown key name', async () => {
-    await assert.rejects(driver!.executeScript('macos: keys', [{keys: ['escpae']}]), {
-      name: 'invalid argument',
-      message: /Unknown key name 'escpae'\. Did you mean 'escape'\?/,
-    });
-  });
-
   it('should open context menu if left click with Ctrl depressed', async () => {
     const el = await driver!.findElement('class name', 'XCUIElementTypeTextView');
     const flagsCtrl = 1 << 2;

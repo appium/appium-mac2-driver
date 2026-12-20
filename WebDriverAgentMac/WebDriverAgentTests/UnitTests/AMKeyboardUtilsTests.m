@@ -18,6 +18,39 @@
 
 #import "AMKeyboardUtils.h"
 
+// The routing headers are not exported by the framework
+@protocol AMKeysRoute <NSObject>
++ (id)handleKeys:(id)request;
+@end
+
+// Records the keys, which would be passed to XCTest
+@interface AMKeysApplicationStub : NSObject
+@property (nonatomic, readonly) NSMutableArray<NSString *> *typedKeys;
+@end
+
+@implementation AMKeysApplicationStub
+- (instancetype)init
+{
+  if ((self = [super init])) {
+    _typedKeys = [NSMutableArray array];
+  }
+  return self;
+}
+
+- (void)typeKey:(NSString *)key modifierFlags:(XCUIKeyModifierFlags)flags
+{
+  [self.typedKeys addObject:key];
+}
+@end
+
+@interface AMKeysSessionStub : NSObject
+@property (nonatomic) AMKeysApplicationStub *currentApplication;
+@property (nonatomic, nullable) id elementCache;
+@end
+
+@implementation AMKeysSessionStub
+@end
+
 @interface AMKeyboardUtilsTests : XCTestCase
 @end
 
@@ -28,6 +61,36 @@
   NSString *message = AMUnknownKeyNameMessage(name);
   NSString *expected = [NSString stringWithFormat:@"Did you mean '%@'?", suggestion];
   XCTAssertTrue([message containsString:expected], @"%@", message);
+}
+
+// Calls the /wda/keys route handler and returns its response body
+- (NSDictionary *)sendKeys:(NSArray<NSString *> *)keys toApplication:(AMKeysApplicationStub *)application
+{
+  AMKeysSessionStub *session = [AMKeysSessionStub new];
+  session.currentApplication = application;
+  NSObject *request = [NSClassFromString(@"FBRouteRequest") new];
+  [request setValue:@{} forKey:@"parameters"];
+  [request setValue:@{@"keys": keys} forKey:@"arguments"];
+  [request setValue:session forKey:@"session"];
+  Class<AMKeysRoute> commands = (Class<AMKeysRoute>)NSClassFromString(@"FBElementCommands");
+  return [[commands handleKeys:request] valueForKey:@"dictionary"];
+}
+
+- (void)testKeysRouteResolvesAliases
+{
+  AMKeysApplicationStub *application = [AMKeysApplicationStub new];
+  NSDictionary *body = [self sendKeys:@[@"a", @"Backspace"] toApplication:application];
+  XCTAssertEqualObjects(body[@"value"], NSNull.null);
+  XCTAssertEqualObjects(application.typedKeys, (@[@"a", XCUIKeyboardKeyDelete]));
+}
+
+- (void)testKeysRouteRejectsUnknownNames
+{
+  AMKeysApplicationStub *application = [AMKeysApplicationStub new];
+  NSDictionary *body = [self sendKeys:@[@"escpae"] toApplication:application];
+  XCTAssertEqualObjects(body[@"value"][@"error"], @"invalid argument");
+  XCTAssertTrue([body[@"value"][@"message"] containsString:@"Did you mean 'escape'?"], @"%@", body);
+  XCTAssertEqualObjects(application.typedKeys, @[]);
 }
 
 - (void)testFullKeyNames
