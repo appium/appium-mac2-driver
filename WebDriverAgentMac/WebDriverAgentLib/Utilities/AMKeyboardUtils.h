@@ -27,4 +27,12 @@ NS_ASSUME_NONNULL_BEGIN
  */
 NSString *_Nullable AMKeyValueForName(NSString *name);
 
+/**
+ Validates a key, which is going to be typed
+
+ @param name a single character or a key name accepted by AMKeyValueForName
+ @return The error message for an unknown key name or nil if the key is valid
+ */
+NSString *_Nullable AMUnknownKeyNameMessage(NSString *name);
+
 NS_ASSUME_NONNULL_END

@@ -23,6 +23,13 @@
 
 @implementation AMKeyboardUtilsTests
 
+- (void)assertKeyName:(NSString *)name suggests:(NSString *)suggestion
+{
+  NSString *message = AMUnknownKeyNameMessage(name);
+  NSString *expected = [NSString stringWithFormat:@"Did you mean '%@'?", suggestion];
+  XCTAssertTrue([message containsString:expected], @"%@", message);
+}
+
 - (void)testFullKeyNames
 {
   XCTAssertEqualObjects(AMKeyValueForName(@"XCUIKeyboardKeyEscape"), XCUIKeyboardKeyEscape);
@@ -45,6 +52,30 @@
 {
   XCTAssertNil(AMKeyValueForName(@"a"));
   XCTAssertNil(AMKeyValueForName(@"foo"));
+}
+
+- (void)testValidKeysHaveNoError
+{
+  for (NSString *key in @[@"a", @"", @"😀", @"é", @"esc", @"XCUIKeyboardKeyTab"]) {
+    XCTAssertNil(AMUnknownKeyNameMessage(key), @"%@", key);
+  }
+}
+
+- (void)testSuggestions
+{
+  [self assertKeyName:@"escpae" suggests:@"escape"];
+  [self assertKeyName:@"Retrun" suggests:@"return"];
+  [self assertKeyName:@"bakspace" suggests:@"backspace"];
+  [self assertKeyName:@"XCUIKeyboardKeyEscpae" suggests:@"XCUIKeyboardKeyEscape"];
+}
+
+- (void)testNoSuggestionForDistantNames
+{
+  for (NSString *key in @[@"foobar", @"xx", @"XCUIKeyboardKey"]) {
+    NSString *message = AMUnknownKeyNameMessage(key);
+    XCTAssertNotNil(message, @"%@", key);
+    XCTAssertFalse([message containsString:@"Did you mean"], @"%@", message);
+  }
 }
 
 @end

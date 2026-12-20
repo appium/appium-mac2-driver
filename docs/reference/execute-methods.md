@@ -457,7 +457,8 @@ Every `XCUIKeyboardKey` constant name can be shortened by omitting the prefix, f
 `escape`, `delete`, `return`, `tab`, `space`, `upArrow`, `pageDown` or `f5`. The following extra
 aliases are also available: `esc`, `backspace` (same as `delete`), `up`, `down`, `left` and `right`.
 Aliases are case-insensitive. Note that `enter` is the `XCUIKeyboardKeyEnter` key, which differs
-from `return`.
+from `return`. An unknown name results in an `invalid argument` error, which suggests the closest
+known name if there is one.
 
 #### Response
 

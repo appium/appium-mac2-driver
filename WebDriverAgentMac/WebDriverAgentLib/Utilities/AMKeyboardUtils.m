@@ -17,12 +17,15 @@
 #import "AMKeyboardUtils.h"
 
 static NSString *const KEY_NAME_PREFIX = @"XCUIKeyboardKey";
+static NSString *const KEY_NAMES_DOC_URL =
+  @"https://appium.github.io/appium-mac2-driver/latest/reference/execute-methods/#key-aliases";
 
-NSString *AMKeyValueForName(NSString *name)
+static NSDictionary<NSString *, NSString *> *keysMapping;
+static NSDictionary<NSString *, NSString *> *aliasesMapping;
+
+static void AMInitKeyMappings(void)
 {
   static dispatch_once_t onceKeys;
-  static NSDictionary<NSString *, NSString *> *keysMapping;
-  static NSDictionary<NSString *, NSString *> *aliasesMapping;
   dispatch_once(&onceKeys, ^{
     keysMapping = @{
       @"XCUIKeyboardKeyDelete": XCUIKeyboardKeyDelete,
@@ -90,5 +93,69 @@ NSString *AMKeyValueForName(NSString *name)
     }
     aliasesMapping = aliases.copy;
   });
+}
+
+static NSUInteger AMLevenshteinDistance(NSString *a, NSString *b)
+{
+  NSMutableArray<NSNumber *> *row = [NSMutableArray arrayWithCapacity:b.length + 1];
+  for (NSUInteger j = 0; j <= b.length; ++j) {
+    [row addObject:@(j)];
+  }
+  for (NSUInteger i = 1; i <= a.length; ++i) {
+    NSUInteger diagonal = row[0].unsignedIntegerValue;
+    row[0] = @(i);
+    for (NSUInteger j = 1; j <= b.length; ++j) {
+      NSUInteger above = row[j].unsignedIntegerValue;
+      NSUInteger cost = [a characterAtIndex:i - 1] == [b characterAtIndex:j - 1] ? 0 : 1;
+      row[j] = @(MIN(MIN(above, row[j - 1].unsignedIntegerValue) + 1, diagonal + cost));
+      diagonal = above;
+    }
+  }
+  return row[b.length].unsignedIntegerValue;
+}
+
+// The closest alias, or the closest full name if the input has the constant prefix
+static NSString *_Nullable AMSimilarKeyName(NSString *name)
+{
+  NSString *query = name.lowercaseString;
+  BOOL isFullName = [query hasPrefix:KEY_NAME_PREFIX.lowercaseString];
+  if (isFullName) {
+    query = [query substringFromIndex:KEY_NAME_PREFIX.length];
+  }
+  // Short names allow one edit only, otherwise almost anything would match them
+  NSUInteger bestDistance = (query.length < 4 ? 1 : 2) + 1;
+  NSString *result = nil;
+  for (NSString *candidate in [(isFullName ? keysMapping : aliasesMapping).allKeys sortedArrayUsingSelector:@selector(compare:)]) {
+    NSString *shortName = isFullName
+      ? [candidate substringFromIndex:KEY_NAME_PREFIX.length].lowercaseString
+      : candidate;
+    NSUInteger distance = AMLevenshteinDistance(query, shortName);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      result = candidate;
+    }
+  }
+  return result;
+}
+
+NSString *AMKeyValueForName(NSString *name)
+{
+  AMInitKeyMappings();
   return keysMapping[name] ?: aliasesMapping[name.lowercaseString];
+}
+
+NSString *AMUnknownKeyNameMessage(NSString *name)
+{
+  // Single characters, including composed ones like emoji, are typed as is
+  if (0 == name.length
+      || [name rangeOfComposedCharacterSequenceAtIndex:0].length == name.length
+      || nil != AMKeyValueForName(name)) {
+    return nil;
+  }
+  NSString *similarName = AMSimilarKeyName(name);
+  NSString *suggestion = nil == similarName
+    ? @""
+    : [NSString stringWithFormat:@" Did you mean '%@'?", similarName];
+  return [NSString stringWithFormat:@"Unknown key name '%@'.%@ Each key must be either a single character or a key name, see %@",
+          name, suggestion, KEY_NAMES_DOC_URL];
 }
