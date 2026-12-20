@@ -11,7 +11,8 @@ import type {
   W3CDriverCaps,
   TimeoutValue,
 } from '@appium/types';
-import type {Chromedriver} from 'appium-chromedriver';
+import {Chromedriver} from 'appium-chromedriver';
+import type {ChromedriverOpts} from 'appium-chromedriver';
 import {BaseDriver, DeviceSettings, errors} from 'appium/driver.js';
 
 import {macosLaunchApp, macosActivateApp, macosTerminateApp, macosQueryAppState} from './commands/app-management.js';
@@ -122,8 +123,8 @@ export class Mac2Driver
 
   chromedriver: Chromedriver | null = null;
   _currentContext: string | null = null;
-  /** The Chromedriver found for a browser, so the next one for it skips the lookup */
-  _foundChromedriver: {browser: string; executable: string} | null = null;
+  /** The executable the driver resolved for a browser, so the next Chromedriver for it skips the lookup */
+  private _foundChromedriver: {browser: string; executable: string} | null = null;
   /** Replaced Chromedrivers that are being stopped in the background */
   private readonly _stoppingChromedrivers = new Set<Promise<void>>();
   _webviewDevtoolsPort: number | null = null;
@@ -236,7 +237,10 @@ export class Mac2Driver
     }
   }
 
-  /** Stops Chromedriver, if any, and routes the commands back to WebDriverAgentMac */
+  /**
+   * Stops Chromedriver, if any, and routes the commands back to WebDriverAgentMac.
+   * Also waits for the replaced Chromedrivers that are being stopped in the background.
+   */
   async stopChromedriver(): Promise<void> {
     const cd = this.chromedriver;
     this.resetWebviewState();
@@ -244,14 +248,44 @@ export class Mac2Driver
     await Promise.all(this._stoppingChromedrivers);
   }
 
-  /** @internal Stops a replaced Chromedriver without making the caller wait for it */
-  _stopChromedriverInBackground(cd: Chromedriver): void {
-    let stop!: Promise<void>;
-    stop = (async () => {
-      await this.stopChromedriverQuietly(cd);
-      this._stoppingChromedrivers.delete(stop);
-    })();
-    this._stoppingChromedrivers.add(stop);
+  /** @internal Creates a Chromedriver; a seam for unit tests */
+  _createChromedriver(opts: ChromedriverOpts): Chromedriver {
+    return new Chromedriver(opts);
+  }
+
+  /** @internal The executable resolved earlier for the browser, if any */
+  _getCachedChromedriverExecutable(browser?: string): string | undefined {
+    return browser && this._foundChromedriver?.browser === browser ? this._foundChromedriver.executable : undefined;
+  }
+
+  /** @internal Forgets the cached executable, for instance because it does not start any more */
+  _forgetCachedChromedriverExecutable(): void {
+    this._foundChromedriver = null;
+  }
+
+  /**
+   * @internal Makes the running Chromedriver the one that serves the context. The previous one is stopped in the
+   * background, as the new context is usable already.
+   *
+   * @param cd - The Chromedriver that is running and switched to the page of the context
+   * @param context - The name of the context
+   * @param browser - The browser the Chromedriver is for. Its executable is cached unless the user supplied one.
+   */
+  _replaceChromedriver(cd: Chromedriver, context: string, browser?: string): void {
+    if (browser && cd.chromedriver && !this.opts.chromedriverExecutable) {
+      this._foundChromedriver = {browser, executable: cd.chromedriver};
+    }
+    const previous = this.chromedriver;
+    this.chromedriver = cd;
+    this._currentContext = context;
+    if (previous) {
+      let stop!: Promise<void>;
+      stop = (async () => {
+        await this.stopChromedriverQuietly(previous);
+        this._stoppingChromedrivers.delete(stop);
+      })();
+      this._stoppingChromedrivers.add(stop);
+    }
   }
 
   private async stopChromedriverQuietly(cd: Chromedriver | null): Promise<void> {

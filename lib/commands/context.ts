@@ -53,7 +53,7 @@ export async function getContexts(this: Mac2Driver): Promise<string[]> {
 /**
  * Switches the context. `NATIVE_APP` (or an empty name) goes back to WebDriverAgentMac,
  * `WEBVIEW_<id>` proxies to a Chromedriver attached to the app's browser and switched to the given page.
- * The running Chromedriver is reused for other pages; a new one starts only if it cannot switch,
+ * The running Chromedriver is reused for any page; a new one starts only if it cannot switch,
  * and replaces the old one only once it runs.
  *
  * @param name - The context name
@@ -80,73 +80,28 @@ export async function setContext(this: Mac2Driver, name?: string | null): Promis
   }
 
   const contextName = `${WEBVIEW_PREFIX}${page.id}`;
-  if (this.chromedriver) {
-    if (this._currentContext === contextName) {
-      return;
-    }
-    // Chromedriver is attached to the whole browser, so it can switch pages by itself
+  const running = this.chromedriver;
+  if (running) {
+    // Chromedriver is attached to the whole browser, so it can switch pages by itself. This also covers the
+    // current page, as the window may have been changed through the window commands.
     try {
-      await switchToPage(this.chromedriver, page.id);
-      this._currentContext = contextName;
-      return;
+      await switchToPage(running, page.id);
+      if (this.chromedriver === running) {
+        this._currentContext = contextName;
+        return;
+      }
     } catch (e: any) {
-      this.log.debug(`Chromedriver cannot switch to the page, starting another one: ${e.message}`);
+      // Another Chromedriver would not see the page either
+      if (e instanceof errors.NoSuchWindowError) {
+        throw e;
+      }
+      this.log.warn(`Chromedriver cannot switch to the page, starting another one: ${e.message}`);
     }
   }
 
   // The replacement starts first, so a failed switch keeps the current context
   const cd = await startChromedriver.call(this, details, debuggerAddress, page.id);
-  const browser = details.info?.Browser;
-  if (browser && cd.chromedriver) {
-    this._foundChromedriver = {browser, executable: cd.chromedriver};
-  }
-  const previous = this.chromedriver;
-  this.chromedriver = cd;
-  this._currentContext = contextName;
-  // The new context is usable already, there is no need to wait for the old process
-  if (previous) {
-    this._stopChromedriverInBackground(previous);
-  }
-}
-
-/**
- * Starts a Chromedriver attached to the browser of the app, switched to the page and given the session timeouts.
- * It is stopped again if any of that fails.
- */
-async function startChromedriver(
-  this: Mac2Driver,
-  details: WebViewDetails,
-  debuggerAddress: string,
-  pageId: string,
-): Promise<Chromedriver> {
-  const opts = getChromedriverOpts.call(this, details);
-  // Each Chromedriver has its own port, as the previous one may still be running
-  opts.port = String(await net.getFreePort({host: CDP_HOST}));
-  // The one found for this browser is used again, without looking at the executables once more
-  const found = this._foundChromedriver;
-  if (found && found.browser === details.info?.Browser && !opts.executable) {
-    opts.executable = found.executable;
-  }
-  const cd = new Chromedriver(opts);
-  cd.on(Chromedriver.EVENT_CHANGED, (msg: {state: string}) => {
-    // An unexpected exit must not leave the proxy pointing at a dead process
-    if (msg.state === Chromedriver.STATE_STOPPED && this.chromedriver === cd) {
-      this.log.warn('Chromedriver has stopped unexpectedly. Switching back to the native context');
-      this.resetWebviewState();
-    }
-  });
-  try {
-    await cd.start({'goog:chromeOptions': {debuggerAddress}});
-    await switchToPage(cd, pageId);
-    // Timeouts belong to the session, but a new Chromedriver session starts with its defaults
-    await cd.jwproxy.command('/timeouts', 'POST', getSessionTimeouts.call(this));
-  } catch (e) {
-    try {
-      await cd.stop();
-    } catch {}
-    throw e;
-  }
-  return cd;
+  this._replaceChromedriver(cd, contextName, details.info?.Browser);
 }
 
 /**
@@ -259,6 +214,65 @@ export async function prepareWebviewLaunch<T extends {arguments?: unknown}>(
     log.warn(`Ignoring '${DEBUGGING_PORT_FLAG}' in the app arguments. Use 'webviewDevtoolsPort' capability instead`);
   }
   return {caps: {...caps, arguments: [...userArgs, `${DEBUGGING_PORT_FLAG}=${port}`]}, port};
+}
+
+/**
+ * Starts a Chromedriver attached to the browser of the app, switched to the page and given the session timeouts.
+ * The executable resolved earlier for the browser is tried first; if it does not start, the lookup is done again.
+ *
+ * @param details - The web view details
+ * @param debuggerAddress - The `host:port` of the debugging endpoint
+ * @param pageId - The CDP target id of the page to switch to
+ */
+async function startChromedriver(
+  this: Mac2Driver,
+  details: WebViewDetails,
+  debuggerAddress: string,
+  pageId: string,
+): Promise<Chromedriver> {
+  const opts = getChromedriverOpts.call(this, details);
+  // Each Chromedriver has its own port, as the previous one may still be running
+  opts.port = String(await net.getFreePort({host: CDP_HOST}));
+  const cached = opts.executable ? undefined : this._getCachedChromedriverExecutable(details.info?.Browser);
+  if (!cached) {
+    return await launchChromedriver.call(this, opts, debuggerAddress, pageId);
+  }
+  try {
+    return await launchChromedriver.call(this, {...opts, executable: cached}, debuggerAddress, pageId);
+  } catch (e: any) {
+    this.log.warn(`Chromedriver '${cached}' cannot start, looking for another one: ${e.message}`);
+    this._forgetCachedChromedriverExecutable();
+    return await launchChromedriver.call(this, opts, debuggerAddress, pageId);
+  }
+}
+
+/** Starts a Chromedriver with the options, and stops it again if it cannot be switched to the page */
+async function launchChromedriver(
+  this: Mac2Driver,
+  opts: ChromedriverOpts,
+  debuggerAddress: string,
+  pageId: string,
+): Promise<Chromedriver> {
+  const cd = this._createChromedriver(opts);
+  cd.on(Chromedriver.EVENT_CHANGED, (msg: {state: string}) => {
+    // An unexpected exit must not leave the proxy pointing at a dead process
+    if (msg.state === Chromedriver.STATE_STOPPED && this.chromedriver === cd) {
+      this.log.warn('Chromedriver has stopped unexpectedly. Switching back to the native context');
+      this.resetWebviewState();
+    }
+  });
+  try {
+    await cd.start({'goog:chromeOptions': {debuggerAddress}});
+    await switchToPage(cd, pageId);
+    // Timeouts belong to the session, but a new Chromedriver session starts with its defaults
+    await cd.jwproxy.command('/timeouts', 'POST', getSessionTimeouts.call(this));
+  } catch (e) {
+    try {
+      await cd.stop();
+    } catch {}
+    throw e;
+  }
+  return cd;
 }
 
 // Handles both the `--flag=value` and the `--flag value` forms

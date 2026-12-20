@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
 import {describe, it} from 'node:test';
+
+import {errors} from 'appium/driver.js';
 
 import {macosGetClipboard} from '../../lib/commands/clipboard.js';
 import {
@@ -106,77 +109,200 @@ describe('webview contexts', () => {
     });
 
     describe('reusing Chromedriver', () => {
-      function makeWebviewDriver(commands: [string, string, unknown][], failSwitch = false) {
-        const driver = makeDriver();
+      const BROWSER = 'Chrome/150.0.0.1';
+
+      class FakeChromedriver extends EventEmitter {
+        chromedriver?: string;
+        stopCalls = 0;
+        commands: [string, string, unknown][] = [];
+        /** Makes the commands that select a window fail with it */
+        switchError?: Error;
+
+        constructor(
+          readonly opts: Record<string, any> = {},
+          private readonly startError?: Error,
+        ) {
+          super();
+        }
+
+        jwproxy = {
+          command: async (url: string, method: string, body?: unknown) => {
+            this.commands.push([url, method, body]);
+            if (this.switchError && url.startsWith('/window')) {
+              throw this.switchError;
+            }
+            return url === '/window/handles' ? ['CDwindow-A', 'CDwindow-B'] : null;
+          },
+        };
+
+        async start() {
+          if (this.startError) {
+            throw this.startError;
+          }
+          this.chromedriver = '/found/chromedriver';
+        }
+
+        async stop() {
+          this.stopCalls++;
+        }
+      }
+
+      /** @param startErrors - What the Chromedrivers that the driver creates fail to start with, in turn */
+      function makeWebviewDriver(extraOpts: Record<string, unknown> = {}, startErrors: (Error | undefined)[] = []) {
+        const driver = makeDriver({webviewEnabled: true, ...extraOpts});
         driver.getWebViewDetails = (async () => ({
           port: 1,
+          info: {Browser: BROWSER},
           pages: [
             {id: 'A', type: 'page', webSocketDebuggerUrl: 'ws://127.0.0.1:1/devtools/page/A'},
             {id: 'B', type: 'page', webSocketDebuggerUrl: 'ws://127.0.0.1:1/devtools/page/B'},
           ],
         })) as any;
-        let stopped = 0;
-        driver.chromedriver = {
-          jwproxy: {
-            command: async (url: string, method: string, body: unknown) => {
-              commands.push([url, method, body]);
-              if (failSwitch) {
-                throw new Error('boom');
-              }
-              return url === '/window/handles' ? ['CDwindow-A', 'CDwindow-B'] : null;
-            },
-          },
-          stop: async () => {
-            stopped++;
-          },
-        } as any;
-        driver._currentContext = 'WEBVIEW_A';
-        return {driver, stopped: () => stopped};
+        const created: FakeChromedriver[] = [];
+        driver._createChromedriver = ((opts: Record<string, any>) => {
+          const cd = new FakeChromedriver(opts, startErrors[created.length]);
+          created.push(cd);
+          return cd as any;
+        }) as any;
+        return {driver, created};
       }
 
-      it('does nothing when the page is already selected', async () => {
-        const commands: [string, string, unknown][] = [];
-        const {driver, stopped} = makeWebviewDriver(commands);
+      /** A driver that is in the context of page A, served by the first Chromedriver that it started */
+      async function inPageA(extraOpts: Record<string, unknown> = {}, startErrors: (Error | undefined)[] = []) {
+        const ctx = makeWebviewDriver(extraOpts, startErrors);
+        await setContext.call(ctx.driver, 'WEBVIEW_A');
+        return {...ctx, first: ctx.created[0]};
+      }
+
+      const windowCommands = (id: string) => [
+        ['/window/handles', 'GET', undefined],
+        ['/window', 'POST', {handle: `CDwindow-${id}`}],
+      ];
+
+      it('starts a Chromedriver with its own port and the session timeouts', async () => {
+        const {first, driver} = await inPageA();
+        assert.equal(driver.chromedriver, first);
+        assert.match(first.opts.port, /^\d+$/);
+        assert.deepEqual(first.commands.slice(0, 2), windowCommands('A'));
+        assert.equal(first.commands[2][0], '/timeouts');
+        assert.equal(await driver.getCurrentContext(), 'WEBVIEW_A');
+      });
+
+      it('selects the page again if it is the current one', async () => {
+        const {driver, created, first} = await inPageA();
+        first.commands.length = 0;
         await setContext.call(driver, 'WEBVIEW_A');
-        assert.deepEqual(commands, []);
-        assert.equal(stopped(), 0);
+        assert.deepEqual(first.commands, windowCommands('A'));
+        assert.equal(created.length, 1);
+        assert.equal(first.stopCalls, 0);
       });
 
       it('switches the page without restarting Chromedriver', async () => {
-        const commands: [string, string, unknown][] = [];
-        const {driver, stopped} = makeWebviewDriver(commands);
-        const cd = driver.chromedriver;
+        const {driver, created, first} = await inPageA();
+        first.commands.length = 0;
         await setContext.call(driver, 'WEBVIEW_B');
-        assert.deepEqual(commands, [
-          ['/window/handles', 'GET', undefined],
-          ['/window', 'POST', {handle: 'CDwindow-B'}],
-        ]);
-        assert.equal(stopped(), 0);
-        assert.equal(driver.chromedriver, cd);
+        assert.deepEqual(first.commands, windowCommands('B'));
+        assert.equal(created.length, 1);
+        assert.equal(first.stopCalls, 0);
+        assert.equal(driver.chromedriver, first);
         assert.equal(await driver.getCurrentContext(), 'WEBVIEW_B');
       });
 
-      it('keeps the current Chromedriver if it cannot switch and a new one cannot start', async () => {
-        const {driver, stopped} = makeWebviewDriver([], true);
-        const cd = driver.chromedriver;
-        // No Chromedriver executable is available in a unit test, so the replacement fails to start
-        await assert.rejects(setContext.call(driver, 'WEBVIEW_B'));
-        assert.equal(stopped(), 0);
-        assert.equal(driver.chromedriver, cd);
+      it('does not start another Chromedriver for a page that it does not see', async () => {
+        const {driver, created, first} = await inPageA();
+        first.switchError = new errors.NoSuchWindowError('gone');
+        await assert.rejects(setContext.call(driver, 'WEBVIEW_B'), /gone/);
+        assert.equal(created.length, 1);
+        assert.equal(first.stopCalls, 0);
         assert.equal(await driver.getCurrentContext(), 'WEBVIEW_A');
+      });
+
+      it('replaces Chromedriver if it cannot switch, and stops the old one in the background', async () => {
+        const {driver, created, first} = await inPageA();
+        first.switchError = new Error('boom');
+        await setContext.call(driver, 'WEBVIEW_B');
+        assert.equal(created.length, 2);
+        assert.equal(driver.chromedriver, created[1]);
+        assert.deepEqual(created[1].commands.slice(0, 2), windowCommands('B'));
+        assert.notEqual(created[1].opts.port, first.opts.port);
+        assert.equal(first.stopCalls, 1);
+        assert.equal(created[1].stopCalls, 0);
+        assert.equal(await driver.getCurrentContext(), 'WEBVIEW_B');
+      });
+
+      it('keeps the current Chromedriver if the replacement cannot start', async () => {
+        // The second start fails with the cached executable, and again without it
+        const failure = new Error('start failed');
+        const {driver, created, first} = await inPageA({}, [undefined, failure, failure]);
+        first.switchError = new Error('boom');
+        await assert.rejects(setContext.call(driver, 'WEBVIEW_B'), /start failed/);
+        assert.equal(created.length, 3);
+        assert.equal(first.stopCalls, 0);
+        assert.deepEqual([created[1].stopCalls, created[2].stopCalls], [1, 1]);
+        assert.equal(driver.chromedriver, first);
+        assert.equal(await driver.getCurrentContext(), 'WEBVIEW_A');
+      });
+
+      it('ignores the exit of a replaced Chromedriver, but not of the current one', async () => {
+        const {driver, created, first} = await inPageA();
+        first.switchError = new Error('boom');
+        await setContext.call(driver, 'WEBVIEW_B');
+        const [, second] = created;
+        first.emit('stateChanged', {state: 'stopped'});
+        assert.equal(driver.chromedriver, second);
+        assert.equal(await driver.getCurrentContext(), 'WEBVIEW_B');
+        second.emit('stateChanged', {state: 'stopped'});
+        assert.equal(driver.chromedriver, null);
+        assert.equal(await driver.getCurrentContext(), 'NATIVE_APP');
+      });
+
+      it('reuses the executable that was found for the browser', async () => {
+        const {driver, created, first} = await inPageA();
+        assert.equal(first.opts.executable, undefined);
+        first.switchError = new Error('boom');
+        await setContext.call(driver, 'WEBVIEW_B');
+        assert.equal(created[1].opts.executable, '/found/chromedriver');
+      });
+
+      it('does not cache an executable that the user supplied', async () => {
+        const {driver, created, first} = await inPageA({chromedriverExecutable: '/mine/chromedriver'});
+        assert.equal(first.opts.executable, '/mine/chromedriver');
+        first.switchError = new Error('boom');
+        await setContext.call(driver, 'WEBVIEW_B');
+        assert.equal(created[1].opts.executable, '/mine/chromedriver');
+        assert.equal(driver._getCachedChromedriverExecutable(BROWSER), undefined);
+      });
+
+      it('looks for the executable again if the cached one does not start', async () => {
+        const {driver, created, first} = await inPageA({}, [undefined, new Error('no such file')]);
+        first.switchError = new Error('boom');
+        await setContext.call(driver, 'WEBVIEW_B');
+        assert.equal(created.length, 3);
+        assert.equal(created[1].opts.executable, '/found/chromedriver');
+        assert.equal(created[2].opts.executable, undefined);
+        assert.equal(driver.chromedriver, created[2]);
+        assert.equal(await driver.getCurrentContext(), 'WEBVIEW_B');
+      });
+
+      it('keeps the cached executable on NATIVE_APP, and forgets it on session teardown', async () => {
+        const {driver} = await inPageA();
+        await setContext.call(driver, 'NATIVE_APP');
+        assert.equal(driver._getCachedChromedriverExecutable(BROWSER), '/found/chromedriver');
+        await driver.deleteSession();
+        assert.equal(driver._getCachedChromedriverExecutable(BROWSER), undefined);
       });
 
       it('stops a replaced Chromedriver in the background and waits for it on stop', async () => {
         const driver = makeDriver();
         let release!: () => void;
         let stopped = false;
-        const old = {
+        driver.chromedriver = {
           stop: async () => {
             await new Promise<void>((resolve) => (release = resolve));
             stopped = true;
           },
         } as any;
-        driver._stopChromedriverInBackground(old);
+        driver._replaceChromedriver(new FakeChromedriver() as any, 'WEBVIEW_B');
         await new Promise((resolve) => setImmediate(resolve));
         assert.equal(stopped, false);
         const stopping = driver.stopChromedriver();
@@ -187,11 +313,12 @@ describe('webview contexts', () => {
 
       it('does not fail if a replaced Chromedriver cannot be stopped', async () => {
         const driver = makeDriver();
-        driver._stopChromedriverInBackground({
+        driver.chromedriver = {
           stop: async () => {
             throw new Error('boom');
           },
-        } as any);
+        } as any;
+        driver._replaceChromedriver(new FakeChromedriver() as any, 'WEBVIEW_B');
         await driver.stopChromedriver();
       });
     });
