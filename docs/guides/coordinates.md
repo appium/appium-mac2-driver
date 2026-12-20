@@ -9,11 +9,15 @@ conversions below to web view screenshots.
 
 ## Units and Origin
 
-All coordinates and sizes accepted or returned by the driver are in macOS *points*, not physical
+All screen positions and sizes accepted or returned by the driver are in macOS *points*, not physical
 pixels. This includes element locations, the rectangles returned by
 [`macos: listDisplays`](../reference/execute-methods.md#macos-listdisplays) and
-[`macos: listWindows`](../reference/execute-methods.md#macos-listwindows), and the arguments of
+[`macos: listWindows`](../reference/execute-methods.md#macos-listwindows), and the positions passed to
 gesture execute methods and W3C Actions.
+
+Scroll deltas, such as the `deltaX`/`deltaY` of [W3C wheel actions](./w3c-action-recipes.md#scrolling)
+and [`macos: scroll`](../reference/execute-methods.md#macos-scroll), are scroll amounts rather than
+screen positions. The driver does not scale them, so do not convert them using the display `scale`.
 
 Global coordinates start at the top-left corner of the main display, with `x` growing to the right
 and `y` growing downwards. Displays located to the left of or above the main one have negative
