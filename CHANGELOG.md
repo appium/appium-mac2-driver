@@ -1,3 +1,9 @@
+## [5.5.0](https://github.com/appium/appium-mac2-driver/compare/v5.4.0...v5.5.0) (2026-12-20)
+
+### Features
+
+* report display scale and document coordinate units ([#479](https://github.com/appium/appium-mac2-driver/issues/479)) ([c9ecb8a](https://github.com/appium/appium-mac2-driver/commit/c9ecb8a4e5a38fba349d032833a8051a82b37443))
+
 ## [5.4.0](https://github.com/appium/appium-mac2-driver/compare/v5.3.2...v5.4.0) (2026-12-20)
 
 ### Features
