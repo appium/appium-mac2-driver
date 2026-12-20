@@ -54,6 +54,7 @@ nav:
           - guides/hybrid.md
       - Driver Actions:
           - guides/app-under-test.md
+          - guides/coordinates.md
           - guides/predicate.md
           - guides/class-chain.md
           - guides/key-modifier-flags.md

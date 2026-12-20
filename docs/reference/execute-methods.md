@@ -88,7 +88,7 @@ value is an object with the following structure:
 | --- | --- | --- |
 | `id`| `number` | Display identifier |
 | `isMain`| `boolean` | Whether this display is the main one |
-| `rect`| `object` | The display bounds (`x`, `y`, `width`, `height`) in the global coordinate space with the top-left origin of the main display. |
+| `rect`| `object` | The display bounds (`x`, `y`, `width`, `height`) in [points](../guides/coordinates.md#units-and-origin), in the global coordinate space with the top-left origin of the main display. |
 
 ### `macos: listWindows`
 
@@ -102,7 +102,7 @@ Lists the windows of the current application.
 | --- | --- | --- |
 | `windowId` | `string` | Identifier of the window element. It can be passed to [`macos: adjustWindow`](#macos-adjustwindow) |
 | `title` | `string` | Window title |
-| `rect` | `object` | Window rectangle (`x`, `y`, `width`, `height`) in the global coordinate space |
+| `rect` | `object` | Window rectangle (`x`, `y`, `width`, `height`) in [points](../guides/coordinates.md#units-and-origin), in the global coordinate space |
 | `displayId` | `number` or `null` | Identifier of the display that contains most of the window |
 | `isMain` | `boolean` or `null` | Whether this is the main window of the application |
 | `isFocused` | `boolean` or `null` | Whether the window has the focus |
@@ -158,7 +158,7 @@ Retrieves a screenshot of one or more available displays.
 | --- | --- | --- |
 | `id`| `number` | Display identifier |
 | `isMain`| `boolean` | Whether this display is the main one |
-| `payload`| `string` | The base64-encoded display screenshot data |
+| `payload`| `string` | The base64-encoded display screenshot data. Its size is in [pixels](../guides/coordinates.md#screenshot-pixels), not points |
 
 ### `macos: startRecordingScreen`
 
@@ -505,6 +505,9 @@ Performs a click gesture on an element, or by relative/absolute coordinates. Bas
 [`click` (XCUIElement)](https://developer.apple.com/documentation/xcuiautomation/xcuielement/click())
 and [`click` (XCUICoordinate)](https://developer.apple.com/documentation/xcuiautomation/xcuicoordinate/click())
 methods.
+
+Refer to the [Coordinates guide](../guides/coordinates.md) to learn how `x` and `y` of this and other
+gesture methods are interpreted.
 
 #### Parameters
 
