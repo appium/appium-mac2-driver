@@ -88,8 +88,8 @@ value is an object with the following structure:
 | --- | --- | --- |
 | `id`| `number` | Display identifier |
 | `isMain`| `boolean` | Whether this display is the main one |
-| `rect`| `object` | The display bounds (`x`, `y`, `width`, `height`) in [points](../guides/coordinates.md#units-and-origin), in the global coordinate space with the top-left origin of the main display. |
-| `scale`| `number` | The number of [screenshot pixels](../guides/coordinates.md#screenshot-pixels) per point, for example `2` on Retina displays. |
+| `rect`| `object` | The display bounds (`x`, `y`, `width`, `height`) in [points](../guides/coordinates.md#points), in the global coordinate space with the top-left origin of the main display |
+| `scale`| `number` | The number of [screenshot pixels](../guides/coordinates.md#pixels) per point, for example `2` on Retina displays |
 
 ### `macos: listWindows`
 
@@ -101,9 +101,9 @@ Lists the windows of the current application.
 
 | <div style="width:7em">Key</div> | <div style="width:9em">Value Type</div> | Description |
 | --- | --- | --- |
-| `windowId` | `string` | Identifier of the window element. It can be passed to [`macos: adjustWindow`](#macos-adjustwindow) |
+| `windowId` | `string` | Identifier of the window element. Can be passed to [`macos: adjustWindow`](#macos-adjustwindow), or used as `elementId` in [gestures](#gestures) |
 | `title` | `string` | Window title |
-| `rect` | `object` | Window rectangle (`x`, `y`, `width`, `height`) in [points](../guides/coordinates.md#units-and-origin), in the global coordinate space |
+| `rect` | `object` | Window rectangle (`x`, `y`, `width`, `height`) in [points](../guides/coordinates.md#points), in the global coordinate space |
 | `displayId` | `number` or `null` | Identifier of the display that contains most of the window |
 | `isMain` | `boolean` or `null` | Whether this is the main window of the application |
 | `isFocused` | `boolean` or `null` | Whether the window has the focus |
@@ -159,7 +159,7 @@ Retrieves a screenshot of one or more available displays.
 | --- | --- | --- |
 | `id`| `number` | Display identifier |
 | `isMain`| `boolean` | Whether this display is the main one |
-| `payload`| `string` | The base64-encoded display screenshot data. Its size is in [pixels](../guides/coordinates.md#screenshot-pixels), not points |
+| `payload`| `string` | The base64-encoded display screenshot data in [pixels](../guides/coordinates.md#pixels) |
 
 ### `macos: startRecordingScreen`
 
