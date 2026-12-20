@@ -1,3 +1,9 @@
+## [5.6.0](https://github.com/appium/appium-mac2-driver/compare/v5.5.0...v5.6.0) (2026-12-20)
+
+### Features
+
+* accept short aliases for special key names ([#478](https://github.com/appium/appium-mac2-driver/issues/478)) ([2e95cc1](https://github.com/appium/appium-mac2-driver/commit/2e95cc1b1a01e12957d9f0eeb6de26b22a547cf0))
+
 ## [5.5.0](https://github.com/appium/appium-mac2-driver/compare/v5.4.0...v5.5.0) (2026-12-20)
 
 ### Features
