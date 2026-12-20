@@ -56,20 +56,19 @@ window you have addressed. Make sure the window is not covered, for example by c
 ## Screenshot Pixels
 
 Screenshots are captured in pixels, so on a Retina display they are larger than the display
-rectangle, usually twice in each dimension. Do not hardcode this factor: compute it from the
-screenshot and the display it was taken from.
+rectangle, usually twice in each dimension. Do not hardcode this factor: use the `scale` of the
+display the screenshot was taken from.
 
 ```js
 const displays = await driver.executeScript('macos: listDisplays', []);
 const display = Object.values(displays).find(({isMain}) => isMain);
-// imageWidth is the width of the decoded PNG returned by the Get Screenshot endpoint
-const scale = imageWidth / display.rect.width;
+// pixel is a position on the image returned by the Get Screenshot endpoint
 const point = {
-  x: display.rect.x + pixel.x / scale,
-  y: display.rect.y + pixel.y / scale,
+  x: display.rect.x + pixel.x / display.scale,
+  y: display.rect.y + pixel.y / display.scale,
 };
 ```
 
 The standard Get Screenshot endpoint captures the main display. To work with another display, take
 its screenshot with [`macos: screenshots`](../reference/execute-methods.md#macos-screenshots) and use
-the `rect` of the same display identifier.
+the `rect` and `scale` of the same display identifier.

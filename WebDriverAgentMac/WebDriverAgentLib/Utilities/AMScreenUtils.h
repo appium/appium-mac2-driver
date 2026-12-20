@@ -28,6 +28,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (readonly, nonatomic) CGRect bounds;
 /** Same as bounds, but without the menu bar and the Dock */
 @property (readonly, nonatomic) CGRect visibleBounds;
+/** The number of pixels per point, or 1 if the display mode is unavailable */
+@property (readonly, nonatomic) double scale;
 
 @end
 

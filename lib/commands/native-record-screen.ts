@@ -54,6 +54,8 @@ interface DisplayInfo {
   id: number;
   isMain: boolean;
   rect: Rect;
+  /** The number of pixels per point */
+  scale: number;
 }
 
 export class NativeVideoChunksBroadcaster {

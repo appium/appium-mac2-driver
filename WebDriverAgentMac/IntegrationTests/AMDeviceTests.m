@@ -14,9 +14,11 @@
  * limitations under the License.
  */
 
+#import <AppKit/AppKit.h>
 #import <XCTest/XCTest.h>
 
 #import "AMIntegrationTestCase.h"
+#import "AMScreenUtils.h"
 #import "AMXCUIDeviceWrapper.h"
 
 
@@ -35,6 +37,21 @@
   XCTAssertTrue([AMXCUIDeviceWrapper.sharedDevice openUrl:[NSURL URLWithString:@"https://apple.com"] 
                                                     error:&error]);
   XCTAssertNil(error);
+}
+
+- (void)testDisplayScaleMatchesScreenshotSize
+{
+  for (AMScreenProperties *display in AMListScreens()) {
+    for (XCUIScreen *screen in XCUIScreen.screens) {
+      if (AMFetchScreenId(screen) != display.identifier) {
+        continue;
+      }
+      NSBitmapImageRep *image = [NSBitmapImageRep imageRepWithData:screen.screenshot.PNGRepresentation];
+      XCTAssertEqualWithAccuracy(image.pixelsWide, display.bounds.size.width * display.scale, 1);
+      XCTAssertEqualWithAccuracy(image.pixelsHigh, display.bounds.size.height * display.scale, 1);
+      NSLog(@"Display %lld: scale %f, screenshot %ldx%ld", display.identifier, display.scale, (long)image.pixelsWide, (long)image.pixelsHigh);
+    }
+  }
 }
 
 @end

@@ -67,6 +67,7 @@ static NSString *const SOURCE_FORMAT_DESCRIPTION = @"description";
       @"id": @(screenInfo.identifier),
       @"isMain": @(screenInfo.isMain),
       @"rect": AMCGRectToDict(screenInfo.bounds),
+      @"scale": @(screenInfo.scale),
     };
   }
   return FBResponseWithObject(result.copy);

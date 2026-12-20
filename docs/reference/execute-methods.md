@@ -89,6 +89,7 @@ value is an object with the following structure:
 | `id`| `number` | Display identifier |
 | `isMain`| `boolean` | Whether this display is the main one |
 | `rect`| `object` | The display bounds (`x`, `y`, `width`, `height`) in [points](../guides/coordinates.md#units-and-origin), in the global coordinate space with the top-left origin of the main display. |
+| `scale`| `number` | The number of [screenshot pixels](../guides/coordinates.md#screenshot-pixels) per point, for example `2` on Retina displays. |
 
 ### `macos: listWindows`
 
