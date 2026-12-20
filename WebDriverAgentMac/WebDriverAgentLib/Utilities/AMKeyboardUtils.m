@@ -129,6 +129,13 @@ static NSString *_Nullable AMSimilarKeyName(NSString *name)
     NSString *shortName = isFullName
       ? [candidate substringFromIndex:KEY_NAME_PREFIX.length].lowercaseString
       : candidate;
+    // The length difference is a lower bound of the distance
+    NSUInteger lengthDiff = query.length > shortName.length
+      ? query.length - shortName.length
+      : shortName.length - query.length;
+    if (lengthDiff >= bestDistance) {
+      continue;
+    }
     NSUInteger distance = AMLevenshteinDistance(query, shortName);
     if (distance < bestDistance) {
       bestDistance = distance;
