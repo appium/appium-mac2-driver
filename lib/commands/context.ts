@@ -218,7 +218,8 @@ export async function prepareWebviewLaunch<T extends {arguments?: unknown}>(
 
 /**
  * Starts a Chromedriver attached to the browser of the app, switched to the page and given the session timeouts.
- * The executable resolved earlier for the browser is tried first; if it does not start, the lookup is done again.
+ * The executable resolved earlier for the browser is tried first; if Chromedriver does not start with it, the
+ * lookup is done again. A failure after the start is not about the executable, so it is not retried.
  *
  * @param details - The web view details
  * @param debuggerAddress - The `host:port` of the debugging endpoint
@@ -234,24 +235,36 @@ async function startChromedriver(
   // Each Chromedriver has its own port, as the previous one may still be running
   opts.port = String(await net.getFreePort({host: CDP_HOST}));
   const cached = opts.executable ? undefined : this._getCachedChromedriverExecutable(details.info?.Browser);
-  if (!cached) {
-    return await launchChromedriver.call(this, opts, debuggerAddress, pageId);
+  let cd: Chromedriver;
+  if (cached) {
+    try {
+      cd = await bootChromedriver.call(this, {...opts, executable: cached}, debuggerAddress);
+    } catch (e: any) {
+      this.log.warn(`Chromedriver '${cached}' cannot start, looking for another one: ${e.message}`);
+      this._forgetCachedChromedriverExecutable();
+      cd = await bootChromedriver.call(this, opts, debuggerAddress);
+    }
+  } else {
+    cd = await bootChromedriver.call(this, opts, debuggerAddress);
   }
   try {
-    return await launchChromedriver.call(this, {...opts, executable: cached}, debuggerAddress, pageId);
-  } catch (e: any) {
-    this.log.warn(`Chromedriver '${cached}' cannot start, looking for another one: ${e.message}`);
-    this._forgetCachedChromedriverExecutable();
-    return await launchChromedriver.call(this, opts, debuggerAddress, pageId);
+    await switchToPage(cd, pageId);
+    // Timeouts belong to the session, but a new Chromedriver session starts with its defaults
+    await cd.jwproxy.command('/timeouts', 'POST', getSessionTimeouts.call(this));
+  } catch (e) {
+    try {
+      await cd.stop();
+    } catch {}
+    throw e;
   }
+  return cd;
 }
 
-/** Starts a Chromedriver with the options, and stops it again if it cannot be switched to the page */
-async function launchChromedriver(
+/** Starts a Chromedriver with the options, and stops it again if it cannot start */
+async function bootChromedriver(
   this: Mac2Driver,
   opts: ChromedriverOpts,
   debuggerAddress: string,
-  pageId: string,
 ): Promise<Chromedriver> {
   const cd = this._createChromedriver(opts);
   cd.on(Chromedriver.EVENT_CHANGED, (msg: {state: string}) => {
@@ -263,9 +276,6 @@ async function launchChromedriver(
   });
   try {
     await cd.start({'goog:chromeOptions': {debuggerAddress}});
-    await switchToPage(cd, pageId);
-    // Timeouts belong to the session, but a new Chromedriver session starts with its defaults
-    await cd.jwproxy.command('/timeouts', 'POST', getSessionTimeouts.call(this));
   } catch (e) {
     try {
       await cd.stop();

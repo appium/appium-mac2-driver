@@ -273,6 +273,24 @@ describe('webview contexts', () => {
         assert.equal(driver._getCachedChromedriverExecutable(BROWSER), undefined);
       });
 
+      it('keeps the cached executable if the page is missing after Chromedriver started', async () => {
+        const {driver, created, first} = await inPageA();
+        await setContext.call(driver, 'NATIVE_APP');
+        // CDP lists the page, but the new Chromedriver does not see it among its windows
+        const create = driver._createChromedriver.bind(driver);
+        driver._createChromedriver = ((opts: Record<string, any>) => {
+          const cd = create(opts) as unknown as FakeChromedriver;
+          cd.switchError = new errors.NoSuchWindowError('gone');
+          return cd as any;
+        }) as any;
+        await assert.rejects(setContext.call(driver, 'WEBVIEW_B'), /gone/);
+        assert.equal(created.length, 2);
+        assert.equal(created[1].opts.executable, '/found/chromedriver');
+        assert.equal(created[1].stopCalls, 1);
+        assert.equal(driver._getCachedChromedriverExecutable(BROWSER), '/found/chromedriver');
+        assert.equal(first.stopCalls, 1);
+      });
+
       it('looks for the executable again if the cached one does not start', async () => {
         const {driver, created, first} = await inPageA({}, [undefined, new Error('no such file')]);
         first.switchError = new Error('boom');
