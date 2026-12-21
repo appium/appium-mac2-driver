@@ -434,7 +434,7 @@ method.
 
 Sends keys to an element, or the application under test.
 Based on XCTest's [`typeKey:modifierFlags:`](https://developer.apple.com/documentation/xcuiautomation/xcuielement/typekey(_:modifierflags:)-9ubn)
-method.
+method. Refer to [Key Delivery](#key-delivery) to learn which application receives the keys.
 
 #### Parameters
 
@@ -460,6 +460,22 @@ aliases are also available: `esc`, `backspace` (same as `delete`), `up`, `down`,
 Aliases are case-insensitive. Note that `enter` is the `XCUIKeyboardKeyEnter` key, which differs
 from `return`. An unknown name results in an `invalid argument` error, which suggests the closest
 known name if there is one.
+
+#### Key Delivery
+
+As in XCTest, the keys are sent as system keyboard events, so they are delivered to the active
+application and its focused UI element. This is not necessarily the application under test, or the
+element identified by `elementId`. If another application is in the foreground, it receives the keys
+instead, for example `escape` may end up in System Settings.
+
+To make sure that the keys reach the target:
+
+* Activate the application first, for example using [`macos: activateApp`](#macos-activateapp)
+* Focus the target element, for example by clicking it
+
+The keys are never forwarded to remote sessions, such as a remote desktop shown inside the
+application window. The application itself receives them and decides whether to pass them on, which
+the driver cannot control.
 
 #### Response
 
