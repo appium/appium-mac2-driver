@@ -1,3 +1,9 @@
+## [5.6.1](https://github.com/appium/appium-mac2-driver/compare/v5.6.0...v5.6.1) (2026-12-21)
+
+### Bug Fixes
+
+* reuse Chromedriver when switching between web view pages ([#482](https://github.com/appium/appium-mac2-driver/issues/482)) ([0ca086d](https://github.com/appium/appium-mac2-driver/commit/0ca086d48e25a41166ec02beeeed91e8f21766b1))
+
 ## [5.6.0](https://github.com/appium/appium-mac2-driver/compare/v5.5.0...v5.6.0) (2026-12-20)
 
 ### Features
