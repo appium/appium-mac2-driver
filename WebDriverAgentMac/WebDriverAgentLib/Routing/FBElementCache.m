@@ -67,6 +67,36 @@
   return uuid.UUIDString;
 }
 
+- (NSArray<NSString *> *)storeElements:(NSArray<XCUIElement *> *)elements
+{
+  NSUInteger capacity = self.elementCache.capacity;
+  if (elements.count > capacity) {
+    [FBLogger logFmt:@"Found %lu elements, but only the first %lu fit in the cache. Use a narrower locator.",
+                     (unsigned long)elements.count, (unsigned long)capacity];
+  }
+
+  // Only keep keys for the matches that fit. Generate IDs for the rest without caching them.
+  NSUInteger cachedCount = MIN(elements.count, capacity);
+  NSMutableArray<NSUUID *> *keys = [NSMutableArray arrayWithCapacity:cachedCount];
+  NSMutableArray<NSString *> *ids = [NSMutableArray arrayWithCapacity:elements.count];
+  for (NSUInteger i = 0; i < elements.count; i++) {
+    NSUUID *uuid = NSUUID.UUID;
+    [ids addObject:uuid.UUIDString];
+    if (i < cachedCount) {
+      [keys addObject:uuid];
+    }
+  }
+
+  // Make the first match the most recently used without reversing the response.
+  @synchronized (self.elementCache) {
+    for (NSUInteger i = cachedCount; i > 0; i--) {
+      [self.elementCache setObject:[[FBCacheItem alloc] initWithElement:elements[i - 1]]
+                            forKey:keys[i - 1]];
+    }
+  }
+  return ids;
+}
+
 - (XCUIElement *)elementForUUID:(NSString *)uuidStr
 {
   NSUUID *uuid = [[NSUUID new] initWithUUIDString:uuidStr];

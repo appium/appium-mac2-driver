@@ -9,7 +9,7 @@
 
 #import <Foundation/Foundation.h>
 
-#import <WebDriverAgentLib/FBCommandStatus.h>
+#import "FBCommandStatus.h"
 
 @class FBElementCache;
 @class RouteResponse;
@@ -34,7 +34,7 @@ id<FBResponsePayload> FBResponseWithObject(id _Nullable object);
 id<FBResponsePayload> FBResponseWithCachedElement(XCUIElement *element, FBElementCache *elementCache);
 
 /**
- Returns 'FBCommandStatusNoError' response payload with given array of 'elements', which will be also cached in 'elementCache'
+ Returns all matches in order, caching the first ones up to the capacity of elementCache.
  */
 id<FBResponsePayload> FBResponseWithCachedElements(NSArray<XCUIElement *> *elements, FBElementCache *elementCache);
 

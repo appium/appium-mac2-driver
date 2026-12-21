@@ -24,6 +24,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)storeElement:(XCUIElement *)element;
 
 /**
+ Returns a UUID for each match in result order. If the cache cannot hold
+ all matches, only the first ones are stored and the remaining IDs are stale.
+ */
+- (NSArray<NSString *> *)storeElements:(NSArray<XCUIElement *> *)elements;
+
+/**
  Returns cached element
 
  @param uuidStr uuid of the element to fetch
