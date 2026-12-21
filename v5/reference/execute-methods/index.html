@@ -5574,9 +5574,15 @@ method.</p>
 <h4 id="response_17">Response<a class="headerlink" href="#response_17" title="Permanent link">&para;</a></h4>
 <p><code>string</code> - the application source</p>
 <h3 id="macos-keys"><code>macos: keys</code><a class="headerlink" href="#macos-keys" title="Permanent link">&para;</a></h3>
-<p>Sends keys to an element, or the application under test.
+<p>Sends keys to an element, or the currently active application.
 Based on XCTest's <a href="https://developer.apple.com/documentation/xcuiautomation/xcuielement/typekey(_:modifierflags:)-9ubn"><code>typeKey:modifierFlags:</code></a>
-method. Refer to <a href="#key-delivery">Key Delivery</a> to learn which application receives the keys.</p>
+method.</p>
+<p>Keys are sent as system keyboard events, so they are delivered to the active application and its
+focused UI element. This is not necessarily the application under test, or the element identified
+by <code>elementId</code>. Make sure to first activate the target application and focus on the target element
+before calling this method.</p>
+<p>Note that the keys are not automatically forwarded to any remote sessions that may be running
+inside the active application. This behavior is handled by the application itself.</p>
 <h4 id="parameters_15">Parameters<a class="headerlink" href="#parameters_15" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
@@ -5590,12 +5596,12 @@ method. Refer to <a href="#key-delivery">Key Delivery</a> to learn which applica
 <tr>
 <td><code>elementId?</code></td>
 <td><code>string</code></td>
-<td>Identifier of the element to send the keys to. If not set, keys are sent to the application under test.</td>
+<td>Identifier of the element to send the keys to. If not set, keys are sent to the active application.</td>
 </tr>
 <tr>
 <td><code>keys</code></td>
 <td><code>Array&lt;string|Record&gt;</code></td>
-<td>Array of keys to type. A single key can be either a string (the key itself or an <a href="https://developer.apple.com/documentation/xcuiautomation/xcuikeyboardkey">XCUIKeyboardKey constant</a> name, or its <a href="#key-aliases">short alias</a>), or an object with the <code>key</code> and <code>modifierFlags</code> entries. Refer to the <a href="../../guides/key-modifier-flags/">Key Modifier Flags guide</a> for more details.</td>
+<td>Array of keys to type. A single key can be either a string (the key itself or an <a href="https://developer.apple.com/documentation/xcuiautomation/xcuikeyboardkey"><code>XCUIKeyboardKey</code> constant</a> name, or its <a href="#key-aliases">short alias</a>), or an object with the <code>key</code> and <code>modifierFlags</code> entries. Refer to the <a href="../../guides/key-modifier-flags/">Key Modifier Flags guide</a> for more details.</td>
 </tr>
 <tr>
 <td><code>confirmationInterval?</code></td>
@@ -5610,7 +5616,7 @@ method. Refer to <a href="#key-delivery">Key Delivery</a> to learn which applica
 <li><code>[{key: 'h', modifierFlags: 1 &lt;&lt; 1}, {key: 'i', modifierFlags: 1 &lt;&lt; 2}]</code></li>
 <li><code>['XCUIKeyboardKeyEscape']</code></li>
 <li><code>['escape', 'backspace']</code></li>
-<li><code>{keys: [{key: 'XCUIKeyboardKeyUpArrow', modifierFlags: (1 &lt;&lt; 2) | (1 &lt;&lt; 5)}], confirmationInterval: 0.05}</code> (opens Mission Control)</li>
+<li><code>[{keys: [{key: 'XCUIKeyboardKeyUpArrow', modifierFlags: (1 &lt;&lt; 2) | (1 &lt;&lt; 5)}], confirmationInterval: 0.05}]</code> (opens Mission Control)</li>
 </ul>
 <h4 id="key-aliases">Key Aliases<a class="headerlink" href="#key-aliases" title="Permanent link">&para;</a></h4>
 <p>Every <code>XCUIKeyboardKey</code> constant name can be shortened by omitting the prefix, for example
@@ -5619,19 +5625,6 @@ aliases are also available: <code>esc</code>, <code>backspace</code> (same as <c
 Aliases are case-insensitive. Note that <code>enter</code> is the <code>XCUIKeyboardKeyEnter</code> key, which differs
 from <code>return</code>. An unknown name results in an <code>invalid argument</code> error, which suggests the closest
 known name if there is one.</p>
-<h4 id="key-delivery">Key Delivery<a class="headerlink" href="#key-delivery" title="Permanent link">&para;</a></h4>
-<p>As in XCTest, the keys are sent as system keyboard events, so they are delivered to the active
-application and its focused UI element. This is not necessarily the application under test, or the
-element identified by <code>elementId</code>. If another application is in the foreground, it receives the keys
-instead, for example <code>escape</code> may end up in System Settings.</p>
-<p>To make sure that the keys reach the target:</p>
-<ul>
-<li>Activate the application first, for example using <a href="#macos-activateapp"><code>macos: activateApp</code></a></li>
-<li>Focus the target element, for example by clicking it</li>
-</ul>
-<p>The keys are never forwarded to remote sessions, such as a remote desktop shown inside the
-application window. The application itself receives them and decides whether to pass them on, which
-the driver cannot control.</p>
 <h4 id="response_18">Response<a class="headerlink" href="#response_18" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="macos-performaccessibilityaudit"><code>macos: performAccessibilityAudit</code><a class="headerlink" href="#macos-performaccessibilityaudit" title="Permanent link">&para;</a></h3>
@@ -6374,7 +6367,7 @@ methods.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 07:58:36 UTC"><span class="timeago" datetime="2026-12-21T07:58:36+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 07:58:36 UTC">2026-12-21</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 21, 2026 14:53:35 UTC"><span class="timeago" datetime="2026-12-21T14:53:35+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 21, 2026 14:53:35 UTC">2026-12-21</span>
   </span>
 
     
