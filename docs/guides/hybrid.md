@@ -58,8 +58,10 @@ drawbacks alike:
 * The `macos:` execute methods are still handled by the native layer, while any other script is
   executed in the webpage
 
-Switching to the `NATIVE_APP` context, or to another webview, stops the current ChromeDriver
-instance.
+Switching to the `NATIVE_APP` context stops the current ChromeDriver instance. Switching to another
+webview reuses it: ChromeDriver is attached to the whole browser of the application, so it only selects
+another page, and the session timeouts are kept. A new instance is started only
+if the running one cannot switch.
 
 ## Managing ChromeDriver
 
