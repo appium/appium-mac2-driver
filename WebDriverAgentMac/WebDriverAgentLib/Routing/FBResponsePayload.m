@@ -34,8 +34,9 @@ id<FBResponsePayload> FBResponseWithCachedElement(XCUIElement *element, FBElemen
 
 id<FBResponsePayload> FBResponseWithCachedElements(NSArray<XCUIElement *> *elements, FBElementCache *elementCache)
 {
-  NSMutableArray *elementsResponse = [NSMutableArray arrayWithCapacity:elements.count];
-  for (NSString *elementId in [elementCache storeElements:elements]) {
+  NSArray<NSString *> *elementIds = [elementCache storeElements:elements];
+  NSMutableArray *elementsResponse = [NSMutableArray arrayWithCapacity:elementIds.count];
+  for (NSString *elementId in elementIds) {
     [elementsResponse addObject:FBInsertElement(@{}, elementId)];
   }
   return FBResponseWithStatus([FBCommandStatus okWithValue:elementsResponse]);

@@ -49,23 +49,21 @@
 - (void)testOversizedResponseKeepsFirstMatchesInOrder
 {
   FBElementCache *cache = [FBElementCache new];
-  NSArray *elements = [self elementsWithCount:1001];
+  NSArray *elements = [self elementsWithCount:1025];
   RouteResponse *response = [RouteResponse new];
   [FBResponseWithCachedElements(elements, cache) dispatchWithResponse:response];
   NSArray *matches = [NSJSONSerialization JSONObjectWithData:response.responseData options:0 error:nil][@"value"];
-  XCTAssertEqual(matches.count, elements.count);
-  XCTAssertEqual([NSSet setWithArray:matches].count, elements.count);
-  for (NSUInteger i = 0; i < 1000; i++) {
+  XCTAssertEqual(matches.count, 1024);
+  XCTAssertEqual([NSSet setWithArray:matches].count, matches.count);
+  for (NSUInteger i = 0; i < matches.count; i++) {
     XCTAssertEqual([cache elementForUUID:FBExtractElement(matches[i])], elements[i]);
   }
-  XCTAssertThrowsSpecificNamed([cache elementForUUID:FBExtractElement(matches.lastObject)],
-                               NSException, FBStaleElementException);
 }
 
 - (void)testFullBatchEvictsItsLastMatchFirst
 {
   FBElementCache *cache = [FBElementCache new];
-  NSArray *elements = [self elementsWithCount:1000];
+  NSArray *elements = [self elementsWithCount:1024];
   NSArray<NSString *> *ids = [cache storeElements:elements];
   XCTAssertEqual(ids.count, elements.count);
   [cache storeElement:elements.lastObject];

@@ -13,7 +13,7 @@
 #import "FBLogger.h"
 #import "LRUCache.h"
 
-#define MAX_CACHE_SIZE 1000
+#define MAX_CACHE_SIZE 1024
 
 
 @interface FBCacheItem : NSObject
@@ -69,29 +69,27 @@
 
 - (NSArray<NSString *> *)storeElements:(NSArray<XCUIElement *> *)elements
 {
-  NSUInteger capacity = self.elementCache.capacity;
-  if (elements.count > capacity) {
-    [FBLogger logFmt:@"Found %lu elements, but only the first %lu fit in the cache. Use a narrower locator.",
-                     (unsigned long)elements.count, (unsigned long)capacity];
+  NSUInteger count = MIN(elements.count, MAX_CACHE_SIZE);
+  if (elements.count > count) {
+    [FBLogger logFmt:@"Found %lu elements, but only the first %lu are returned. Use a narrower locator.",
+                     (unsigned long)elements.count, (unsigned long)count];
   }
 
-  // Only keep keys for the matches that fit. Generate IDs for the rest without caching them.
-  NSUInteger cachedCount = MIN(elements.count, capacity);
-  NSMutableArray<NSUUID *> *keys = [NSMutableArray arrayWithCapacity:cachedCount];
-  NSMutableArray<NSString *> *ids = [NSMutableArray arrayWithCapacity:elements.count];
-  for (NSUInteger i = 0; i < elements.count; i++) {
+  // Reading an element's description can be slow. Prepare the batch before locking.
+  NSMutableArray<FBCacheItem *> *items = [NSMutableArray arrayWithCapacity:count];
+  NSMutableArray<NSUUID *> *keys = [NSMutableArray arrayWithCapacity:count];
+  NSMutableArray<NSString *> *ids = [NSMutableArray arrayWithCapacity:count];
+  for (NSUInteger i = 0; i < count; i++) {
     NSUUID *uuid = NSUUID.UUID;
+    [keys addObject:uuid];
     [ids addObject:uuid.UUIDString];
-    if (i < cachedCount) {
-      [keys addObject:uuid];
-    }
+    [items addObject:[[FBCacheItem alloc] initWithElement:elements[i]]];
   }
 
   // Make the first match the most recently used without reversing the response.
   @synchronized (self.elementCache) {
-    for (NSUInteger i = cachedCount; i > 0; i--) {
-      [self.elementCache setObject:[[FBCacheItem alloc] initWithElement:elements[i - 1]]
-                            forKey:keys[i - 1]];
+    for (NSUInteger i = count; i > 0; i--) {
+      [self.elementCache setObject:items[i - 1] forKey:keys[i - 1]];
     }
   }
   return ids;

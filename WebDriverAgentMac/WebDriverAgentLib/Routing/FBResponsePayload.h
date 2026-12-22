@@ -34,7 +34,7 @@ id<FBResponsePayload> FBResponseWithObject(id _Nullable object);
 id<FBResponsePayload> FBResponseWithCachedElement(XCUIElement *element, FBElementCache *elementCache);
 
 /**
- Returns all matches in order, caching the first ones up to the capacity of elementCache.
+ Returns cached matches in order, truncating the response to the capacity of elementCache.
  */
 id<FBResponsePayload> FBResponseWithCachedElements(NSArray<XCUIElement *> *elements, FBElementCache *elementCache);
 
