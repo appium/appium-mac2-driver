@@ -1,3 +1,9 @@
+## [5.6.2](https://github.com/appium/appium-mac2-driver/compare/v5.6.1...v5.6.2) (2026-12-23)
+
+### Bug Fixes
+
+* keep the first Mac elements cached when a find exceeds the limit ([#485](https://github.com/appium/appium-mac2-driver/issues/485)) ([66f4c0e](https://github.com/appium/appium-mac2-driver/commit/66f4c0e58add9c6cf137dfe65daae5ef01652e88))
+
 ## [5.6.1](https://github.com/appium/appium-mac2-driver/compare/v5.6.0...v5.6.1) (2026-12-21)
 
 ### Bug Fixes
