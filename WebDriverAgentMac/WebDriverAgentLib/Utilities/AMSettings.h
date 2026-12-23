@@ -31,4 +31,9 @@ extern NSString* const AM_FETCH_FULL_TEXT;
 /*! Whether to expose a WKWebView web element's DOM id as its accessibility id */
 extern NSString* const AM_USE_DOM_ID_AS_ACCESSIBILITY_ID;
 
+/*! What a find does if it matches more elements than the elements cache holds: `truncate` (default) or `throw` */
+extern NSString* const AM_ELEMENTS_CACHE_OVERFLOW_POLICY;
+extern NSString* const AM_ELEMENTS_CACHE_OVERFLOW_POLICY_TRUNCATE;
+extern NSString* const AM_ELEMENTS_CACHE_OVERFLOW_POLICY_THROW;
+
 NS_ASSUME_NONNULL_END

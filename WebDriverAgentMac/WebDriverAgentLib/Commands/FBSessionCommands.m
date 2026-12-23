@@ -14,6 +14,8 @@
 #import "AMSettings.h"
 #import "AMXCUIDeviceWrapper.h"
 #import "FBConfiguration.h"
+#import "FBElementCache.h"
+#import "FBExceptions.h"
 #import "FBLogger.h"
 #import "FBProtocolHelpers.h"
 #import "FBRouteRequest.h"
@@ -267,6 +269,7 @@ const static NSString *CAPABILITIES_KEY = @"capabilities";
       AM_USE_DEFAULT_UI_INTERRUPTIONS_HANDLING_SETTING: @(!application.am_doesNotHandleUIInterruptions),
       AM_FETCH_FULL_TEXT: @(FBConfiguration.sharedConfiguration.fetchFullText),
       AM_USE_DOM_ID_AS_ACCESSIBILITY_ID: @(FBConfiguration.sharedConfiguration.useDomIdAsAccessibilityId),
+      AM_ELEMENTS_CACHE_OVERFLOW_POLICY: FBSession.activeSession.elementCache.overflowPolicy,
     }
   );
 }
@@ -288,6 +291,16 @@ const static NSString *CAPABILITIES_KEY = @"capabilities";
   if (nil != [settings objectForKey:AM_USE_DOM_ID_AS_ACCESSIBILITY_ID]) {
     FBConfiguration.sharedConfiguration.useDomIdAsAccessibilityId =
       [[settings objectForKey:AM_USE_DOM_ID_AS_ACCESSIBILITY_ID] boolValue];
+  }
+  if (nil != [settings objectForKey:AM_ELEMENTS_CACHE_OVERFLOW_POLICY]) {
+    id policy = [settings objectForKey:AM_ELEMENTS_CACHE_OVERFLOW_POLICY];
+    if (![@[AM_ELEMENTS_CACHE_OVERFLOW_POLICY_TRUNCATE, AM_ELEMENTS_CACHE_OVERFLOW_POLICY_THROW] containsObject:policy]) {
+      NSString *reason = [NSString stringWithFormat:@"'%@' must be either '%@' or '%@', got '%@'",
+                          AM_ELEMENTS_CACHE_OVERFLOW_POLICY, AM_ELEMENTS_CACHE_OVERFLOW_POLICY_TRUNCATE,
+                          AM_ELEMENTS_CACHE_OVERFLOW_POLICY_THROW, policy];
+      @throw [NSException exceptionWithName:FBInvalidArgumentException reason:reason userInfo:@{}];
+    }
+    FBSession.activeSession.elementCache.overflowPolicy = policy;
   }
 
   return [self handleGetSettings:request];
