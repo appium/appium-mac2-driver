@@ -8,6 +8,11 @@ describe('Mac2Driver', () => {
     assert.ok(Mac2Driver);
   });
 
+  it('should report the default elementsCacheOverflowPolicy setting', () => {
+    const driver = new Mac2Driver({} as any);
+    assert.equal(driver.settings.getSettings().elementsCacheOverflowPolicy, 'truncate');
+  });
+
   describe('postrun', () => {
     function makeDriver(hasClaimedHost: boolean) {
       const driver = new Mac2Driver({} as any);
