@@ -14,6 +14,7 @@
 		C1A55C4A1D2E4F7B9A3E0001 /* FBClassChainTests.m in Sources */ = {isa = PBXBuildFile; fileRef = C1A55C4A1D2E4F7B9A3E0002 /* FBClassChainTests.m */; };
 		06865ADF2DB5D6F7819CE2A8 /* AMTCPSocket.h in Headers */ = {isa = PBXBuildFile; fileRef = 702867B5FC5F035D1CC8E596 /* AMTCPSocket.h */; };
 		1E964A1C6D82FF8B9E17C024 /* AMHTTPServerTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 6AFF6D8DC9CE6831D94DFA00 /* AMHTTPServerTests.m */; };
+		CD8ADF106E204C0787849231 /* FBElementCacheTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 964ADDAC35EC43E9A1525143 /* FBElementCacheTests.m */; };
 		2A45B1885FA76B1DE65D4E09 /* AMHTTPServer.h in Headers */ = {isa = PBXBuildFile; fileRef = B1768D9362DADEAF91410A76 /* AMHTTPServer.h */; };
 		5EF3E477CF0A6BC92AE1338B /* RouteRequest.m in Sources */ = {isa = PBXBuildFile; fileRef = 56444252148A6377AB34CC3B /* RouteRequest.m */; };
 		6997C4841DC0CE773A10731D /* WebDriverAgentLib.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7199B3AB2565B122000B5C51 /* WebDriverAgentLib.framework */; };
@@ -275,6 +276,7 @@
 		56444252148A6377AB34CC3B /* RouteRequest.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = RouteRequest.m; sourceTree = "<group>"; };
 		56885A73AAD5DB0A05C9882D /* AMTCPSocket.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AMTCPSocket.m; sourceTree = "<group>"; };
 		6AFF6D8DC9CE6831D94DFA00 /* AMHTTPServerTests.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AMHTTPServerTests.m; sourceTree = "<group>"; };
+		964ADDAC35EC43E9A1525143 /* FBElementCacheTests.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = FBElementCacheTests.m; sourceTree = "<group>"; };
 		702867B5FC5F035D1CC8E596 /* AMTCPSocket.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = AMTCPSocket.h; sourceTree = "<group>"; };
 		710527DC2565716600130763 /* FBRouteRequest-Private.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "FBRouteRequest-Private.h"; sourceTree = "<group>"; };
 		710527E82565731200130763 /* NSPredicate+FBFormat.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "NSPredicate+FBFormat.m"; sourceTree = "<group>"; };
@@ -865,6 +867,7 @@
 			isa = PBXGroup;
 			children = (
 				6AFF6D8DC9CE6831D94DFA00 /* AMHTTPServerTests.m */,
+				964ADDAC35EC43E9A1525143 /* FBElementCacheTests.m */,
 				C2A1D0E3F4B5A6978877AA02 /* AMW3CKeyActionsTests.m */,
 				C2A1D0E3F4B5A6978877BB02 /* AMKeyboardUtilsTests.m */,
 				C2A1D0E3F4B5A6978877AB02 /* AMW3CWheelActionsTests.m */,
@@ -1162,6 +1165,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1E964A1C6D82FF8B9E17C024 /* AMHTTPServerTests.m in Sources */,
+				CD8ADF106E204C0787849231 /* FBElementCacheTests.m in Sources */,
 				C2A1D0E3F4B5A6978877AA01 /* AMW3CKeyActionsTests.m in Sources */,
 				C2A1D0E3F4B5A6978877BB01 /* AMKeyboardUtilsTests.m in Sources */,
 				C2A1D0E3F4B5A6978877AB01 /* AMW3CWheelActionsTests.m in Sources */,

@@ -8,7 +8,7 @@
  */
 
 #import <Foundation/Foundation.h>
-#import <WebDriverAgentLib/FBHTTPStatusCodes.h>
+#import "FBHTTPStatusCodes.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
