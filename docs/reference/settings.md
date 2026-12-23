@@ -31,8 +31,6 @@ Supported values are:
   so every returned element can be used.
 - `throw`: fail the find with `invalid argument`, naming the match count, the cache limit and this setting.
 
-Any other value is rejected with an `invalid argument` error.
-
 ## `fetchFullText`
 
 | Type | Default |

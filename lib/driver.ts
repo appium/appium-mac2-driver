@@ -153,7 +153,7 @@ export class Mac2Driver
       'class chain',
     ];
     this.resetState();
-    this.settings = new DeviceSettings({elementsCacheOverflowPolicy: 'truncate'}, this.onSettingsUpdate.bind(this));
+    this.initSettings();
   }
 
   get wda(): WDAMacServer {
@@ -316,6 +316,8 @@ export class Mac2Driver
   override async createSession(
     w3cCapabilities: W3CMac2DriverCaps,
   ): Promise<DefaultCreateSessionResult<Mac2Constraints>> {
+    // Start from the defaults, as the new WDA session does
+    this.initSettings();
     const [sessionId, caps] = await super.createSession(w3cCapabilities);
     this._wda = WDA_MAC_SERVER;
     this.caps = caps as Mac2DriverCaps;
@@ -403,6 +405,10 @@ export class Mac2Driver
     this.resetState();
 
     await super.deleteSession();
+  }
+
+  private initSettings(): void {
+    this.settings = new DeviceSettings({elementsCacheOverflowPolicy: 'truncate'}, this.onSettingsUpdate.bind(this));
   }
 
   private resetState(): void {
