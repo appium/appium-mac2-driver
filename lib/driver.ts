@@ -153,10 +153,7 @@ export class Mac2Driver
       'class chain',
     ];
     this.resetState();
-    this.settings = new DeviceSettings(
-      {elementsCacheOverflowPolicy: 'truncate'},
-      this.onSettingsUpdate.bind(this),
-    );
+    this.settings = new DeviceSettings({elementsCacheOverflowPolicy: 'truncate'}, this.onSettingsUpdate.bind(this));
   }
 
   get wda(): WDAMacServer {
