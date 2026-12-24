@@ -1,3 +1,9 @@
+## [5.7.0](https://github.com/appium/appium-mac2-driver/compare/v5.6.2...v5.7.0) (2026-12-24)
+
+### Features
+
+* add the elementsCacheOverflowPolicy setting ([#486](https://github.com/appium/appium-mac2-driver/issues/486)) ([333f0a5](https://github.com/appium/appium-mac2-driver/commit/333f0a54a251903e586bc7e1b99550551d3e80c4))
+
 ## [5.6.2](https://github.com/appium/appium-mac2-driver/compare/v5.6.1...v5.6.2) (2026-12-23)
 
 ### Bug Fixes
