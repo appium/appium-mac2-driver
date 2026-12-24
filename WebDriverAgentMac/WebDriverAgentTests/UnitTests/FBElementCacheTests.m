@@ -16,6 +16,7 @@
 
 #import <XCTest/XCTest.h>
 
+#import "AMSettings.h"
 #import "FBElementCache.h"
 #import "FBExceptions.h"
 #import "FBProtocolHelpers.h"
@@ -69,6 +70,29 @@
   [cache storeElement:elements.lastObject];
   XCTAssertThrowsSpecificNamed([cache elementForUUID:ids.lastObject], NSException, FBStaleElementException);
   XCTAssertEqual([cache elementForUUID:ids.firstObject], elements.firstObject);
+}
+
+- (void)testOverflowPolicyIsTruncateByDefault
+{
+  XCTAssertEqualObjects([FBElementCache new].overflowPolicy, AM_ELEMENTS_CACHE_OVERFLOW_POLICY_TRUNCATE);
+}
+
+- (void)testThrowPolicyRejectsOversizedResponse
+{
+  FBElementCache *cache = [FBElementCache new];
+  cache.overflowPolicy = AM_ELEMENTS_CACHE_OVERFLOW_POLICY_THROW;
+  XCTAssertThrowsSpecificNamed([cache storeElements:[self elementsWithCount:1025]],
+                               NSException, FBInvalidArgumentException);
+}
+
+- (void)testThrowPolicyAcceptsFullBatch
+{
+  FBElementCache *cache = [FBElementCache new];
+  cache.overflowPolicy = AM_ELEMENTS_CACHE_OVERFLOW_POLICY_THROW;
+  NSArray *elements = [self elementsWithCount:1024];
+  NSArray<NSString *> *ids = [cache storeElements:elements];
+  XCTAssertEqual(ids.count, elements.count);
+  XCTAssertEqual([cache elementForUUID:ids.lastObject], elements.lastObject);
 }
 
 @end

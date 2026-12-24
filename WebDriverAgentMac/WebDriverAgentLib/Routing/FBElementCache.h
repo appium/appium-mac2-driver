@@ -24,9 +24,18 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)storeElement:(XCUIElement *)element;
 
 /**
+ What to do if the number of matches exceeds the cache capacity: `truncate`
+ (default) or `throw`. See AM_ELEMENTS_CACHE_OVERFLOW_POLICY.
+ */
+@property (nonatomic, copy) NSString *overflowPolicy;
+
+/**
  Stores matches in result order and returns their UUIDs. If the number of
- matches exceeds the cache capacity, only the first matches that fit are
- stored and returned. A warning is logged when the result is truncated.
+ matches exceeds the cache capacity, then, depending on `overflowPolicy`, either
+ only the first matches that fit are stored and returned (a warning is logged),
+ or nothing is stored.
+
+ @throws FBInvalidArgumentException if the matches do not fit and the policy is `throw`
  */
 - (NSArray<NSString *> *)storeElements:(NSArray<XCUIElement *> *)elements;
 

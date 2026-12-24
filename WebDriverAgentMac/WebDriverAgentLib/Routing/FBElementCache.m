@@ -10,6 +10,7 @@
 #import "FBElementCache.h"
 
 #import "FBExceptions.h"
+#import "AMSettings.h"
 #import "FBLogger.h"
 #import "LRUCache.h"
 
@@ -54,6 +55,7 @@
   }
 
   _elementCache = [[LRUCache alloc] initWithCapacity:MAX_CACHE_SIZE];
+  _overflowPolicy = AM_ELEMENTS_CACHE_OVERFLOW_POLICY_TRUNCATE;
   return self;
 }
 
@@ -71,6 +73,13 @@
 {
   NSUInteger count = MIN(elements.count, MAX_CACHE_SIZE);
   if (elements.count > count) {
+    if ([self.overflowPolicy isEqualToString:AM_ELEMENTS_CACHE_OVERFLOW_POLICY_THROW]) {
+      NSString *reason = [NSString stringWithFormat:@"Found %lu elements, but the elements cache holds at most %lu. "
+                          "Use a narrower locator or set the '%@' setting to '%@'",
+                          (unsigned long)elements.count, (unsigned long)MAX_CACHE_SIZE,
+                          AM_ELEMENTS_CACHE_OVERFLOW_POLICY, AM_ELEMENTS_CACHE_OVERFLOW_POLICY_TRUNCATE];
+      @throw [NSException exceptionWithName:FBInvalidArgumentException reason:reason userInfo:@{}];
+    }
     [FBLogger logFmt:@"Found %lu elements, but only the first %lu are returned. Use a narrower locator.",
                      (unsigned long)elements.count, (unsigned long)count];
   }

@@ -18,6 +18,19 @@ explains the difference.
 This setting may help as a workaround for stale element reference errors containing
 `Identity Binding` text in their descriptions.
 
+## `elementsCacheOverflowPolicy`
+
+| Type | Default |
+| -- | -- |
+| `string` | `truncate` |
+
+The behavior of an element find request if it returns more matches than the size of the elements cache (`1024`).
+Supported values are:
+
+- `truncate`: log a warning to the WebDriverAgent log and return only the first matches that fit the cache,
+  so every returned element can be used.
+- `throw`: fail the find with `invalid argument`, naming the match count, the cache limit and this setting.
+
 ## `fetchFullText`
 
 | Type | Default |
