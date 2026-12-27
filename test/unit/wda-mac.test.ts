@@ -47,7 +47,7 @@ describe('WDAMacServer', () => {
 });
 
 describe('WDAMacProcess', () => {
-  it('goes back to the default options once and then keeps the server', async (t) => {
+  function mockXcodebuild(t: any) {
     t.mock.method(WDAMacProcess.prototype, 'cleanupProjectIfFresh', async () => {});
     t.mock.method(fs, 'which', async () => 'xcodebuild');
     // A real server on the default port would be stopped
@@ -57,12 +57,24 @@ describe('WDAMacProcess', () => {
     t.mock.method(SubProcess.prototype, 'start', async () => {});
     t.mock.method(SubProcess.prototype, 'stop', async () => {});
     t.mock.getter(SubProcess.prototype, 'isRunning', () => true);
+  }
 
+  it('goes back to the default options once and then keeps the server', async (t) => {
+    mockXcodebuild(t);
     const server = new WDAMacProcess();
     assert.equal(await server.init({systemPort: 10207, showServerLogs: true}), true);
     assert.equal(await server.init(), true);
     assert.equal(server.port, 10100);
     assert.equal(await server.init(), false);
+  });
+
+  it('rejects a wrong bootstrapRoot each time and keeps the running server', async (t) => {
+    mockXcodebuild(t);
+    const server = new WDAMacProcess();
+    assert.equal(await server.init({systemPort: 10207}), true);
+    await assert.rejects(server.init({bootstrapRoot: '/missing'}), /does not exist/);
+    await assert.rejects(server.init({bootstrapRoot: '/missing'}), /does not exist/);
+    assert.equal(await server.init({systemPort: 10207}), false);
   });
 });
 
