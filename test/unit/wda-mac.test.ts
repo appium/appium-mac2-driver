@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
+import {Socket} from 'node:net';
 import {describe, it} from 'node:test';
 
-import {WDAMacServer, WDAMacProxy, WDA_MAC_SERVER} from '../../lib/wda-mac.js';
+import {fs} from 'appium/support.js';
+import {SubProcess} from 'teen_process';
+
+import {WDAMacProcess, WDAMacServer, WDAMacProxy, WDA_MAC_SERVER} from '../../lib/wda-mac.js';
 
 describe('WDAMacServer', () => {
   describe('parseProxyProperties', () => {
@@ -39,6 +43,26 @@ describe('WDAMacServer', () => {
         /is invalid/,
       );
     });
+  });
+});
+
+describe('WDAMacProcess', () => {
+  it('goes back to the default options once and then keeps the server', async (t) => {
+    t.mock.method(WDAMacProcess.prototype, 'cleanupProjectIfFresh', async () => {});
+    t.mock.method(fs, 'which', async () => 'xcodebuild');
+    // A real server on the default port would be stopped
+    t.mock.method(Socket.prototype, 'connect', function (this: Socket) {
+      return this.destroy();
+    });
+    t.mock.method(SubProcess.prototype, 'start', async () => {});
+    t.mock.method(SubProcess.prototype, 'stop', async () => {});
+    t.mock.getter(SubProcess.prototype, 'isRunning', () => true);
+
+    const server = new WDAMacProcess();
+    assert.equal(await server.init({systemPort: 10207, showServerLogs: true}), true);
+    assert.equal(await server.init(), true);
+    assert.equal(server.port, 10100);
+    assert.equal(await server.init(), false);
   });
 });
 

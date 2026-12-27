@@ -32,7 +32,7 @@ export interface SessionOptions {
   reqBasePath?: string;
 }
 
-class WDAMacProcess {
+export class WDAMacProcess {
   public port: number = DEFAULT_SYSTEM_PORT;
   public host: string = DEFAULT_SYSTEM_HOST;
   public bootstrapRoot: string = DEFAULT_WDA_ROOT;
@@ -114,10 +114,10 @@ class WDAMacProcess {
       return false;
     }
 
-    this._showServerLogs = opts.showServerLogs ?? this._showServerLogs;
-    this.port = opts.systemPort ?? this.port;
-    this.host = opts.systemHost ?? this.host;
-    this.bootstrapRoot = opts.bootstrapRoot ?? this.bootstrapRoot;
+    this._showServerLogs = opts.showServerLogs ?? DEFAULT_SHOW_SERVER_LOGS;
+    this.port = opts.systemPort ?? DEFAULT_SYSTEM_PORT;
+    this.host = opts.systemHost ?? DEFAULT_SYSTEM_HOST;
+    this.bootstrapRoot = opts.bootstrapRoot ?? DEFAULT_WDA_ROOT;
 
     log.debug(`Using bootstrap root: ${this.bootstrapRoot}`);
     if (!(await fs.exists(WDA_PROJECT(this.bootstrapRoot)))) {
