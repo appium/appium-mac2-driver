@@ -32,7 +32,8 @@ export interface SessionOptions {
   reqBasePath?: string;
 }
 
-class WDAMacProcess {
+/** @internal Exported for tests. */
+export class WDAMacProcess {
   public port: number = DEFAULT_SYSTEM_PORT;
   public host: string = DEFAULT_SYSTEM_HOST;
   public bootstrapRoot: string = DEFAULT_WDA_ROOT;
@@ -114,21 +115,23 @@ class WDAMacProcess {
       return false;
     }
 
-    this._showServerLogs = opts.showServerLogs ?? this._showServerLogs;
-    this.port = opts.systemPort ?? this.port;
-    this.host = opts.systemHost ?? this.host;
-    this.bootstrapRoot = opts.bootstrapRoot ?? this.bootstrapRoot;
-
-    log.debug(`Using bootstrap root: ${this.bootstrapRoot}`);
-    if (!(await fs.exists(WDA_PROJECT(this.bootstrapRoot)))) {
+    const bootstrapRoot = opts.bootstrapRoot ?? DEFAULT_WDA_ROOT;
+    log.debug(`Using bootstrap root: ${bootstrapRoot}`);
+    if (!(await fs.exists(WDA_PROJECT(bootstrapRoot)))) {
       throw new Error(
-        `${WDA_PROJECT_NAME} does not exist at '${WDA_PROJECT(this.bootstrapRoot)}'. ` +
+        `${WDA_PROJECT_NAME} does not exist at '${WDA_PROJECT(bootstrapRoot)}'. ` +
           `Was 'bootstrapRoot' set to a proper value?`,
       );
     }
 
     await this.kill();
     await cleanupObsoleteProcesses();
+
+    // hasSameOpts() reads these as the options of the running server, so they change only after it is killed
+    this._showServerLogs = opts.showServerLogs ?? DEFAULT_SHOW_SERVER_LOGS;
+    this.port = opts.systemPort ?? DEFAULT_SYSTEM_PORT;
+    this.host = opts.systemHost ?? DEFAULT_SYSTEM_HOST;
+    this.bootstrapRoot = bootstrapRoot;
 
     let xcodebuild: string;
     try {
@@ -303,7 +306,7 @@ export class WDAMacServer {
 
   /** Starts a WDA session, replacing the previous one. Returns the new WDA session id. */
   async startSession(caps: StartSessionCapabilities, opts: SessionOptions = {}): Promise<string> {
-    this._serverStartupTimeoutMs = caps.serverStartupTimeout ?? this._serverStartupTimeoutMs;
+    this._serverStartupTimeoutMs = caps.serverStartupTimeout ?? STARTUP_TIMEOUT_MS;
 
     this._isProxyingToRemoteServer = !!caps.webDriverAgentMacUrl;
 

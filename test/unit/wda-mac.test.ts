@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
+import {Socket} from 'node:net';
 import {describe, it} from 'node:test';
 
-import {WDAMacServer, WDAMacProxy, WDA_MAC_SERVER} from '../../lib/wda-mac.js';
+import {fs} from 'appium/support.js';
+import {SubProcess} from 'teen_process';
+
+import {WDAMacProcess, WDAMacServer, WDAMacProxy, WDA_MAC_SERVER} from '../../lib/wda-mac.js';
 
 describe('WDAMacServer', () => {
   describe('parseProxyProperties', () => {
@@ -42,6 +46,38 @@ describe('WDAMacServer', () => {
   });
 });
 
+describe('WDAMacProcess', () => {
+  function mockXcodebuild(t: any) {
+    t.mock.method(WDAMacProcess.prototype, 'cleanupProjectIfFresh', async () => {});
+    t.mock.method(fs, 'which', async () => 'xcodebuild');
+    // A real server on the default port would be stopped
+    t.mock.method(Socket.prototype, 'connect', function (this: Socket) {
+      return this.destroy();
+    });
+    t.mock.method(SubProcess.prototype, 'start', async () => {});
+    t.mock.method(SubProcess.prototype, 'stop', async () => {});
+    t.mock.getter(SubProcess.prototype, 'isRunning', () => true);
+  }
+
+  it('goes back to the default options once and then keeps the server', async (t) => {
+    mockXcodebuild(t);
+    const server = new WDAMacProcess();
+    assert.equal(await server.init({systemPort: 10207, showServerLogs: true}), true);
+    assert.equal(await server.init(), true);
+    assert.equal(server.port, 10100);
+    assert.equal(await server.init(), false);
+  });
+
+  it('rejects a wrong bootstrapRoot each time and keeps the running server', async (t) => {
+    mockXcodebuild(t);
+    const server = new WDAMacProcess();
+    assert.equal(await server.init({systemPort: 10207}), true);
+    await assert.rejects(server.init({bootstrapRoot: '/missing'}), /does not exist/);
+    await assert.rejects(server.init({bootstrapRoot: '/missing'}), /does not exist/);
+    assert.equal(await server.init({systemPort: 10207}), false);
+  });
+});
+
 describe('WDAMacServer single session', () => {
   function mockSessionCreation(t: any, ids: (string | Error)[]) {
     t.mock.method(WDAMacProxy.prototype, 'command', async function (this: WDAMacProxy, url: string, method: string) {
@@ -62,6 +98,7 @@ describe('WDAMacServer single session', () => {
       proc: new EventEmitter(),
       isRunning: true,
       init: async () => true,
+      kill: async () => {},
       pid: null,
       listChildrenPids: async () => [],
     };
@@ -131,6 +168,21 @@ describe('WDAMacServer single session', () => {
     const first = await server.startSession({});
     await assert.rejects(server.startSession({}), /boom/);
     assert.equal(server.isSessionActive(first), false);
+  });
+
+  it('uses the default startup timeout after a session with a shorter one', async (t) => {
+    let readyAt = 0;
+    t.mock.method(WDAMacProxy.prototype, 'command', async function (this: WDAMacProxy, url: string) {
+      if (url === '/status' && Date.now() < readyAt) {
+        throw new Error('not ready');
+      }
+      this.sessionId = 'sid';
+      return {};
+    });
+    const server = makeServer();
+    await server.startSession({serverStartupTimeout: 100});
+    readyAt = Date.now() + 500;
+    await server.startSession({});
   });
 
   it('forwards opts.reqBasePath to WDAMacProxy', async (t) => {
