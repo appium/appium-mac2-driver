@@ -1,3 +1,9 @@
+## [5.7.1](https://github.com/appium/appium-mac2-driver/compare/v5.7.0...v5.7.1) (2026-12-28)
+
+### Bug Fixes
+
+* do not restart the server for each session after a session with other options ([#487](https://github.com/appium/appium-mac2-driver/issues/487)) ([54407c7](https://github.com/appium/appium-mac2-driver/commit/54407c7d4f7eea2f13d1ef0c76eaba7764a7b5af))
+
 ## [5.7.0](https://github.com/appium/appium-mac2-driver/compare/v5.6.2...v5.7.0) (2026-12-24)
 
 ### Features
