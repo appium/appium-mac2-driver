@@ -98,6 +98,7 @@ describe('WDAMacServer single session', () => {
       proc: new EventEmitter(),
       isRunning: true,
       init: async () => true,
+      kill: async () => {},
       pid: null,
       listChildrenPids: async () => [],
     };
@@ -167,6 +168,21 @@ describe('WDAMacServer single session', () => {
     const first = await server.startSession({});
     await assert.rejects(server.startSession({}), /boom/);
     assert.equal(server.isSessionActive(first), false);
+  });
+
+  it('uses the default startup timeout after a session with a shorter one', async (t) => {
+    let readyAt = 0;
+    t.mock.method(WDAMacProxy.prototype, 'command', async function (this: WDAMacProxy, url: string) {
+      if (url === '/status' && Date.now() < readyAt) {
+        throw new Error('not ready');
+      }
+      this.sessionId = 'sid';
+      return {};
+    });
+    const server = makeServer();
+    await server.startSession({serverStartupTimeout: 100});
+    readyAt = Date.now() + 500;
+    await server.startSession({});
   });
 
   it('forwards opts.reqBasePath to WDAMacProxy', async (t) => {

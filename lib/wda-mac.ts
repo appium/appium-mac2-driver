@@ -306,7 +306,7 @@ export class WDAMacServer {
 
   /** Starts a WDA session, replacing the previous one. Returns the new WDA session id. */
   async startSession(caps: StartSessionCapabilities, opts: SessionOptions = {}): Promise<string> {
-    this._serverStartupTimeoutMs = caps.serverStartupTimeout ?? this._serverStartupTimeoutMs;
+    this._serverStartupTimeoutMs = caps.serverStartupTimeout ?? STARTUP_TIMEOUT_MS;
 
     this._isProxyingToRemoteServer = !!caps.webDriverAgentMacUrl;
 
