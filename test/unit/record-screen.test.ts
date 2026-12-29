@@ -29,6 +29,29 @@ describe('record-screen', () => {
     }
   });
 
+  it('keeps the recording available for retry if upload fails', async () => {
+    const tmpRoot = await tempDir.openDir();
+    try {
+      const videoPath = path.join(tmpRoot, 'retry.mp4');
+      await fs.writeFile(videoPath, 'retry-mp4-data');
+
+      const driver = new Mac2Driver({} as any);
+      driver._screenRecorder = new ScreenRecorder(videoPath, driver.log, {deviceId: 0});
+
+      await assert.rejects(driver.macosStopRecordingScreen('invalid://example.invalid/upload'));
+
+      assert.ok(driver._screenRecorder);
+      assert.equal(await fs.exists(videoPath), true);
+
+      const base64 = await driver.macosStopRecordingScreen();
+      assert.equal(base64, Buffer.from('retry-mp4-data').toString('base64'));
+      assert.equal(driver._screenRecorder, null);
+      assert.equal(await fs.exists(videoPath), false);
+    } finally {
+      await fs.rimraf(tmpRoot);
+    }
+  });
+
   it('cleans up finished recording before starting a new one', async () => {
     const tmpRoot = await tempDir.openDir();
     try {
