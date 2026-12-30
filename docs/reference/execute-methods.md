@@ -50,7 +50,7 @@ from your client code:
     object result = driver.ExecuteScript("macos: <methodName>", new Dictionary<string, object>() {
         {"arg1", "value1"},
         {"arg2", "value2"}
-    }));
+    });
     ```
 
 ## Device Under Test
