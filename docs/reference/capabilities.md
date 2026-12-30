@@ -263,8 +263,7 @@ Custom path to a directory on the host file system, containing ChromeDriver exec
 automatic ChromeDriver download is enabled, this folder is also used to store the downloaded
 executables. Only used if [`appium:webviewEnabled`](#webviewenabled) is set.
 
-The default value is `node_modules/appium-chromedriver/chromedriver` in the driver's installation
-directory.
+The default value is the `chromedriver` directory in the Mac2 driver's installation directory.
 
 Refer to the [Managing ChromeDriver guide](../guides/hybrid.md#managing-chromedriver) for more
 details.
