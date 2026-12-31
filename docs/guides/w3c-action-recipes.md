@@ -227,8 +227,13 @@ Mac2 can share work between adjacent actions within the same tick:
   one part of the longer axis, the two scrolls run separately. Scrolls with element
   origins or overlapping axes also stay separate. Opposite deltas are both delivered.
 - Different viewport positions use the same macOS cursor in source order. When the
-  target changes between adjacent scrolls, Mac2 allows 350 ms for positioning
-  instead of 200 ms because macOS can still route events to the previous target.
+  first tick starts with two scrolls at different viewport positions, Mac2 allows
+  120 ms to position the cursor for the first scroll. Each change of target between
+  adjacent scrolls takes 300 ms for positioning because macOS can still route
+  events to the previous target. Later ticks keep the normal 200 ms initial setup.
+- When the first tick starts with a `pointerMove` and a viewport scroll at a different
+  position, Mac2 positions the cursor for the scroll in 120 ms. The next pointer
+  action still uses the destination of the `pointerMove` as its reference.
 - An initial `pointerMove` followed by a scroll at its destination supplies the positioning
   move. Scrolling starts at least 200 ms after the move starts and at least 100 ms after
   it ends. Later pointer moves, including drags, keep their own paths.

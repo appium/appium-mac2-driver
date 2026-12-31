@@ -461,6 +461,43 @@
   XCTAssertEqualObjects(edit.value, @"NBA");
 }
 
+- (void)testScrollAtDifferentTargetAfterOpeningMove
+{
+  XCUIElement *pad = [self openActionsPad];
+  CGRect frame = pad.frame;
+  double midX = floor(CGRectGetMidX(frame));
+  double midY = floor(CGRectGetMidY(frame));
+  for (NSNumber *shift in @[@90, @(-90)]) {
+    [self.testedApplication.buttons[@"Reset events"].firstMatch click];
+    double mouseX = midX - shift.doubleValue;
+    double wheelX = midX + shift.doubleValue;
+    NSArray *sources = @[
+      @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+        @{@"type": @"pointerMove", @"x": @(mouseX), @"y": @(midY - 50), @"duration": shift.intValue > 0 ? @100 : @0},
+        @{@"type": @"pointerDown", @"button": @0},
+        @{@"type": @"pointerUp", @"button": @0},
+      ]},
+      @{@"type": @"wheel", @"id": @"wheel", @"actions": @[
+        @{@"type": @"scroll", @"x": @(wheelX), @"y": @(midY + 50),
+          @"deltaX": @0, @"deltaY": @(-80), @"duration": @200},
+      ]},
+    ];
+    NSError *error = nil;
+    XCTAssertTrue([self.testedApplication fb_performW3CActions:sources elementCache:nil error:&error], @"%@", error);
+    NSArray *events = [self eventsFromPad:pad endingWith:@"up"];
+    NSArray *scrolls = [events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"type == 'scroll'"]];
+    NSArray *buttons = [events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"type != 'scroll'"]];
+    XCTAssertEqualObjects([buttons valueForKey:@"type"], (@[@"down", @"up"]));
+    XCTAssertEqualWithAccuracy([[scrolls valueForKeyPath:@"@sum.deltaY"] doubleValue], 80, 1);
+    XCTAssertLessThan([scrolls.lastObject[@"timeMs"] doubleValue], [buttons.firstObject[@"timeMs"] doubleValue]);
+    for (NSDictionary *event in events) {
+      BOOL scroll = [event[@"type"] isEqual:@"scroll"];
+      XCTAssertEqualWithAccuracy([event[@"x"] doubleValue], (scroll ? wheelX : mouseX) - CGRectGetMinX(frame), 2);
+      XCTAssertEqualWithAccuracy([event[@"y"] doubleValue], midY + (scroll ? 50 : -50) - CGRectGetMinY(frame), 2);
+    }
+  }
+}
+
 - (void)testWheelTargetsAndDurations
 {
   XCUIElement *pad = [self openActionsPad];

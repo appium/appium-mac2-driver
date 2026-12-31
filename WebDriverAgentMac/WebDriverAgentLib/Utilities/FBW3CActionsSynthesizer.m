@@ -33,8 +33,10 @@ static const NSTimeInterval FB_MIN_EVENT_DURATION = 0.002;
 // The values used by XCTest itself for the native scroll (see _XCUIScrollAtPointEvent)
 static const NSTimeInterval FB_SCROLL_MOVE_DURATION = 0.1;
 static const NSTimeInterval FB_SCROLL_SETTLE_OFFSET = 0.2;
-// With a shorter gap macOS can still deliver the next scroll at the previous target.
-static const NSTimeInterval FB_SCROLL_RETARGET_OFFSET = 0.35;
+// The first anchored move needs only a short settling interval after the 100 ms move.
+// Subsequent targets need a longer gap so macOS stops routing events to the old position.
+static const NSTimeInterval FB_SCROLL_INITIAL_ANCHOR_OFFSET = 0.12;
+static const NSTimeInterval FB_SCROLL_RETARGET_OFFSET = 0.30;
 
 static NSString *const FB_KEY_TYPE = @"type";
 static NSString *const FB_ACTION_TYPE_POINTER = @"pointer";
@@ -1930,7 +1932,7 @@ static BOOL FBPairWheelAxes(FBWheelPlan *plan, NSDictionary *second)
 
 // Only viewport coordinates can be compared before resolving element origins.
 // A nil result means that the previous plan absorbed this action.
-static FBWheelPlan *FBNextWheelPlan(FBWheelPlan *previous, NSDictionary *action)
+static FBWheelPlan *FBNextWheelPlan(FBWheelPlan *previous, NSDictionary *action, BOOL isOpeningPair)
 {
   FBWheelPlan *plan = [FBWheelPlan new];
   plan.action = action;
@@ -1942,6 +1944,11 @@ static FBWheelPlan *FBNextWheelPlan(FBWheelPlan *previous, NSDictionary *action)
   }
   if (![prior[FB_ACTION_ITEM_KEY_X] isEqual:action[FB_ACTION_ITEM_KEY_X]]
       || ![prior[FB_ACTION_ITEM_KEY_Y] isEqual:action[FB_ACTION_ITEM_KEY_Y]]) {
+    // Only shorten the first path of the request. A third target must not
+    // shorten the second path, nor can a later tick assume an idle cursor.
+    if (isOpeningPair) {
+      previous.setup = FB_SCROLL_INITIAL_ANCHOR_OFFSET;
+    }
     previous.anchorAtTarget = YES;
     plan.anchorAtTarget = YES;
     plan.setup = FB_SCROLL_RETARGET_OFFSET;
@@ -2004,11 +2011,20 @@ static void FBShareWheelPositioning(NSMutableArray<FBW3CTickStep *> *steps)
     FBWheelPlan *previous = nil;
     for (FBW3CTickStep *step in ordered) {
       if ([step.item isKindOfClass:FBWheelScrollItem.class]) {
-        FBWheelPlan *plan = FBNextWheelPlan(previous, step.item.actionItem);
+        BOOL openingPair = tick == self.tickSteps.firstObject && tick.count == 1;
+        FBWheelPlan *plan = FBNextWheelPlan(previous, step.item.actionItem, openingPair);
         if (!plan) {
           continue;
         }
-        ((FBWheelScrollItem *)step.item).plan = plan;
+        FBWheelScrollItem *wheel = (FBWheelScrollItem *)step.item;
+        if (openingPair && [tick.firstObject.item isKindOfClass:FBPointerMoveItem.class]
+            && [(plan.action[FB_ACTION_ITEM_KEY_ORIGIN] ?: FB_ORIGIN_TYPE_VIEWPORT) isEqual:FB_ORIGIN_TYPE_VIEWPORT]) {
+          // The path built before dispatch used the cursor position before the move.
+          // Start the first scroll at its own target, not that stale position.
+          plan.anchorAtTarget = YES;
+          plan.setup = FB_SCROLL_INITIAL_ANCHOR_OFFSET;
+        }
+        wheel.plan = plan;
         previous = plan;
       } else {
         previous = nil;
@@ -2031,17 +2047,22 @@ static void FBShareWheelPositioning(NSMutableArray<FBW3CTickStep *> *steps)
   return YES;
 }
 
-// Native paths run serially, including their positioning events. Pauses overlap
-// that work. Keep this estimate separate from the W3C duration inherited by moves.
+// The original tick offsets include a nominal 200 ms wheel setup. Once the
+// paths are prepared, use their actual cost and still honor concurrent pauses.
+- (double)mixedTickDurationMs:(NSUInteger)tick
+{
+  double dispatchMs = 0;
+  for (FBW3CTickStep *step in self.tickSteps[tick]) {
+    dispatchMs += FBPathDuration(step.path) * 1000;
+  }
+  return MAX(dispatchMs, self.tickBaseDurations[tick].doubleValue);
+}
+
 - (double)minimumMixedDurationMs
 {
   double total = 0;
   for (NSUInteger tick = 0; tick < self.tickSteps.count; tick++) {
-    double dispatchMs = 0;
-    for (FBW3CTickStep *step in self.tickSteps[tick]) {
-      dispatchMs += FBPathDuration(step.path) * 1000;
-    }
-    total += MAX(dispatchMs, self.tickOffsets[tick + 1].doubleValue - self.tickOffsets[tick].doubleValue);
+    total += [self mixedTickDurationMs:tick];
   }
   return total;
 }
@@ -2052,9 +2073,8 @@ static void FBShareWheelPositioning(NSMutableArray<FBW3CTickStep *> *steps)
   BOOL completed = NO;
   @try {
     for (NSUInteger tick = 0; tick < self.tickSteps.count; tick++) {
-      double durationMs = self.tickOffsets[tick + 1].doubleValue - self.tickOffsets[tick].doubleValue;
       if (![self performSteps:self.tickSteps[tick]
-                   durationMs:durationMs
+                   durationMs:[self mixedTickDurationMs:tick]
                      deadline:deadline
                pressedButtons:pressedButtons
                         error:error]) {
@@ -2177,7 +2197,7 @@ static NSArray<NSArray<FBWheelPlan *> *> *FBWheelTicks(NSArray<NSArray<NSDiction
       }
       NSDictionary *scroll = FBItemWithInheritedDuration(items[i], tickBases[i].doubleValue);
       NSMutableArray *tick = ticks[i];
-      FBWheelPlan *plan = FBNextWheelPlan(tick.lastObject, scroll);
+      FBWheelPlan *plan = FBNextWheelPlan(tick.lastObject, scroll, i == 0 && tick.count == 1);
       if (plan) {
         [tick addObject:plan];
       }

@@ -281,16 +281,59 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
   XCTAssertEqualWithAccuracy(last.duration, 80, 0.0001);
 }
 
+- (void)testWheelRetargetingKeepsTheGapAtEveryNewTarget
+{
+  NSMutableArray *sources = [NSMutableArray array];
+  for (NSNumber *x in @[@10, @20, @30]) {
+    [sources addObject:@{@"type": @"wheel", @"id": x.stringValue, @"actions": @[
+      @{@"type": @"scroll", @"x": x, @"y": @20, @"deltaX": @0, @"deltaY": @5, @"duration": @200},
+    ]}];
+  }
+  NSArray<XCPointerEventPath *> *paths = [self pathsUntilFailure:3 actions:sources];
+  XCTAssertEqual(paths.count, 3);
+  for (NSUInteger i = 0; i < paths.count; i++) {
+    XCPointerEvent *scroll = paths[i].pointerEvents.lastObject;
+    XCTAssertEqualWithAccuracy(scroll.offset, i == 0 ? 0.12 : 0.30, 0.0001);
+    XCTAssertEqualWithAccuracy(scroll.duration, 0.2, 0.0001);
+  }
+}
+
+- (void)testOpeningMoveAndScrollUseActualSetupWithoutShorteningPauses
+{
+  NSDictionary *mouse = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pointerMove", @"x": @10, @"y": @20, @"duration": @0},
+  ]};
+  NSDictionary *wheel = @{@"type": @"wheel", @"id": @"wheel", @"actions": @[
+    @{@"type": @"scroll", @"x": @30, @"y": @20, @"deltaX": @0, @"deltaY": @5, @"duration": @299650},
+  ]};
+  // 2 + 120 + 299650 ms plus the following 200 ms pause fits the budget.
+  // A longer concurrent pause must still push the request over the limit.
+  for (NSNumber *pause in @[@0, @299900]) {
+    NSDictionary *clock = @{@"type": @"none", @"id": @"clock", @"actions": @[
+      @{@"type": @"pause", @"duration": pause}, @{@"type": @"pause", @"duration": @200},
+    ]};
+    NSArray *sources = @[mouse, wheel, clock];
+    XCTAssertEqual([self pathsUntilFailure:1 actions:sources].count, pause.intValue == 0 ? 1 : 0);
+  }
+}
+
 - (void)testWheelRetargetingIsIncludedInPreflight
 {
-  NSDictionary *a = @{@"type": @"wheel", @"id": @"a", @"actions": @[
-    @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @5, @"deltaY": @0, @"duration": @149750},
-  ]};
-  NSDictionary *b = @{@"type": @"wheel", @"id": @"b", @"actions": @[
-    @{@"type": @"scroll", @"x": @10, @"y": @25, @"deltaX": @0, @"deltaY": @50, @"duration": @149750},
-  ]};
-  // 299500 ms of scrolling plus 200 ms and 350 ms of positioning.
-  XCTAssertEqual(([self pathsUntilFailure:1 actions:@[a, b]].count), 0);
+  // The opening pair needs 120 + 300 ms. The same pair after a pause needs 200 + 300 ms.
+  for (NSNumber *delayFirstTick in @[@NO, @YES]) {
+    NSMutableArray *sources = [NSMutableArray array];
+    for (NSNumber *y in @[@20, @25]) {
+      NSMutableArray *items = [NSMutableArray array];
+      if (delayFirstTick.boolValue) {
+        [items addObject:@{@"type": @"pause"}];
+      }
+      [items addObject:@{@"type": @"scroll", @"x": @10, @"y": y, @"deltaX": @0,
+                         @"deltaY": @5, @"duration": @149775}];
+      [sources addObject:@{@"type": @"wheel", @"id": y.stringValue, @"actions": items}];
+    }
+    // 299550 ms of scrolling fits only with the shorter opening setup.
+    XCTAssertEqual([self pathsUntilFailure:1 actions:sources].count, delayFirstTick.boolValue ? 0 : 1);
+  }
 }
 
 - (void)testIncompatibleWheelAxesStaySeparate
