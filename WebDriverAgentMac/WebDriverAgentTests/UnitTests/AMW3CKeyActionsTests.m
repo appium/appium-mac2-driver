@@ -154,6 +154,84 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
   return [synthesizer synthesizeWithError:error];
 }
 
+// Stop at the requested record so tests can inspect dispatch order without waiting for a long tick.
+- (NSArray<XCPointerEventPath *> *)pathsUntilFailure:(NSUInteger)failAt actions:(NSArray *)actions
+{
+  NSError *error = nil;
+  AMFailingActionsSynthesizer *synth = [[AMFailingActionsSynthesizer alloc] initWithActions:actions
+                                                                            forApplication:(id)nil
+                                                                              elementCache:nil
+                                                                                     error:&error];
+  synth.sent = [NSMutableArray array];
+  synth.failAt = failAt;
+  XCTAssertFalse([synth performActionsWithError:&error]);
+  if (synth.sent.count == 0) {
+    XCTAssertTrue([error.localizedDescription containsString:@"seconds timeout"], @"%@", error);
+  } else {
+    XCTAssertEqual(error.code, NSURLErrorTimedOut);
+  }
+  return synth.sent;
+}
+
+- (void)testSameTickKeysPreserveOrderBeforeInheritedMotion
+{
+  NSDictionary *move = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pointerMove", @"x": @30, @"y": @50},
+  ]};
+  NSDictionary *pause = @{@"type": @"none", @"id": @"clock", @"actions": @[
+    @{@"type": @"pause", @"duration": @200000},
+  ]};
+  NSDictionary *a = @{@"type": @"key", @"id": @"one", @"actions": @[Down(@"a"), Up(@"a")]};
+  NSDictionary *b = @{@"type": @"key", @"id": @"two", @"actions": @[Down(@"b"), Up(@"b")]};
+  // The pause overlaps the move and must not count twice against the timeout.
+  NSArray<XCPointerEventPath *> *paths = [self pathsUntilFailure:3 actions:@[move, a, pause, b]];
+  XCTAssertEqual(paths.count, 3);
+  if (paths.count == 3) {
+    XCPointerEvent *first = paths[0].pointerEvents.firstObject;
+    XCPointerEvent *second = paths[1].pointerEvents.firstObject;
+    XCTAssertEqualObjects(first.key, @"a");
+    XCTAssertEqualObjects(second.key, @"b");
+  }
+}
+
+- (void)testSameTickKeyDoesNotOvertakeImmediateMove
+{
+  NSDictionary *move = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pointerMove", @"x": @30, @"y": @50, @"duration": @0},
+  ]};
+  NSDictionary *key = @{@"type": @"key", @"id": @"keys", @"actions": @[Down(@"a"), Up(@"a")]};
+  NSArray<XCPointerEventPath *> *paths = [self pathsUntilFailure:2 actions:@[move, key]];
+  XCTAssertEqual(paths.count, 2);
+  XCPointerEvent *last = paths.lastObject.pointerEvents.firstObject;
+  XCTAssertEqualObjects(last.key, @"a");
+}
+
+- (void)testMixedPreflightIncludesPositioningBetweenMoves
+{
+  NSDictionary *mouse = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pointerMove", @"x": @30, @"y": @50, @"duration": @2},
+    @{@"type": @"pointerMove", @"x": @40, @"y": @50, @"duration": @299997},
+  ]};
+  NSDictionary *keys = @{@"type": @"key", @"id": @"keys", @"actions": @[Down(@"a"), Up(@"a")]};
+  // The extra 2 ms positioning move takes the request from 299999 ms to 300001 ms.
+  XCTAssertEqual(([self pathsUntilFailure:1 actions:@[mouse, keys]].count), 0);
+}
+
+- (void)testSerialMotionsOverBudgetFailBeforeAnyInput
+{
+  NSDictionary *scroll = @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @0, @"deltaY": @1,
+                            @"duration": @150000};
+  NSDictionary *wheel = @{@"type": @"wheel", @"id": @"wheel", @"actions": @[scroll]};
+  NSDictionary *other = @{@"type": @"wheel", @"id": @"second", @"actions": @[scroll]};
+  NSDictionary *move = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pointerMove", @"x": @30, @"y": @50},
+  ]};
+  // Each motion fits separately, but the scroll setup pushes the sum over 300 seconds.
+  for (NSArray *sources in @[@[wheel, other], @[wheel, move]]) {
+    XCTAssertEqual([self pathsUntilFailure:1 actions:sources].count, 0);
+  }
+}
+
 - (void)testMixedFailureReleasesOnlyOutstandingButtons
 {
   NSDictionary *pause = @{@"type": @"pause"};
@@ -166,21 +244,13 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
   ];
   // Fail the move, press, intervening key, release, or final key respectively.
   for (NSUInteger failAt = 1; failAt <= 5; failAt++) {
-    NSError *error = nil;
-    AMFailingActionsSynthesizer *synth = [[AMFailingActionsSynthesizer alloc] initWithActions:actions
-                                                                              forApplication:(id)nil
-                                                                                elementCache:nil
-                                                                                       error:&error];
-    synth.sent = [NSMutableArray array];
-    synth.failAt = failAt;
-    XCTAssertFalse([synth performActionsWithError:&error]);
-    XCTAssertEqual(error.code, NSURLErrorTimedOut);
+    NSArray<XCPointerEventPath *> *sent = [self pathsUntilFailure:failAt actions:actions];
     BOOL needsRelease = failAt >= 2 && failAt <= 4;
-    XCTAssertEqual(synth.sent.count, failAt + (needsRelease ? 1 : 0));
+    XCTAssertEqual(sent.count, failAt + (needsRelease ? 1 : 0));
     if (needsRelease) {
       XCPointerEventPath *expected = [[XCPointerEventPath alloc] initForMouseEvents];
       [expected releaseButton:1 atOffset:0 clickCount:1];
-      XCPointerEvent *last = synth.sent.lastObject.pointerEvents.lastObject;
+      XCPointerEvent *last = sent.lastObject.pointerEvents.lastObject;
       XCPointerEvent *release = expected.pointerEvents.lastObject;
       XCTAssertEqual(last.eventType, release.eventType);
       XCTAssertEqual(last.buttonType, release.buttonType);

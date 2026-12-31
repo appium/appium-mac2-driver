@@ -960,6 +960,15 @@ static void FBTickSchedule(NSArray<NSDictionary<NSString *, id> *> *sources,
   *offsets = result.copy;
 }
 
+static NSTimeInterval FBPathDuration(XCPointerEventPath *path)
+{
+  NSTimeInterval end = 0;
+  for (XCPointerEvent *event in path.pointerEvents) {
+    end = MAX(end, event.offset + event.duration);
+  }
+  return end;
+}
+
 @interface FBW3CTickStep : NSObject
 @property (nonatomic) XCPointerEventPath *path;
 @property (nonatomic) FBBaseActionItem *item;
@@ -1705,9 +1714,7 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
     // The trailing pauses produce no events, but the command must not complete before they are over
     double lastEventEnd = 0;
     for (XCPointerEventPath *eventPath in eventRecord.eventPaths) {
-      for (XCPointerEvent *event in eventPath.pointerEvents) {
-        lastEventEnd = MAX(lastEventEnd, event.offset + event.duration);
-      }
+      lastEventEnd = MAX(lastEventEnd, FBPathDuration(eventPath));
     }
     self.trailingDelay = MAX(0, FBMillisToSeconds(self.tickOffsets.lastObject.doubleValue) - lastEventEnd);
   }
@@ -1822,6 +1829,48 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
   }
 }
 
+// XCTest blocks until a path completes. Send keys before timed motion in the same
+// tick, but never move a key across a button event or an immediate cursor change.
+static NSArray<FBW3CTickStep *> *FBStepsInDispatchOrder(NSArray<FBW3CTickStep *> *steps)
+{
+  if (steps.count < 2) {
+    return steps;
+  }
+  NSMutableArray *ordered = [NSMutableArray arrayWithCapacity:steps.count];
+  NSMutableArray *motions = [NSMutableArray array];
+  for (FBW3CTickStep *step in steps) {
+    FBBaseActionItem *item = step.item;
+    BOOL timedMove = [item isKindOfClass:FBPointerMoveItem.class]
+      && ((FBPointerMoveItem *)item).duration > FB_MIN_EVENT_DURATION * 1000;
+    if (timedMove || [item isKindOfClass:FBWheelScrollItem.class]) {
+      [motions addObject:step];
+      continue;
+    }
+    if (![item isKindOfClass:FBKeyDownItem.class]) {
+      [ordered addObjectsFromArray:motions];
+      [motions removeAllObjects];
+    }
+    [ordered addObject:step];
+  }
+  [ordered addObjectsFromArray:motions];
+  return ordered;
+}
+
+// Native paths run serially, including their positioning events. Pauses overlap
+// that work. Keep this estimate separate from the W3C duration inherited by moves.
+- (double)minimumMixedDurationMs
+{
+  double total = 0;
+  for (NSUInteger tick = 0; tick < self.tickSteps.count; tick++) {
+    double dispatchMs = 0;
+    for (FBW3CTickStep *step in self.tickSteps[tick]) {
+      dispatchMs += FBPathDuration(step.path) * 1000;
+    }
+    total += MAX(dispatchMs, self.tickOffsets[tick + 1].doubleValue - self.tickOffsets[tick].doubleValue);
+  }
+  return total;
+}
+
 - (BOOL)performMixedActionsUntil:(NSTimeInterval)deadline error:(NSError **)error
 {
   NSMutableSet<NSNumber *> *pressedButtons = [NSMutableSet set];
@@ -1829,7 +1878,7 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
   @try {
     for (NSUInteger tick = 0; tick < self.tickSteps.count; tick++) {
       double durationMs = self.tickOffsets[tick + 1].doubleValue - self.tickOffsets[tick].doubleValue;
-      if (![self performSteps:self.tickSteps[tick]
+      if (![self performSteps:FBStepsInDispatchOrder(self.tickSteps[tick])
                    durationMs:durationMs
                      deadline:deadline
                pressedButtons:pressedButtons
@@ -1860,10 +1909,12 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
     return NO;
   }
   // The pauses must fit into the same budget as in the wheel-only requests, and nothing is dispatched otherwise
-  if (nil != self.tickOffsets && ![self verifyTotalDurationMs:self.tickOffsets.lastObject.doubleValue error:error]) {
+  BOOL mixed = eventRecord.eventPaths.count > 1;
+  double minimumMs = mixed ? self.minimumMixedDurationMs : self.tickOffsets.lastObject.doubleValue;
+  if (![self verifyTotalDurationMs:minimumMs error:error]) {
     return NO;
   }
-  if (eventRecord.eventPaths.count > 1) {
+  if (mixed) {
     return [self performMixedActionsUntil:deadline error:error];
   }
   // The building of the record could have spent a part of the budget
@@ -1906,32 +1957,68 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
   return hasWheel;
 }
 
-// Every tick is performed on its own, so the positions of the elements are resolved when the tick starts,
-// and not before the previous scrolls, which could have moved them
-- (BOOL)performWheelActionsWithError:(NSError **)error
+- (nullable NSArray<NSArray<NSDictionary<NSString *, id> *> *> *)validatedWheelSourcesWithError:(NSError **)error
 {
   NSMutableDictionary<NSString *, NSDictionary<NSString *, id> *> *actionsMapping = [NSMutableDictionary new];
   NSArray<NSString *> *actionIds = [self validatedActionIdsWithMapping:actionsMapping error:error];
   if (nil == actionIds) {
-    return NO;
+    return nil;
   }
   NSMutableArray<NSArray<NSDictionary<NSString *, id> *> *> *sources = [NSMutableArray array];
-  NSUInteger ticksCount = 0;
   for (NSString *actionId in actionIds) {
     NSArray<NSDictionary<NSString *, id> *> *items = [self validatedWheelItemsOfAction:actionsMapping[actionId]
                                                                            forActionId:actionId
                                                                                  error:error];
     if (nil == items) {
-      return NO;
+      return nil;
     }
     // Nothing must be dispatched if any of the later items is malformed
     for (NSDictionary<NSString *, id> *item in items) {
       if (!FBValidateWheelItem(item, error)) {
-        return NO;
+        return nil;
       }
     }
     [sources addObject:items];
-    ticksCount = MAX(ticksCount, items.count);
+  }
+  return sources;
+}
+
+static double FBMinimumWheelDurationMs(NSArray<NSArray<NSDictionary<NSString *, id> *> *> *sources,
+                                       NSArray<NSNumber *> *tickBases,
+                                       NSArray<NSNumber *> *tickOffsets)
+{
+  NSUInteger ticksCount = tickBases.count;
+  double minimumMs = tickOffsets.lastObject.doubleValue;
+  if (sources.count > 1) {
+    // Wheel paths must resolve elements at dispatch. Estimate their cost from
+    // the validated items without accessing any elements ahead of their tick.
+    NSMutableArray<NSNumber *> *scrollTimes = [NSMutableArray arrayWithCapacity:ticksCount];
+    for (NSArray *items in sources) {
+      for (NSUInteger tick = 0; tick < items.count; tick++) {
+        if (tick == scrollTimes.count) {
+          [scrollTimes addObject:@0];
+        }
+        if (FBIsScrollItem(items[tick], YES)) {
+          double duration = FBTickItemDurationMs(items[tick], YES, NO, tickBases[tick].doubleValue);
+          scrollTimes[tick] = @(scrollTimes[tick].doubleValue + duration);
+        }
+      }
+    }
+    for (NSUInteger tick = 0; tick < ticksCount; tick++) {
+      double tickMs = tickOffsets[tick + 1].doubleValue - tickOffsets[tick].doubleValue;
+      minimumMs += MAX(0, scrollTimes[tick].doubleValue - tickMs);
+    }
+  }
+  return minimumMs;
+}
+
+// Every tick is performed on its own, so the positions of the elements are resolved when the tick starts,
+// and not before the previous scrolls, which could have moved them
+- (BOOL)performWheelActionsWithError:(NSError **)error
+{
+  NSArray<NSArray<NSDictionary<NSString *, id> *> *> *sources = [self validatedWheelSourcesWithError:error];
+  if (!sources) {
+    return NO;
   }
   NSMutableArray<NSDictionary<NSString *, id> *> *scheduleSources = [NSMutableArray array];
   for (NSArray<NSDictionary<NSString *, id> *> *items in sources) {
@@ -1939,7 +2026,8 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
   }
   NSArray<NSNumber *> *tickBases, *tickOffsets;
   FBTickSchedule(scheduleSources, &tickBases, &tickOffsets);
-  if (![self verifyTotalDurationMs:tickOffsets.lastObject.doubleValue error:error]) {
+  NSUInteger ticksCount = tickBases.count;
+  if (![self verifyTotalDurationMs:FBMinimumWheelDurationMs(sources, tickBases, tickOffsets) error:error]) {
     return NO;
   }
 

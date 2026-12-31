@@ -24,9 +24,16 @@ When several sources pause together, the longest pause determines how long they 
 
 When multiple sources emit input, Mac2 sends each action in a separate XCTest record.
 On macOS, XCTest can report success while delivering only the first input path in a record.
-Actions in the same tick run in source order. A long move or scroll can delay a key press
-in that tick, and two long actions can take longer than the longest one alone.
-The next tick waits for all input and any remaining pause time.
+Within a tick, Mac2 sends keys before scrolls and mouse moves longer than 2 ms.
+For example, a key sharing a tick with a 500 ms drag is sent before the drag starts,
+even if the mouse source comes first. Keys keep their relative order and never cross
+a mouse button press, release, or immediate move (2 ms or less). To type after the
+drag finishes, put the key in the next tick.
+
+Moves and scrolls still run one at a time in source order. The next tick waits for all
+input and any remaining pause time. Mac2 rejects requests whose combined motion time,
+including scroll setup, would exceed the 300-second command budget. Pauses that overlap
+those actions count only for the extra time they add.
 
 This example holds the left mouse button for 250 ms. The second pause shares a tick with
 `pointerDown`, so `pointerUp` waits for it to finish.

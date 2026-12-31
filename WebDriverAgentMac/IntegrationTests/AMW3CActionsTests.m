@@ -477,6 +477,62 @@
   XCTAssertEqualObjects([self eventsFromPad:pad], @[]);
 }
 
+- (void)testKeyPrecedesSimultaneousScroll
+{
+  XCUIElement *pad = [self openActionsPad];
+  CGRect frame = pad.frame;
+  NSArray *sources = @[
+    @{@"type": @"wheel", @"id": @"wheel", @"actions": @[
+      @{@"type": @"scroll", @"x": @(floor(CGRectGetMidX(frame))), @"y": @(floor(CGRectGetMidY(frame))),
+        @"deltaX": @0, @"deltaY": @100, @"duration": @200},
+    ]},
+    @{@"type": @"key", @"id": @"keyboard", @"actions": @[
+      @{@"type": @"keyDown", @"value": @"a"}, @{@"type": @"keyUp", @"value": @"a"},
+    ]},
+  ];
+  NSError *error = nil;
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:sources elementCache:nil error:&error], @"%@", error);
+  NSArray *types = [[self eventsFromPad:pad] valueForKey:@"type"];
+  XCTAssertTrue([types containsObject:@"scroll"], @"%@", types);
+  XCTAssertLessThan([types indexOfObject:@"keyDown"], [types indexOfObject:@"scroll"]);
+}
+
+- (void)testKeySharesDragStartInEitherSourceOrder
+{
+  XCUIElement *pad = [self openActionsPad];
+  NSDictionary *pause = @{@"type": @"pause"};
+  NSDictionary *mouse = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pointerMove", @"origin": pad, @"x": @0, @"y": @0},
+    @{@"type": @"pointerDown", @"button": @0},
+    @{@"type": @"pointerMove", @"origin": @"pointer", @"x": @80, @"y": @0, @"duration": @500},
+    @{@"type": @"pointerUp", @"button": @0},
+  ]};
+  NSDictionary *keyboard = @{@"type": @"key", @"id": @"keyboard", @"actions": @[
+    pause, pause, @{@"type": @"keyDown", @"value": @"a"}, @{@"type": @"keyUp", @"value": @"a"},
+  ]};
+  for (NSArray *sources in @[@[mouse, keyboard], @[keyboard, mouse]]) {
+    [self.testedApplication.buttons[@"Reset events"].firstMatch click];
+    NSError *error = nil;
+    XCTAssertTrue([self.testedApplication fb_performW3CActions:sources elementCache:nil error:&error], @"%@", error);
+    NSArray *events = [self eventsFromPad:pad];
+    NSArray *types = [events valueForKey:@"type"];
+    NSUInteger key = [types indexOfObject:@"keyDown"];
+    NSUInteger drag = [types indexOfObject:@"drag"];
+    XCTAssertTrue(key != NSNotFound && drag != NSNotFound, @"%@", types);
+    if (key == NSNotFound || drag == NSNotFound) {
+      return;
+    }
+    double start = [events.firstObject[@"timeMs"] doubleValue];
+    double keyDelay = [events[key][@"timeMs"] doubleValue] - start;
+    double held = [events.lastObject[@"timeMs"] doubleValue] - start;
+    XCTAssertLessThan(keyDelay, 250, @"Key arrived %.1f ms into a 500 ms drag", keyDelay);
+    XCTAssertEqualObjects(types.firstObject, @"down");
+    XCTAssertEqualObjects(types.lastObject, @"up");
+    XCTAssertLessThan(key, drag);
+    XCTAssertGreaterThanOrEqual(held, 450);
+  }
+}
+
 - (void)testMixedRelativeDragInheritsTickDuration
 {
   XCUIElement *pad = [self openActionsPad];
