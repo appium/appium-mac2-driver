@@ -41,6 +41,9 @@ This example holds the left mouse button for 250 ms. The second pause shares a t
 
 ## Pointer Gestures
 
+A mouse sequence can start or end with pauses, or contain only pauses. A leading pause
+does not set a cursor position. Use a viewport or element origin for the first move.
+
 When specified, `pointerMove.duration` must be a non-negative JSON integer in milliseconds.
 A `pointerMove` without a `duration` uses the longest explicit duration in the same tick.
 Set `duration` to `0` to request the fastest move even if another source pauses.

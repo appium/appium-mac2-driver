@@ -167,21 +167,6 @@
     },
     ],
 
-    // Chain element where action items start with an incorrect item
-    @[@{
-        @"type": @"pointer",
-        @"id": @"finger1",
-        @"parameters": @{@"pointerType": @"mouse"},
-        @"actions": @[
-            @{@"type": @"pause", @"duration": @100},
-            @{@"type": @"pointerMove", @"duration": @1, @"x": @1, @"y": @1},
-            @{@"type": @"pointerDown"},
-            @{@"type": @"pause", @"duration": @100},
-            @{@"type": @"pointerUp"},
-        ],
-    },
-    ],
-
     // Chain element where pointerMove action item does not contain coordinates
     @[@{
         @"type": @"pointer",
@@ -352,6 +337,7 @@
   NSArray *gesture = @[@{
     @"type": @"pointer", @"id": @"mouse", @"parameters": @{@"pointerType": @"mouse"},
     @"actions": @[
+      @{@"type": @"pause", @"duration": @50},
       @{@"type": @"pointerMove", @"origin": pad, @"x": @-30, @"y": @0},
       @{@"type": @"pointerMove", @"origin": @"pointer", @"duration": @0, @"x": @30, @"y": @0},
       @{@"type": @"pointerDown", @"button": @0},

@@ -206,6 +206,14 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
 
 @end
 
+// XCTest appends an end marker to each move. Adding seconds (0.05 + 0.002) can
+// round above the next tick converted from milliseconds (52 / 1000).
+static NSTimeInterval FBMouseEventOffset(XCPointerEventPath *path, double offsetMs)
+{
+  XCPointerEvent *last = path.pointerEvents.lastObject;
+  return MAX(FBMillisToSeconds(offsetMs), last.offset + last.duration);
+}
+
 @implementation FBPointerDownItem
 
 
@@ -245,7 +253,7 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
   }
 
   [result pressButton:self.button.unsignedIntValue
-             atOffset:FBMillisToSeconds(self.offset)
+             atOffset:FBMouseEventOffset(result, self.offset)
            clickCount:1];
   return nil == eventPath ? @[result] : @[];
 }
@@ -389,11 +397,11 @@ static BOOL FBValidateActionDuration(NSDictionary<NSString *, id> *actionItem, N
   if (nil != dragButton) {
     [eventPath dragWithButton:dragButton.unsignedIntValue
                       toPoint:self.atPosition
-                     atOffset:FBMillisToSeconds(self.offset)
+                     atOffset:FBMouseEventOffset(eventPath, self.offset)
                      duration:FBMillisToSeconds(self.duration)];
   } else {
     [eventPath moveMouseToPoint:self.atPosition
-                       atOffset:FBMillisToSeconds(self.offset)
+                       atOffset:FBMouseEventOffset(eventPath, self.offset)
                        duration:FBMillisToSeconds(self.duration)];
   }
 
@@ -460,7 +468,7 @@ static BOOL FBValidateActionDuration(NSDictionary<NSString *, id> *actionItem, N
   }
 
   [eventPath releaseButton:self.button.unsignedIntValue
-                  atOffset:FBMillisToSeconds(self.offset)
+                  atOffset:FBMouseEventOffset(eventPath, self.offset)
                 clickCount:1];
   return @[];
 }
@@ -1047,7 +1055,7 @@ static void FBTickSchedule(NSArray<NSDictionary<NSString *, id> *> *sources,
 
 @interface FBW3CActionsSynthesizer ()
 
-/*! Start offsets of the ticks in ms and the total duration as the last value. Set for wheel, none or multi-source requests */
+/*! Start offsets of the ticks in ms and the total duration as the last value. Set unless a single keyboard uses its own dispatcher */
 @property (nullable, nonatomic) NSArray<NSNumber *> *tickOffsets;
 @property (nullable, nonatomic) NSArray<NSNumber *> *tickBaseDurations;
 @property (nonatomic) NSTimeInterval trailingDelay;
@@ -1251,6 +1259,11 @@ static void FBTickSchedule(NSArray<NSDictionary<NSString *, id> *> *sources,
       return nil;
     }
 
+    // Leading pauses advance the clock but cannot provide a position for a later relative move.
+    if (chain.items.count == 0 && gestureItemClass == FBPointerPauseItem.class) {
+      tick++;
+      continue;
+    }
     double tickBase = tick < self.tickBaseDurations.count ? self.tickBaseDurations[tick].doubleValue : 0;
     [self alignChain:chain toTick:tick++];
     FBW3CGestureItem *gestureItem = [[gestureItemClass alloc] initWithActionItem:FBItemWithInheritedDuration(actionItem, tickBase)
@@ -1265,6 +1278,9 @@ static void FBTickSchedule(NSArray<NSDictionary<NSString *, id> *> *sources,
     [chain addItem:gestureItem];
   }
 
+  if (tick > 0 && chain.items.count == 0) {
+    return @[];
+  }
   return [chain asEventPathsWithError:error];
 }
 
@@ -1677,13 +1693,14 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
         return nil;
       }
     }
+    // Empty sources still reserve their id even though they contribute no ticks.
+    actionsMapping[actionId] = action;
     if (0 == actionItems.count) {
       [FBLogger logFmt:@"Action items in the action id '%@' had an empty array. Skipping the action.", actionId];
       continue;
     }
 
     [actionIds addObject:actionId];
-    [actionsMapping setObject:action forKey:actionId];
   }
   return actionIds.copy;
 }
@@ -1738,7 +1755,7 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
     if ((!isNone && !isWheel && !isKey && ![actionType isEqual:FB_ACTION_TYPE_POINTER]) || ![actionItems isKindOfClass:NSArray.class]) {
       continue;
     }
-    needsSchedule |= isWheel || isNone;
+    needsSchedule |= !isKey;
     NSArray *items = isNone ? actionItems : [self preprocessedActionItemsWith:actionItems];
     [sources addObject:@{@"items": items, @"wheel": @(isWheel), @"key": @(isKey)}];
   }
