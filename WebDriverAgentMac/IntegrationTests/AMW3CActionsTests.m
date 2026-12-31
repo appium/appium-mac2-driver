@@ -317,6 +317,7 @@
   NSNumber *aKeyCode = reference.firstObject[@"keyCode"];
   XCTAssertNotNil(aKeyCode);
   [self.testedApplication.buttons[@"Reset events"].firstMatch click];
+  XCTAssertEqualObjects(pad.value, @"[]");
 
   NSArray *keys = @[@{
     @"type": @"key", @"id": @"keyboard",
