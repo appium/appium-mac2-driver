@@ -27,6 +27,9 @@
 
 // Higher speeds can lose UTF-16 units when XCTest enters Unicode text on macOS.
 static const NSUInteger FB_TYPING_SPEED = 10;
+// Bound work submitted before the next deadline check. Hex input takes
+// four keystrokes per UTF-16 unit. Never split a composed character.
+static const NSUInteger FB_MAX_TEXT_UNITS_PER_BATCH = 16;
 
 // XCTest does not accept events that last 1ms or less
 static const NSTimeInterval FB_MIN_EVENT_DURATION = 0.002;
@@ -1493,6 +1496,49 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
   return @{FB_KEY_ACTIONS: merged};
 }
 
+// XCTest may switch between Unicode Hex Input and a layout-specific dead
+// key sequence for each text record. Keep consecutive literal taps together
+// to reduce layout switches. Only consume matching down/up pairs.
+static NSString *FBUnicodeTap(NSArray<FBW3CKeyItem *> *items, NSUInteger index)
+{
+  if (index + 1 >= items.count || ![items[index] isKindOfClass:FBKeyDownItem.class]
+      || ![items[index + 1] isKindOfClass:FBKeyUpItem.class]) {
+    return nil;
+  }
+  NSString *value = ((FBKeyDownItem *)items[index]).value;
+  if (![value isEqualToString:((FBKeyUpItem *)items[index + 1]).value]
+      || (value.length == 1 && [value characterAtIndex:0] <= 0x7F)
+      || nil != AMToMetaModifier(value) || nil != AMToSpecialKey(value)) {
+    return nil;
+  }
+  return value.precomposedStringWithCanonicalMapping;
+}
+
+// Leave the index on the last key down consumed. Its matching key up
+// needs no event because XCTest already releases each literal key.
+static XCPointerEventPath *FBKeyPressPath(NSArray<FBW3CKeyItem *> *items, NSUInteger *index, NSUInteger modifiers)
+{
+  NSUInteger start = *index;
+  NSMutableString *text = modifiers == 0 ? [FBUnicodeTap(items, start) mutableCopy] : nil;
+  while (nil != text) {
+    NSString *next = FBUnicodeTap(items, *index + 2);
+    if (nil == next || text.length + next.length > FB_MAX_TEXT_UNITS_PER_BATCH) {
+      break;
+    }
+    [text appendString:next];
+    *index += 2;
+  }
+  if (start == *index) {
+    FBKeyDownItem *key = (FBKeyDownItem *)items[start];
+    key.offset = 0;
+    return [key typeKey:key.value inEventPath:nil modifiers:modifiers];
+  }
+  // Leave one typing interval for the initial input source switch.
+  XCPointerEventPath *path = [[XCPointerEventPath alloc] initForTextInput];
+  [path typeText:text atOffset:1.0 / FB_TYPING_SPEED typingSpeed:FB_TYPING_SPEED shouldRedact:NO];
+  return path;
+}
+
 - (nullable NSArray<FBKeyActionStep *> *)keyActionStepsWithError:(NSError **)error
 {
   NSMutableDictionary<NSString *, NSDictionary<NSString *, id> *> *actionsMapping = [NSMutableDictionary new];
@@ -1528,16 +1574,21 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
   if (nil == chain) {
     return nil;
   }
-  NSArray<FBW3CKeyItem *> *items = chain.items.copy;
+  return [self stepsForKeyItems:chain.items.copy actionId:actionId error:error];
+}
 
-  // Every key is typed in its own record, because XCTest calculates modifier key events for the whole
-  // record upfront, which makes multi-key records unreliable. Held modifiers survive between the records
-  // thanks to the persistent state.
+- (nullable NSArray<FBKeyActionStep *> *)stepsForKeyItems:(NSArray<FBW3CKeyItem *> *)items
+                                                 actionId:(NSString *)actionId
+                                                    error:(NSError **)error
+{
+  // Keep modifier changes in separate records. XCTest calculates modifier
+  // events for a whole record upfront. Persistent state holds them across records.
   NSMutableArray<FBKeyActionStep *> *result = [NSMutableArray array];
   NSUInteger heldModifiers = 0;
   NSMutableSet<NSString *> *pressedModifierKeys = [NSMutableSet set];
   double totalPausesMs = 0;
-  for (FBW3CKeyItem *item in items) {
+  for (NSUInteger i = 0; i < items.count; i++) {
+    FBW3CKeyItem *item = items[i];
     FBKeyActionStep *step = [FBKeyActionStep new];
     if ([item isKindOfClass:FBKeyPauseItem.class]) {
       double durationMs = ((FBKeyPauseItem *)item).duration;
@@ -1567,10 +1618,7 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
       step.endsPersistentState = 0 == newModifiers;
       heldModifiers = newModifiers;
     } else if (isKeyDown) {
-      // Keys are typed on key down with the modifiers pressed at that moment.
-      // The records are performed one after another, so the offset must be relative to the record
-      item.offset = 0;
-      XCPointerEventPath *path = [item typeKey:value inEventPath:nil modifiers:heldModifiers];
+      XCPointerEventPath *path = FBKeyPressPath(items, &i, heldModifiers);
       if (0 == path.pointerEvents.count) {
         continue;
       }

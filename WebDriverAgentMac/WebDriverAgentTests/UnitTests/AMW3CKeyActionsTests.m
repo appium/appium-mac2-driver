@@ -57,7 +57,7 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
 
 @implementation AMW3CKeyActionsTests
 
-// Compact representation of the performed steps: 'delay:sec', 'mod:flags' or 'key@flags'
+// Compact representation of steps: 'delay:sec', 'mod:flags', 'text:string' or 'key@flags'
 - (nullable NSArray<NSString *> *)planForItems:(NSArray<NSDictionary<NSString *, id> *> *)items
                                          error:(NSError **)error
 {
@@ -83,6 +83,10 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
     }
     for (XCPointerEventPath *path in step.record.eventPaths) {
       for (XCPointerEvent *event in path.pointerEvents) {
+        if (event.string != nil) {
+          [result addObject:[@"text:" stringByAppendingString:event.string]];
+          continue;
+        }
         [result addObject:nil == event.key
          ? [NSString stringWithFormat:@"mod:%@", @(event.keyModifierFlags)]
          : [NSString stringWithFormat:@"%@@%@", event.key, @(event.keyModifierFlags)]];
@@ -418,6 +422,47 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
       XCTAssertEqual(last.buttonType, release.buttonType);
     }
   }
+}
+
+- (void)testAdjacentUnicodeTapsShareOneTextEvent
+{
+  [self assertItems:@[Down(@"🚀"), Up(@"🚀"), Down(@"e\u0301"), Up(@"e\u0301"), Down(@"日"), Up(@"日")]
+               plan:@[@"text:🚀é日"]];
+}
+
+- (void)testUnicodeBatchesDoNotSplitSurrogatePairs
+{
+  NSMutableArray *items = [NSMutableArray array];
+  for (NSUInteger i = 0; i < 15; i++) {
+    [items addObjectsFromArray:@[Down(@"日"), Up(@"日")]];
+  }
+  [items addObjectsFromArray:@[Down(@"🚀"), Up(@"🚀"), Down(@"é"), Up(@"é")]];
+  NSString *prefix = [@"" stringByPaddingToLength:15 withString:@"日" startingAtIndex:0];
+  [self assertItems:items plan:@[[@"text:" stringByAppendingString:prefix], @"text:🚀é"]];
+}
+
+- (void)testUnicodeTapsRespectConcurrentNonePause
+{
+  NSDictionary *keyboard = @{@"type": @"key", @"id": @"keys", @"actions": @[
+    Down(@"🚀"), Up(@"🚀"), Down(@"é"), Up(@"é"), Down(@"日"), Up(@"日")]};
+  NSDictionary *clock = @{@"type": @"none", @"id": @"clock", @"actions": @[
+    @{@"type": @"pause"}, @{@"type": @"pause", @"duration": @250}]};
+  NSError *error = nil;
+  NSArray *plan = [self planForActions:@[keyboard, clock] error:&error];
+  XCTAssertEqualObjects(plan, (@[@"text:🚀", @"delay:0.25", @"text:é日"]), @"%@", error);
+}
+
+- (void)testUnicodeTapsRespectKeyAndPauseBoundaries
+{
+  NSString *shift = @"\uE008";
+  NSString *held = [NSString stringWithFormat:@"mod:%@", @(XCUIKeyModifierShift)];
+  [self assertItems:@[Down(@"日"), Up(@"日"), @{@"type": @"pause"}, Down(@"é"), Up(@"é"),
+                      Down(@"a"), Up(@"a"), Down(@"日"), Up(@"日"),
+                      Down(shift), Down(@"é"), Up(@"é"), Down(@"日"), Up(@"日"), Up(shift)]
+               plan:@[@"text:日", @"delay:0", @"text:é", @"a@0", @"text:日",
+                      held, @"text:é", @"text:日", @"mod:0"]];
+  [self assertItems:@[Down(@"日"), Down(@"é"), Up(@"日"), Up(@"é")]
+               plan:@[@"text:日", @"text:é"]];
 }
 
 - (void)testUnicodeKeysKeepTheirEntireComposedCharacter
