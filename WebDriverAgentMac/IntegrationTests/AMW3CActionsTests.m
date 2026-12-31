@@ -276,6 +276,93 @@
   }
 }
 
+- (XCUIElement *)openActionsPad
+{
+  [self.testedApplication.radioButtons[@"Actions"].firstMatch click];
+  __weak typeof(self) weakSelf = self;
+  [self addTeardownBlock:^{
+    [weakSelf switchToButtonsTab];
+  }];
+  XCUIElement *pad = self.testedApplication.groups[@"actionsPad"].firstMatch;
+  XCTAssertTrue([pad waitForExistenceWithTimeout:5]);
+  [self.testedApplication.buttons[@"Reset events"].firstMatch click];
+  XCTAssertEqualObjects(pad.value, @"[]");
+  return pad;
+}
+
+- (NSArray<NSDictionary *> *)eventsFromPad:(XCUIElement *)pad
+{
+  NSError *error = nil;
+  NSData *data = [pad.value dataUsingEncoding:NSUTF8StringEncoding];
+  NSArray *events = [NSJSONSerialization JSONObjectWithData:data options:0 error:&error];
+  XCTAssertNotNil(events, @"%@", error);
+  return events;
+}
+
+- (void)testRecordedKeysAndScroll
+{
+  XCUIElement *pad = [self openActionsPad];
+  // Use XCTest directly as the reference. The physical code for "a" is
+  // 0 on ABC, but it can differ on other keyboard layouts.
+  [pad typeKey:@"a" modifierFlags:XCUIKeyModifierNone];
+  NSArray *reference = [self eventsFromPad:pad];
+  XCTAssertEqualObjects([reference valueForKey:@"type"], (@[@"keyDown", @"keyUp"]), @"%@", reference);
+  NSNumber *aKeyCode = reference.firstObject[@"keyCode"];
+  XCTAssertNotNil(aKeyCode);
+  [self.testedApplication.buttons[@"Reset events"].firstMatch click];
+  XCTAssertEqualObjects(pad.value, @"[]");
+
+  NSArray *keys = @[@{
+    @"type": @"key", @"id": @"keyboard",
+    @"actions": @[@{@"type": @"keyDown", @"value": @"a"}, @{@"type": @"keyUp", @"value": @"a"}],
+  }];
+  NSError *error = nil;
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:keys elementCache:nil error:&error], @"%@", error);
+  NSArray *events = [self eventsFromPad:pad];
+  XCTAssertEqualObjects([events valueForKey:@"type"], (@[@"keyDown", @"keyUp"]), @"%@", events);
+  XCTAssertEqualObjects(events.firstObject[@"keyCode"], aKeyCode, @"%@", events);
+  XCTAssertEqualObjects(events.lastObject[@"keyCode"], aKeyCode, @"%@", events);
+
+  CGRect frame = pad.frame;
+  NSArray *wheel = @[@{
+    @"type": @"wheel", @"id": @"wheel",
+    @"actions": @[@{@"type": @"scroll", @"x": @(floor(CGRectGetMidX(frame))), @"y": @(floor(CGRectGetMidY(frame))),
+                    @"deltaX": @0, @"deltaY": @100, @"duration": @100}],
+  }];
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:wheel elementCache:nil error:&error], @"%@", error);
+  NSPredicate *scroll = [NSPredicate predicateWithFormat:@"type == 'scroll' AND deltaY != 0"];
+  NSArray *scrolls = [[self eventsFromPad:pad] filteredArrayUsingPredicate:scroll];
+  XCTAssertGreaterThan(scrolls.count, 0);
+  // W3C positive Y maps to negative native scroll deltas.
+  for (NSDictionary *event in scrolls) {
+    XCTAssertLessThan([event[@"deltaY"] doubleValue], 0.0, @"%@", scrolls);
+  }
+}
+
+- (void)testRecordedMouseClick
+{
+  XCUIElement *pad = [self openActionsPad];
+  NSArray *gesture = @[@{
+    @"type": @"pointer", @"id": @"mouse", @"parameters": @{@"pointerType": @"mouse"},
+    @"actions": @[
+      @{@"type": @"pointerMove", @"origin": pad, @"duration": @10, @"x": @0, @"y": @0},
+      @{@"type": @"pointerDown", @"button": @0},
+      @{@"type": @"pause", @"duration": @150},
+      @{@"type": @"pointerUp", @"button": @0},
+    ],
+  }];
+  NSError *error = nil;
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:gesture elementCache:nil error:&error], @"%@", error);
+  NSArray *events = [self eventsFromPad:pad];
+  XCTAssertEqualObjects([events valueForKey:@"type"], (@[@"down", @"up"]));
+  XCTAssertEqualObjects(events.firstObject[@"button"], @0);
+  XCTAssertEqualWithAccuracy([events.firstObject[@"x"] doubleValue], CGRectGetWidth(pad.frame) / 2, 2);
+  XCTAssertEqualWithAccuracy([events.firstObject[@"y"] doubleValue], CGRectGetHeight(pad.frame) / 2, 2);
+  XCTAssertGreaterThan([events.lastObject[@"timeMs"] doubleValue], [events.firstObject[@"timeMs"] doubleValue]);
+  [self.testedApplication.buttons[@"Reset events"].firstMatch click];
+  XCTAssertEqualObjects(pad.value, @"[]");
+}
+
 - (void)testClick
 {
   [self switchToButtonsTab];
