@@ -135,6 +135,20 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
   return [synthesizer synthesizeWithError:error];
 }
 
+- (void)testUnicodeKeysKeepTheirEntireComposedCharacter
+{
+  for (NSString *value in @[@"🚀", @"e\u0301", @"👩‍💻", @"日"]) {
+    NSError *error = nil;
+    NSArray *keys = @[Down(value), Up(value)];
+    XCSynthesizedEventRecord *record = [self mixedRecordForKeys:keys error:&error];
+    XCTAssertNotNil(record, @"%@", error);
+    XCPointerEventPath *path = record.eventPaths.firstObject;
+    XCPointerEvent *event = path.pointerEvents.firstObject;
+    XCTAssertEqualObjects(event.string, value);
+    XCTAssertEqual(path.pointerEvents.count, 1);
+  }
+}
+
 - (void)testMixedKeysUseThePressTickAndItsModifiers
 {
   NSString *shift = @"\uE008";

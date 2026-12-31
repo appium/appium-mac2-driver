@@ -671,28 +671,13 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
     return result;
   }
 
-  NSUInteger len = [value length];
-  unichar buffer[len + 1];
-  [value getCharacters:buffer range:NSMakeRange(0, len)];
-  for (int i = 0; i < 1; i++) {
-    unichar charCode = buffer[i];
-    NSString *oneChar = [NSString stringWithFormat:@"%C", charCode];
-    // 0x7F is the end of the first half of the ASCII table, where (almoust) all
-    // chars have their own key representations
-    if (charCode <= 0x7F) {
-      [result typeKey:oneChar
-            modifiers:modifiers
-             atOffset:offsetSeconds];
-    } else {
-      // The typeText API does not respect modifiers
-      // while the typeKey API can only enter keys
-      [result typeText:oneChar
-              atOffset:offsetSeconds
-           typingSpeed:FB_TYPING_SPEED
-          shouldRedact:NO];
-    }
+  if (value.length == 1 && [value characterAtIndex:0] <= 0x7F) {
+    [result typeKey:value modifiers:modifiers atOffset:offsetSeconds];
+  } else {
+    // FBRequireValue already extracted one composed character. Keep all of its UTF-16 units.
+    // XCTest types Unicode text literally without applying modifier flags.
+    [result typeText:value atOffset:offsetSeconds typingSpeed:FB_TYPING_SPEED shouldRedact:NO];
   }
-
   return result;
 }
 

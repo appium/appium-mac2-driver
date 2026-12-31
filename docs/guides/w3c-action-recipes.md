@@ -127,8 +127,7 @@ In general, any `pointerMove` action while the cursor is not depressed (not prec
 
 ## Key Presses
 
-Key presses require using the `key` input source. Each key press requires two events: a `keyDown`
-event, followed by a `keyUp` event.
+Use a `key` input source. Send one or more `keyDown` events for a key and release it with `keyUp`.
 
 The following values are supported as key modifiers:
 
@@ -162,10 +161,12 @@ is valid, as the trailing `keyUp` of Shift is still accepted.
 Mac2 types regular keys on `keyDown`, including when a `pointer` or `wheel` source shares
 the request. Each repeated `keyDown` types the key again. A single `keyUp` releases it.
 For example, `Shift↓ a↓ Shift↑ a↑` types `A` because Shift was down when the letter was pressed.
+If a click changes focus, put `keyDown` in a tick after the click to type into the new field.
 
 Use a single keyboard source, optionally with `none` sources, to hold modifiers between
-events. When combining keyboard and mouse input, Mac2 applies the active modifiers to
-individual keystrokes. It does not hold them across mouse events.
+events. In mixed requests, XCTest can handle modifiers less reliably across multiple keys.
+Mac2 applies modifiers to individual ASCII and special keys without holding them across
+mouse events. XCTest enters non-ASCII text literally, including emoji and combining marks.
 
 ## Scrolling
 
