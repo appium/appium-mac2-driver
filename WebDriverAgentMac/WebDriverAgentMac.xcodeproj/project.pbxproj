@@ -183,6 +183,7 @@
 		71AA30BF25EFF81900151CED /* AMKeyboardUtils.h in Headers */ = {isa = PBXBuildFile; fileRef = 71AA30BD25EFF81900151CED /* AMKeyboardUtils.h */; };
 		71AA30C025EFF81900151CED /* AMKeyboardUtils.m in Sources */ = {isa = PBXBuildFile; fileRef = 71AA30BE25EFF81900151CED /* AMKeyboardUtils.m */; };
 		71AB00012BD1345000997FF4 /* WebViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 71AB00002BD1345000997FF4 /* WebViewController.m */; };
+		71AC00012BD1345000997FF4 /* ActionsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 71AC00002BD1345000997FF4 /* ActionsViewController.m */; };
 		71AB00042BD1345000997FF4 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 71AB00032BD1345000997FF4 /* WebKit.framework */; };
 		71B00E8E2566D4BA0010DA73 /* AMIntegrationTestCase.m in Sources */ = {isa = PBXBuildFile; fileRef = 71B00E8D2566D4BA0010DA73 /* AMIntegrationTestCase.m */; };
 		71B00E9B2566D7B00010DA73 /* WebDriverAgentLib.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7199B3AB2565B122000B5C51 /* WebDriverAgentLib.framework */; };
@@ -452,6 +453,7 @@
 		71AA30BD25EFF81900151CED /* AMKeyboardUtils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AMKeyboardUtils.h; sourceTree = "<group>"; };
 		71AA30BE25EFF81900151CED /* AMKeyboardUtils.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AMKeyboardUtils.m; sourceTree = "<group>"; };
 		71AB00002BD1345000997FF4 /* WebViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WebViewController.m; sourceTree = "<group>"; };
+		71AC00002BD1345000997FF4 /* ActionsViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ActionsViewController.m; sourceTree = "<group>"; };
 		71AB00022BD1345000997FF4 /* WebViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WebViewController.h; sourceTree = "<group>"; };
 		71AB00032BD1345000997FF4 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
 		71B00E8B2566D4B90010DA73 /* IntegrationTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = IntegrationTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -563,6 +565,7 @@
 				71688A9A256461ED0007F55B /* ViewController.m */,
 				71AB00022BD1345000997FF4 /* WebViewController.h */,
 				71AB00002BD1345000997FF4 /* WebViewController.m */,
+				71AC00002BD1345000997FF4 /* ActionsViewController.m */,
 				71688A9C256461F00007F55B /* Assets.xcassets */,
 				71688A9E256461F00007F55B /* Main.storyboard */,
 				71688AA1256461F00007F55B /* Info.plist */,
@@ -1180,6 +1183,7 @@
 			files = (
 				71688A9B256461ED0007F55B /* ViewController.m in Sources */,
 				71AB00012BD1345000997FF4 /* WebViewController.m in Sources */,
+				71AC00012BD1345000997FF4 /* ActionsViewController.m in Sources */,
 				71688AA3256461F00007F55B /* main.m in Sources */,
 				71688A98256461ED0007F55B /* AppDelegate.m in Sources */,
 			);

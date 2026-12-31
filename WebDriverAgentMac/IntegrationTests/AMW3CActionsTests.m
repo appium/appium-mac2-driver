@@ -276,6 +276,40 @@
   }
 }
 
+- (void)testRecordedMouseClick
+{
+  [self.testedApplication.radioButtons[@"Actions"].firstMatch click];
+  __weak typeof(self) weakSelf = self;
+  [self addTeardownBlock:^{
+    [weakSelf switchToButtonsTab];
+  }];
+  XCUIElement *pad = self.testedApplication.groups[@"actionsPad"].firstMatch;
+  XCTAssertTrue([pad waitForExistenceWithTimeout:5]);
+  [self.testedApplication.buttons[@"Reset events"].firstMatch click];
+  XCTAssertEqualObjects(pad.value, @"[]");
+
+  NSArray *gesture = @[@{
+    @"type": @"pointer", @"id": @"mouse", @"parameters": @{@"pointerType": @"mouse"},
+    @"actions": @[
+      @{@"type": @"pointerMove", @"origin": pad, @"duration": @10, @"x": @0, @"y": @0},
+      @{@"type": @"pointerDown", @"button": @0},
+      @{@"type": @"pause", @"duration": @150},
+      @{@"type": @"pointerUp", @"button": @0},
+    ],
+  }];
+  NSError *error = nil;
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:gesture elementCache:nil error:&error], @"%@", error);
+  NSData *data = [pad.value dataUsingEncoding:NSUTF8StringEncoding];
+  NSArray *events = [NSJSONSerialization JSONObjectWithData:data options:0 error:&error];
+  XCTAssertEqualObjects([events valueForKey:@"type"], (@[@"down", @"up"]));
+  XCTAssertEqualObjects(events.firstObject[@"button"], @0);
+  XCTAssertEqualWithAccuracy([events.firstObject[@"x"] doubleValue], CGRectGetWidth(pad.frame) / 2, 2);
+  XCTAssertEqualWithAccuracy([events.firstObject[@"y"] doubleValue], CGRectGetHeight(pad.frame) / 2, 2);
+  XCTAssertGreaterThan([events.lastObject[@"timeMs"] doubleValue], [events.firstObject[@"timeMs"] doubleValue]);
+  [self.testedApplication.buttons[@"Reset events"].firstMatch click];
+  XCTAssertEqualObjects(pad.value, @"[]");
+}
+
 - (void)testClick
 {
   [self switchToButtonsTab];
