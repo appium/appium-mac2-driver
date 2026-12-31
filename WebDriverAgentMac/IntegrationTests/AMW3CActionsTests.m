@@ -276,7 +276,7 @@
   }
 }
 
-- (void)testRecordedMouseClick
+- (XCUIElement *)openActionsPad
 {
   [self.testedApplication.radioButtons[@"Actions"].firstMatch click];
   __weak typeof(self) weakSelf = self;
@@ -287,7 +287,46 @@
   XCTAssertTrue([pad waitForExistenceWithTimeout:5]);
   [self.testedApplication.buttons[@"Reset events"].firstMatch click];
   XCTAssertEqualObjects(pad.value, @"[]");
+  return pad;
+}
 
+- (NSArray<NSDictionary *> *)eventsFromPad:(XCUIElement *)pad
+{
+  NSError *error = nil;
+  NSData *data = [pad.value dataUsingEncoding:NSUTF8StringEncoding];
+  NSArray *events = [NSJSONSerialization JSONObjectWithData:data options:0 error:&error];
+  XCTAssertNotNil(events, @"%@", error);
+  return events;
+}
+
+- (void)testRecordedKeysAndScroll
+{
+  XCUIElement *pad = [self openActionsPad];
+  NSArray *keys = @[@{
+    @"type": @"key", @"id": @"keyboard",
+    @"actions": @[@{@"type": @"keyDown", @"value": @"a"}, @{@"type": @"keyUp", @"value": @"a"}],
+  }];
+  NSError *error = nil;
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:keys elementCache:nil error:&error], @"%@", error);
+  NSArray *events = [self eventsFromPad:pad];
+  XCTAssertTrue([[events valueForKey:@"type"] containsObject:@"keyDown"], @"%@", events);
+  XCTAssertTrue([[events valueForKey:@"type"] containsObject:@"keyUp"], @"%@", events);
+
+  CGRect frame = pad.frame;
+  NSArray *wheel = @[@{
+    @"type": @"wheel", @"id": @"wheel",
+    @"actions": @[@{@"type": @"scroll", @"x": @(floor(CGRectGetMidX(frame))), @"y": @(floor(CGRectGetMidY(frame))),
+                    @"deltaX": @0, @"deltaY": @100, @"duration": @100}],
+  }];
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:wheel elementCache:nil error:&error], @"%@", error);
+  NSPredicate *scroll = [NSPredicate predicateWithFormat:@"type == 'scroll' AND deltaY != 0"];
+  NSArray *scrolls = [[self eventsFromPad:pad] filteredArrayUsingPredicate:scroll];
+  XCTAssertGreaterThan(scrolls.count, 0);
+}
+
+- (void)testRecordedMouseClick
+{
+  XCUIElement *pad = [self openActionsPad];
   NSArray *gesture = @[@{
     @"type": @"pointer", @"id": @"mouse", @"parameters": @{@"pointerType": @"mouse"},
     @"actions": @[
@@ -299,8 +338,7 @@
   }];
   NSError *error = nil;
   XCTAssertTrue([self.testedApplication fb_performW3CActions:gesture elementCache:nil error:&error], @"%@", error);
-  NSData *data = [pad.value dataUsingEncoding:NSUTF8StringEncoding];
-  NSArray *events = [NSJSONSerialization JSONObjectWithData:data options:0 error:&error];
+  NSArray *events = [self eventsFromPad:pad];
   XCTAssertEqualObjects([events valueForKey:@"type"], (@[@"down", @"up"]));
   XCTAssertEqualObjects(events.firstObject[@"button"], @0);
   XCTAssertEqualWithAccuracy([events.firstObject[@"x"] doubleValue], CGRectGetWidth(pad.frame) / 2, 2);
