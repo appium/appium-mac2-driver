@@ -25,8 +25,8 @@
 #import "XCSynthesizedEventRecord.h"
 
 
-// Only values below 10 change the typing duration on macOS, and zero is not allowed
-static const NSUInteger FB_TYPING_SPEED = 60;
+// Higher speeds can lose UTF-16 units when XCTest enters Unicode text on macOS.
+static const NSUInteger FB_TYPING_SPEED = 10;
 
 // XCTest does not accept events that last 1ms or less
 static const NSTimeInterval FB_MIN_EVENT_DURATION = 0.002;
@@ -123,6 +123,8 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
 @end
 
 @interface FBKeyDownItem : FBW3CKeyItem
+
+@property (nonatomic) NSUInteger modifiers;
 
 @property (readonly, nonatomic) NSString *value;
 
@@ -674,9 +676,9 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
   if (value.length == 1 && [value characterAtIndex:0] <= 0x7F) {
     [result typeKey:value modifiers:modifiers atOffset:offsetSeconds];
   } else {
-    // FBRequireValue already extracted one composed character. Keep all of its UTF-16 units.
+    // XCTest drops the accent in decomposed input such as e + U+0301.
     // XCTest types Unicode text literally without applying modifier flags.
-    [result typeText:value atOffset:offsetSeconds typingSpeed:FB_TYPING_SPEED shouldRedact:NO];
+    [result typeText:value.precomposedStringWithCanonicalMapping atOffset:offsetSeconds typingSpeed:FB_TYPING_SPEED shouldRedact:NO];
   }
   return result;
 }
@@ -820,8 +822,8 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
   [self.items addObject:item];
 }
 
-// Mixed input sources share a single XCTest record. Track modifier changes in tick
-// order and type each regular key at its down offset, including repeated presses.
+// Track modifier changes in tick order and type each key at its down offset.
+// Retain the flags for dispatch across separate XCTest records.
 - (NSArray<XCPointerEventPath *> *)asEventPathsWithError:(NSError **)error
 {
   NSMutableSet<NSString *> *pressedModifiers = [NSMutableSet set];
@@ -837,6 +839,7 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
     if (nil != modifier) {
       flags = FBApplyModifier(pressedModifiers, value, modifier, isDown);
     } else if (isDown) {
+      ((FBKeyDownItem *)item).modifiers = flags;
       path = [item typeKey:value inEventPath:path modifiers:flags];
     }
   }
@@ -943,12 +946,21 @@ static void FBTickSchedule(NSArray<NSDictionary<NSString *, id> *> *sources,
   *offsets = result.copy;
 }
 
+@interface FBW3CTickStep : NSObject
+@property (nonatomic) XCPointerEventPath *path;
+@property (nonatomic) FBBaseActionItem *item;
+@end
+
+@implementation FBW3CTickStep
+@end
+
 @interface FBW3CActionsSynthesizer ()
 
 /*! Start offsets of the ticks in ms and the total duration as the last value. Set unless a single keyboard uses its own dispatcher */
 @property (nullable, nonatomic) NSArray<NSNumber *> *tickOffsets;
 @property (nullable, nonatomic) NSArray<NSNumber *> *tickBaseDurations;
 @property (nonatomic) NSTimeInterval trailingDelay;
+@property (nullable, nonatomic) NSMutableArray<NSMutableArray<FBW3CTickStep *> *> *tickSteps;
 
 @end
 
@@ -1072,12 +1084,57 @@ static void FBTickSchedule(NSArray<NSDictionary<NSString *, id> *> *sources,
   return [self verifyPairedKeyItems:chain.items error:error] ? chain : nil;
 }
 
+// macOS XCTest can report success after delivering only the first path in a record.
+// Keep the resolved positions and key modifiers when preparing one path per input per tick.
+- (nullable NSArray<XCPointerEventPath *> *)pathsForChain:(FBBaseActionItemsChain *)chain
+                                               firstTick:(NSUInteger)firstTick
+                                                   error:(NSError **)error
+{
+  NSArray *paths = [chain asEventPathsWithError:error];
+  if (nil == self.tickSteps || paths.count == 0) {
+    return paths;
+  }
+  for (NSUInteger i = 0; i < chain.items.count; i++) {
+    FBBaseActionItem *item = chain.items[i];
+    item.offset = 0;
+    XCPointerEventPath *path = nil;
+    if ([item isKindOfClass:FBKeyDownItem.class]) {
+      FBKeyDownItem *key = (FBKeyDownItem *)item;
+      if (nil != AMToMetaModifier(key.value)) {
+        continue;
+      }
+      path = [key typeKey:key.value inEventPath:nil modifiers:key.modifiers];
+    } else if ([item isKindOfClass:FBW3CGestureItem.class]) {
+      FBW3CGestureItem *gesture = (FBW3CGestureItem *)item;
+      if ([item isKindOfClass:FBPointerDownItem.class] || [item isKindOfClass:FBPointerUpItem.class]) {
+        // A standalone button event otherwise lands at the screen origin.
+        path = [[XCPointerEventPath alloc] initForMouseEventsAtLocation:gesture.atPosition];
+        [path moveMouseToPoint:gesture.atPosition atOffset:0 duration:FB_MIN_EVENT_DURATION];
+      } else if ([item isKindOfClass:FBPointerMoveItem.class] && gesture.previousItem) {
+        path = [[XCPointerEventPath alloc] initForMouseEventsAtLocation:gesture.previousItem.atPosition];
+      }
+      NSArray *newPaths = [item addToEventPath:path allItems:chain.items currentItemIndex:i error:error];
+      if (nil == newPaths) {
+        return nil;
+      }
+      path = path ?: newPaths.firstObject;
+    }
+    if (path.pointerEvents.count > 0) {
+      FBW3CTickStep *step = [FBW3CTickStep new];
+      step.item = item;
+      step.path = path;
+      [self.tickSteps[firstTick + i] addObject:step];
+    }
+  }
+  return paths;
+}
+
 - (nullable NSArray<XCPointerEventPath *> *)eventPathsWithKeyAction:(NSDictionary<NSString *, id> *)actionDescription
                                                         forActionId:(NSString *)actionId
                                                               error:(NSError **)error
 {
   FBW3CKeyItemsChain *chain = [self keyItemsChainWithKeyAction:actionDescription forActionId:actionId error:error];
-  return nil == chain ? nil : [chain asEventPathsWithError:error];
+  return nil == chain ? nil : [self pathsForChain:chain firstTick:0 error:error];
 }
 
 - (nullable NSArray<XCPointerEventPath *> *)eventPathsWithGestureAction:(NSDictionary<NSString *, id> *)actionDescription
@@ -1171,7 +1228,7 @@ static void FBTickSchedule(NSArray<NSDictionary<NSString *, id> *> *sources,
   if (tick > 0 && chain.items.count == 0) {
     return @[];
   }
-  return [chain asEventPathsWithError:error];
+  return [self pathsForChain:chain firstTick:tick - chain.items.count error:error];
 }
 
 - (void)alignChain:(FBBaseActionItemsChain *)chain toTick:(NSUInteger)tick
@@ -1256,7 +1313,7 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
     [chain addItem:item];
   }
 
-  return [chain asEventPathsWithError:error];
+  return [self pathsForChain:chain firstTick:tick - chain.items.count error:error];
 }
 
 - (nullable NSArray<XCPointerEventPath *> *)eventPathsWithActionDescription:(NSDictionary<NSString *, id> *)actionDescription forActionId:(NSString *)actionId error:(NSError **)error
@@ -1602,6 +1659,19 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
   }
   [self updateTickScheduleWithActionsMapping:actionsMapping actionIds:actionIds];
   self.trailingDelay = 0;
+  self.tickSteps = nil;
+  NSUInteger inputCount = 0;
+  for (NSString *actionId in actionIds) {
+    if (![actionsMapping[actionId][FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_NONE]) {
+      inputCount++;
+    }
+  }
+  if (inputCount > 1) {
+    self.tickSteps = [NSMutableArray array];
+    for (NSUInteger tick = 0; tick < self.tickBaseDurations.count; tick++) {
+      [self.tickSteps addObject:[NSMutableArray array]];
+    }
+  }
   for (NSString *actionId in actionIds.copy) {
     NSDictionary<NSString *, id> *actionDescription = [actionsMapping objectForKey:actionId];
     NSArray<XCPointerEventPath *> *eventPaths = [self eventPathsWithActionDescription:actionDescription forActionId:actionId error:error];
@@ -1666,6 +1736,98 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
           buildError:error];
 }
 
+- (BOOL)dispatchPath:(XCPointerEventPath *)path timeout:(NSTimeInterval)timeout error:(NSError **)error
+{
+  XCSynthesizedEventRecord *record = [[XCSynthesizedEventRecord alloc] initWithName:@"W3C action"];
+  [record addPointerEventPath:path];
+  return [AMXCUIDeviceWrapper.sharedDevice synthesizeEvent:record timeout:timeout error:error];
+}
+
+- (BOOL)performSteps:(NSArray<FBW3CTickStep *> *)steps
+          durationMs:(double)durationMs
+            deadline:(NSTimeInterval)deadline
+      pressedButtons:(nullable NSMutableSet<NSNumber *> *)pressedButtons
+               error:(NSError **)error
+{
+  NSTimeInterval end = NSProcessInfo.processInfo.systemUptime + FBMillisToSeconds(durationMs);
+  if (end > deadline) {
+    return [[[FBErrorBuilder builder]
+             withDescriptionFormat:@"Cannot perform actions within %@ seconds timeout", @(MAX_KEY_ACTIONS_DURATION_SEC)]
+            buildError:error];
+  }
+  for (FBW3CTickStep *step in steps) {
+    NSTimeInterval remaining = deadline - NSProcessInfo.processInfo.systemUptime;
+    if (remaining <= 0) {
+      return [[[FBErrorBuilder builder]
+               withDescriptionFormat:@"Cannot perform actions within %@ seconds timeout", @(MAX_KEY_ACTIONS_DURATION_SEC)]
+              buildError:error];
+    }
+    // A timeout waiting for completion can occur after the press reached the app.
+    if ([step.item isKindOfClass:FBPointerDownItem.class]) {
+      [pressedButtons addObject:((FBPointerDownItem *)step.item).button];
+    }
+    if (![self dispatchPath:step.path timeout:remaining error:error]) {
+      return NO;
+    }
+    if ([step.item isKindOfClass:FBPointerUpItem.class]) {
+      [pressedButtons removeObject:((FBPointerUpItem *)step.item).button];
+    }
+  }
+  // The synchronous calls already consumed part or all of this tick's duration.
+  NSTimeInterval delay = end - NSProcessInfo.processInfo.systemUptime;
+  if (delay > 0) {
+    [NSThread sleepForTimeInterval:delay];
+  }
+  return YES;
+}
+
+- (void)releaseButtonsAfterFailure:(NSSet<NSNumber *> *)buttons
+{
+  if (buttons.count == 0) {
+    return;
+  }
+  CGEventRef cursor = CGEventCreate(NULL);
+  if (!cursor) {
+    [FBLogger logFmt:@"Cannot locate the cursor to release mouse buttons %@", buttons];
+    return;
+  }
+  CGPoint position = CGEventGetLocation(cursor);
+  CFRelease(cursor);
+  for (NSNumber *button in buttons) {
+    XCPointerEventPath *path = [[XCPointerEventPath alloc] initForMouseEventsAtLocation:position];
+    [path moveMouseToPoint:position atOffset:0 duration:FB_MIN_EVENT_DURATION];
+    [path releaseButton:button.unsignedIntValue atOffset:FB_MIN_EVENT_DURATION clickCount:1];
+    NSError *releaseError = nil;
+    if (![self dispatchPath:path timeout:1 error:&releaseError]) {
+      [FBLogger logFmt:@"Cannot release mouse button %@ after a failed action: %@", button, releaseError];
+    }
+  }
+}
+
+- (BOOL)performMixedActionsUntil:(NSTimeInterval)deadline error:(NSError **)error
+{
+  NSMutableSet<NSNumber *> *pressedButtons = [NSMutableSet set];
+  BOOL completed = NO;
+  @try {
+    for (NSUInteger tick = 0; tick < self.tickSteps.count; tick++) {
+      double durationMs = self.tickOffsets[tick + 1].doubleValue - self.tickOffsets[tick].doubleValue;
+      if (![self performSteps:self.tickSteps[tick]
+                   durationMs:durationMs
+                     deadline:deadline
+               pressedButtons:pressedButtons
+                        error:error]) {
+        return NO;
+      }
+    }
+    completed = YES;
+    return YES;
+  } @finally {
+    if (!completed) {
+      [self releaseButtonsAfterFailure:pressedButtons];
+    }
+  }
+}
+
 - (BOOL)performActionsWithError:(NSError **)error
 {
   if (self.isKeyOnly) {
@@ -1682,6 +1844,9 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
   // The pauses must fit into the same budget as in the wheel-only requests, and nothing is dispatched otherwise
   if (nil != self.tickOffsets && ![self verifyTotalDurationMs:self.tickOffsets.lastObject.doubleValue error:error]) {
     return NO;
+  }
+  if (eventRecord.eventPaths.count > 1) {
+    return [self performMixedActionsUntil:deadline error:error];
   }
   // The building of the record could have spent a part of the budget
   NSTimeInterval remaining = deadline - NSProcessInfo.processInfo.systemUptime;
@@ -1766,9 +1931,7 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
   }
   NSTimeInterval deadline = NSProcessInfo.processInfo.systemUptime + MAX_KEY_ACTIONS_DURATION_SEC;
   for (NSUInteger tick = 0; tick < ticksCount; ++tick) {
-    XCSynthesizedEventRecord *record = [[XCSynthesizedEventRecord alloc] initWithName:@"W3C Wheel Action"];
-    double tickDurationMs = 0;
-    double recordDurationMs = 0;
+    NSMutableArray<FBW3CTickStep *> *steps = [NSMutableArray array];
     for (NSUInteger sourceIdx = 0; sourceIdx < sources.count; ++sourceIdx) {
       NSArray<NSDictionary<NSString *, id> *> *items = sources[sourceIdx];
       if (tick >= items.count) {
@@ -1787,30 +1950,20 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
         return NO;
       }
       previousItems[sourceIdx] = item;
-      double itemDurationMs = FBTickItemDurationMs(actionItem, YES, NO, tickBases[tick].doubleValue);
-      tickDurationMs = MAX(tickDurationMs, itemDurationMs);
       NSArray<XCPointerEventPath *> *eventPaths = [item addToEventPath:nil allItems:@[item] currentItemIndex:0 error:error];
       if (nil == eventPaths) {
         return NO;
       }
       for (XCPointerEventPath *eventPath in eventPaths) {
-        [record addPointerEventPath:eventPath];
-        recordDurationMs = MAX(recordDurationMs, itemDurationMs);
+        FBW3CTickStep *step = [FBW3CTickStep new];
+        step.item = item;
+        step.path = eventPath;
+        [steps addObject:step];
       }
     }
-
-    NSTimeInterval remaining = deadline - NSProcessInfo.processInfo.systemUptime;
-    if (remaining <= 0 || FBMillisToSeconds(tickDurationMs) > remaining) {
-      return [[[FBErrorBuilder builder]
-               withDescriptionFormat:@"Cannot perform actions within %@ seconds timeout", @(MAX_KEY_ACTIONS_DURATION_SEC)]
-              buildError:error];
-    }
-    if (record.eventPaths.count > 0 &&
-        ![AMXCUIDeviceWrapper.sharedDevice synthesizeEvent:record timeout:remaining error:error]) {
+    double durationMs = tickOffsets[tick + 1].doubleValue - tickOffsets[tick].doubleValue;
+    if (![self performSteps:steps durationMs:durationMs deadline:deadline pressedButtons:nil error:error]) {
       return NO;
-    }
-    if (tickDurationMs > recordDurationMs) {
-      [NSThread sleepForTimeInterval:FBMillisToSeconds(tickDurationMs - recordDurationMs)];
     }
   }
   return YES;

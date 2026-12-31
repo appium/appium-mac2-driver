@@ -33,6 +33,25 @@
 static NSDictionary<NSString *, id> *Down(NSString *value) { return @{@"type": @"keyDown", @"value": value}; }
 static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"keyUp", @"value": value}; }
 
+@interface AMFailingActionsSynthesizer : FBW3CActionsSynthesizer
+@property (nonatomic) NSUInteger failAt;
+@property (nonatomic) NSMutableArray<XCPointerEventPath *> *sent;
+@end
+
+@implementation AMFailingActionsSynthesizer
+- (BOOL)dispatchPath:(XCPointerEventPath *)path timeout:(NSTimeInterval)timeout error:(NSError **)error
+{
+  [self.sent addObject:path];
+  if (self.sent.count == self.failAt) {
+    if (error) {
+      *error = [NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorTimedOut userInfo:nil];
+    }
+    return NO;
+  }
+  return YES;
+}
+@end
+
 @interface AMW3CKeyActionsTests : XCTestCase
 @end
 
@@ -135,6 +154,40 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
   return [synthesizer synthesizeWithError:error];
 }
 
+- (void)testMixedFailureReleasesOnlyOutstandingButtons
+{
+  NSDictionary *pause = @{@"type": @"pause"};
+  NSArray *actions = @[
+    @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+      @{@"type": @"pointerMove", @"x": @30, @"y": @50},
+      @{@"type": @"pointerDown", @"button": @0}, pause, @{@"type": @"pointerUp", @"button": @0},
+    ]},
+    @{@"type": @"key", @"id": @"keys", @"actions": @[pause, pause, Down(@"a"), Up(@"a"), Down(@"b"), Up(@"b")]},
+  ];
+  // Fail the move, press, intervening key, release, or final key respectively.
+  for (NSUInteger failAt = 1; failAt <= 5; failAt++) {
+    NSError *error = nil;
+    AMFailingActionsSynthesizer *synth = [[AMFailingActionsSynthesizer alloc] initWithActions:actions
+                                                                              forApplication:(id)nil
+                                                                                elementCache:nil
+                                                                                       error:&error];
+    synth.sent = [NSMutableArray array];
+    synth.failAt = failAt;
+    XCTAssertFalse([synth performActionsWithError:&error]);
+    XCTAssertEqual(error.code, NSURLErrorTimedOut);
+    BOOL needsRelease = failAt >= 2 && failAt <= 4;
+    XCTAssertEqual(synth.sent.count, failAt + (needsRelease ? 1 : 0));
+    if (needsRelease) {
+      XCPointerEventPath *expected = [[XCPointerEventPath alloc] initForMouseEvents];
+      [expected releaseButton:1 atOffset:0 clickCount:1];
+      XCPointerEvent *last = synth.sent.lastObject.pointerEvents.lastObject;
+      XCPointerEvent *release = expected.pointerEvents.lastObject;
+      XCTAssertEqual(last.eventType, release.eventType);
+      XCTAssertEqual(last.buttonType, release.buttonType);
+    }
+  }
+}
+
 - (void)testUnicodeKeysKeepTheirEntireComposedCharacter
 {
   for (NSString *value in @[@"🚀", @"e\u0301", @"👩‍💻", @"日"]) {
@@ -144,7 +197,7 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
     XCTAssertNotNil(record, @"%@", error);
     XCPointerEventPath *path = record.eventPaths.firstObject;
     XCPointerEvent *event = path.pointerEvents.firstObject;
-    XCTAssertEqualObjects(event.string, value);
+    XCTAssertEqualObjects(event.string, value.precomposedStringWithCanonicalMapping);
     XCTAssertEqual(path.pointerEvents.count, 1);
   }
 }

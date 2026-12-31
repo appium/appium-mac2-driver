@@ -446,6 +446,61 @@
   XCTAssertEqualObjects(edit.value, @"NBA");
 }
 
+- (void)testTwoWheelsInOneTick
+{
+  XCUIElement *pad = [self openActionsPad];
+  NSMutableArray *sources = [NSMutableArray array];
+  for (NSNumber *delta in @[@100, @(-100)]) {
+    [sources addObject:@{@"type": @"wheel", @"id": delta.stringValue, @"actions": @[
+      @{@"type": @"scroll", @"x": @(floor(CGRectGetMidX(pad.frame))), @"y": @(floor(CGRectGetMidY(pad.frame))),
+        @"deltaX": @0, @"deltaY": delta, @"duration": @100},
+    ]}];
+  }
+  NSError *error = nil;
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:sources elementCache:nil error:&error], @"%@", error);
+  NSArray *events = [self eventsFromPad:pad];
+  XCTAssertGreaterThan([events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"deltaY > 0"]].count, 0);
+  XCTAssertGreaterThan([events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"deltaY < 0"]].count, 0);
+}
+
+- (void)testInterleavedMouseAndKeys
+{
+  XCUIElement *pad = [self openActionsPad];
+  NSDictionary *pause = @{@"type": @"pause", @"duration": @100};
+  NSDictionary *mouse = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pointerMove", @"origin": pad, @"x": @0, @"y": @0, @"duration": @100},
+    @{@"type": @"pointerDown", @"button": @0}, pause, @{@"type": @"pointerUp", @"button": @0}]};
+  NSDictionary *keys = @{@"type": @"key", @"id": @"k", @"actions": @[
+    pause, pause, @{@"type": @"keyDown", @"value": @"b"}, @{@"type": @"keyUp", @"value": @"b"}]};
+  for (NSArray *sequence in @[@[mouse, keys], @[keys, mouse]]) {
+    [self.testedApplication.buttons[@"Reset events"].firstMatch click];
+    NSError *error = nil;
+    BOOL success = [self.testedApplication fb_performW3CActions:sequence elementCache:nil error:&error];
+    XCTAssertTrue(success, @"%@", error);
+    NSArray *events = [self eventsFromPad:pad];
+    XCTAssertEqualObjects([events valueForKey:@"type"], (@[@"down", @"keyDown", @"keyUp", @"up"]), @"%@", events);
+    XCTAssertEqualObjects(events.firstObject[@"x"], events.lastObject[@"x"], @"%@", events);
+    XCTAssertEqualObjects(events.firstObject[@"y"], events.lastObject[@"y"], @"%@", events);
+  }
+}
+
+- (void)testComposedKeyInput
+{
+  [self switchToEditsTab];
+  XCUIElement *edit = self.testedApplication.textFields.firstMatch;
+  [edit click];
+  NSError *error = nil;
+  XCTAssertTrue([edit am_clearTextWithError:&error], @"%@", error);
+  NSMutableArray *items = [NSMutableArray array];
+  for (NSString *value in @[@"🚀", @"e\u0301", @"日"]) {
+    [items addObject:@{@"type": @"keyDown", @"value": value}];
+    [items addObject:@{@"type": @"keyUp", @"value": value}];
+  }
+  NSArray *actions = @[@{@"type": @"key", @"id": @"keyboard", @"actions": items}];
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:actions elementCache:nil error:&error], @"%@", error);
+  XCTAssertEqualObjects([edit.value precomposedStringWithCanonicalMapping], @"🚀é日");
+}
+
 - (void)testMixedKeysUseShiftAtKeyDown
 {
   [self switchToEditsTab];

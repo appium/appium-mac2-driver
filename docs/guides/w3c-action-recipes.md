@@ -22,6 +22,12 @@ For all sources, specify pause durations as non-negative JSON integers in millis
 An omitted duration or a zero keeps the source aligned with the other actions in the same tick.
 When several sources pause together, the longest pause determines how long they wait.
 
+When multiple sources emit input, Mac2 sends each action in a separate XCTest record.
+On macOS, XCTest can report success while delivering only the first input path in a record.
+Actions in the same tick run in source order. A long move or scroll can delay a key press
+in that tick, and two long actions can take longer than the longest one alone.
+The next tick waits for all input and any remaining pause time.
+
 This example holds the left mouse button for 250 ms. The second pause shares a tick with
 `pointerDown`, so `pointerUp` waits for it to finish.
 
@@ -166,7 +172,9 @@ If a click changes focus, put `keyDown` in a tick after the click to type into t
 Use a single keyboard source, optionally with `none` sources, to hold modifiers between
 events. In mixed requests, XCTest can handle modifiers less reliably across multiple keys.
 Mac2 applies modifiers to individual ASCII and special keys without holding them across
-mouse events. XCTest enters non-ASCII text literally, including emoji and combining marks.
+mouse events. Mac2 normalizes non-ASCII text to NFC before sending it to XCTest.
+For example, an `e` followed by a combining acute accent in one key value is sent as `é`.
+XCTest enters this text without applying modifier flags.
 
 ## Scrolling
 
