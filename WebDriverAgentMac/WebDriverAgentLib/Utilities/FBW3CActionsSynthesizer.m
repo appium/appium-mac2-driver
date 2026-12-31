@@ -1047,7 +1047,7 @@ static void FBTickSchedule(NSArray<NSDictionary<NSString *, id> *> *sources,
 
 @interface FBW3CActionsSynthesizer ()
 
-/*! Start offsets of the ticks in ms and the total duration as the last value. Set for wheel or multi-source requests */
+/*! Start offsets of the ticks in ms and the total duration as the last value. Set for wheel, none or multi-source requests */
 @property (nullable, nonatomic) NSArray<NSNumber *> *tickOffsets;
 @property (nullable, nonatomic) NSArray<NSNumber *> *tickBaseDurations;
 @property (nonatomic) NSTimeInterval trailingDelay;
@@ -1301,6 +1301,10 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
     return nil;
   }
 
+  if ([actionDescription[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_NONE]) {
+    // Already validated. Wheel pauses use the same timing and never dispatch input.
+    return actionItems;
+  }
   // The types must be checked before the preprocessing, which treats pointerCancel in its own way
   for (NSDictionary<NSString *, id> *actionItem in actionItems) {
     id actionItemType = [actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE];
@@ -1352,7 +1356,11 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
 - (nullable NSArray<XCPointerEventPath *> *)eventPathsWithActionDescription:(NSDictionary<NSString *, id> *)actionDescription forActionId:(NSString *)actionId error:(NSError **)error
 {
   id actionType = [actionDescription objectForKey:FB_KEY_TYPE];
-  NSArray<NSString *> *supportedTypes = @[FB_ACTION_TYPE_POINTER, FB_ACTION_TYPE_KEY, FB_ACTION_TYPE_WHEEL];
+  if ([actionType isEqual:FB_ACTION_TYPE_NONE]) {
+    // All pauses are already accounted for in the tick schedule.
+    return @[];
+  }
+  NSArray<NSString *> *supportedTypes = @[FB_ACTION_TYPE_POINTER, FB_ACTION_TYPE_KEY, FB_ACTION_TYPE_WHEEL, FB_ACTION_TYPE_NONE];
   if (![actionType isKindOfClass:NSString.class] || ![supportedTypes containsObject:actionType]) {
     NSString *description = [NSString stringWithFormat:@"Only actions of '%@' types are supported. '%@' is given instead for action with id '%@'", supportedTypes, actionType, actionId];
     if (error) {
@@ -1374,11 +1382,15 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
 
 - (BOOL)isKeyOnly
 {
-  if (1 != self.actions.count) {
-    return NO;
+  NSUInteger keyboards = 0;
+  for (NSDictionary *action in self.actions) {
+    if ([action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_KEY]) {
+      keyboards++;
+    } else if (![action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_NONE]) {
+      return NO;
+    }
   }
-  id actionType = [self.actions.firstObject objectForKey:FB_KEY_TYPE];
-  return [actionType isKindOfClass:NSString.class] && [actionType isEqualToString:FB_ACTION_TYPE_KEY];
+  return keyboards == 1;
 }
 
 // Every physical key is either pressed or released: a repeated key down does not press
@@ -1431,6 +1443,29 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
   return YES;
 }
 
+// Preserve the dedicated key dispatcher and its held modifiers. A pause concurrent with a
+// key extends the tick after that key. Concurrent pauses contribute only their maximum.
+- (nullable NSDictionary *)keyActionWithPauses:(NSDictionary *)keyAction error:(NSError **)error
+{
+  NSArray *items = [self preprocessedActionItemsWith:keyAction[FB_KEY_ACTIONS]];
+  NSMutableArray *merged = [NSMutableArray array];
+  for (NSUInteger tick = 0; tick < self.tickBaseDurations.count; tick++) {
+    NSDictionary *item = tick < items.count ? items[tick] : nil;
+    BOOL isPause = [item[FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_PAUSE];
+    if (isPause && !FBValidateActionDuration(item, error)) {
+      return nil;
+    }
+    if (nil != item && !isPause) {
+      [merged addObject:item];
+    }
+    NSNumber *duration = self.tickBaseDurations[tick];
+    if (isPause || duration.doubleValue > 0) {
+      [merged addObject:@{FB_ACTION_ITEM_KEY_TYPE: FB_ACTION_ITEM_TYPE_PAUSE, FB_ACTION_ITEM_KEY_DURATION: duration}];
+    }
+  }
+  return @{FB_KEY_ACTIONS: merged};
+}
+
 - (nullable NSArray<FBKeyActionStep *> *)keyActionStepsWithError:(NSError **)error
 {
   NSMutableDictionary<NSString *, NSDictionary<NSString *, id> *> *actionsMapping = [NSMutableDictionary new];
@@ -1442,7 +1477,25 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
     return @[];
   }
   NSString *actionId = actionIds.firstObject;
-  FBW3CKeyItemsChain *chain = [self keyItemsChainWithKeyAction:actionsMapping[actionId]
+  NSDictionary *keyAction = actionsMapping[actionId];
+  if (self.actions.count > 1) {
+    [self updateTickScheduleWithActionsMapping:actionsMapping actionIds:actionIds];
+    for (NSString *sourceId in actionIds) {
+      if ([actionsMapping[sourceId][FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_KEY]) {
+        actionId = sourceId;
+        keyAction = actionsMapping[sourceId];
+        break;
+      }
+    }
+    keyAction = [self keyActionWithPauses:keyAction error:error];
+    if (nil == keyAction) {
+      return nil;
+    }
+    if (0 == [keyAction[FB_KEY_ACTIONS] count]) {
+      return @[];
+    }
+  }
+  FBW3CKeyItemsChain *chain = [self keyItemsChainWithKeyAction:keyAction
                                                    forActionId:actionId
                                                          error:error];
   if (nil == chain) {
@@ -1597,12 +1650,24 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
       return nil;
     }
     NSArray<NSDictionary<NSString *, id> *> *actionItems = [action objectForKey:FB_KEY_ACTIONS];
-    if (nil == actionItems) {
-     NSString *description = [NSString stringWithFormat:@"It is mandatory to have at least one item defined for each action. Action with id '%@' contains none", actionId];
+    if (![actionItems isKindOfClass:NSArray.class]) {
+      NSString *description = [NSString stringWithFormat:@"Expected an actions array for source '%@'", actionId];
       if (error) {
         *error = [[FBErrorBuilder.builder withDescription:description] build];
       }
       return nil;
+    }
+    if ([action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_NONE]) {
+      // Check raw items before preprocessing can remove a pointerCancel and its predecessor.
+      for (NSDictionary *item in actionItems) {
+        if (![item isKindOfClass:NSDictionary.class] || ![item[FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_PAUSE]) {
+          [[FBErrorBuilder.builder withDescriptionFormat:@"Only pause is allowed for none source '%@'", actionId] buildError:error];
+          return nil;
+        }
+        if (!FBValidateActionDuration(item, error)) {
+          return nil;
+        }
+      }
     }
     if (0 == actionItems.count) {
       [FBLogger logFmt:@"Action items in the action id '%@' had an empty array. Skipping the action.", actionId];
@@ -1653,7 +1718,7 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
 - (void)updateTickScheduleWithActionsMapping:(NSDictionary<NSString *, NSDictionary<NSString *, id> *> *)actionsMapping
                                    actionIds:(NSArray<NSString *> *)actionIds
 {
-  BOOL hasWheel = NO;
+  BOOL needsSchedule = NO;
   NSMutableArray<NSDictionary<NSString *, id> *> *sources = [NSMutableArray array];
   for (NSString *actionId in actionIds) {
     NSDictionary<NSString *, id> *action = [actionsMapping objectForKey:actionId];
@@ -1661,15 +1726,17 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
     BOOL isWheel = [actionType isEqual:FB_ACTION_TYPE_WHEEL];
     BOOL isKey = [actionType isEqual:FB_ACTION_TYPE_KEY];
     id actionItems = [action objectForKey:FB_KEY_ACTIONS];
-    if ((!isWheel && !isKey && ![actionType isEqual:FB_ACTION_TYPE_POINTER]) || ![actionItems isKindOfClass:NSArray.class]) {
+    BOOL isNone = [actionType isEqual:FB_ACTION_TYPE_NONE];
+    if ((!isNone && !isWheel && !isKey && ![actionType isEqual:FB_ACTION_TYPE_POINTER]) || ![actionItems isKindOfClass:NSArray.class]) {
       continue;
     }
-    hasWheel |= isWheel;
-    [sources addObject:@{@"items": [self preprocessedActionItemsWith:actionItems], @"wheel": @(isWheel), @"key": @(isKey)}];
+    needsSchedule |= isWheel || isNone;
+    NSArray *items = isNone ? actionItems : [self preprocessedActionItemsWith:actionItems];
+    [sources addObject:@{@"items": items, @"wheel": @(isWheel), @"key": @(isKey)}];
   }
   self.tickOffsets = nil;
   self.tickBaseDurations = nil;
-  if (hasWheel || sources.count > 1) {
+  if (needsSchedule || sources.count > 1) {
     NSArray<NSNumber *> *bases, *offsets;
     FBTickSchedule(sources, &bases, &offsets);
     self.tickBaseDurations = bases;
@@ -1712,7 +1779,7 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
             buildError:error];
   }
   // A record without events (the pauses only) is not synthesized
-  if ((eventRecord.eventPaths.count > 0 || self.trailingDelay <= 0) &&
+  if (eventRecord.eventPaths.count > 0 &&
       ![AMXCUIDeviceWrapper.sharedDevice synthesizeEvent:eventRecord timeout:remaining error:error]) {
     return NO;
   }
@@ -1730,15 +1797,15 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
 
 - (BOOL)isWheelOnly
 {
-  if (0 == self.actions.count) {
-    return NO;
-  }
-  for (NSDictionary<NSString *, id> *action in self.actions) {
-    if (![[action objectForKey:FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_WHEEL]) {
+  BOOL hasWheel = NO;
+  for (NSDictionary *action in self.actions) {
+    if ([action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_WHEEL]) {
+      hasWheel = YES;
+    } else if (![action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_NONE]) {
       return NO;
     }
   }
-  return YES;
+  return hasWheel;
 }
 
 // Every tick is performed on its own, so the positions of the elements are resolved when the tick starts,

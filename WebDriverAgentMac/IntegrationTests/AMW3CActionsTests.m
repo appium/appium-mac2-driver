@@ -324,6 +324,28 @@
   XCTAssertGreaterThan(scrolls.count, 0);
 }
 
+- (void)testNoneSourceDelaysMouseRelease
+{
+  XCUIElement *pad = [self openActionsPad];
+  NSArray *actions = @[
+    @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+      @{@"type": @"pointerMove", @"origin": pad, @"x": @0, @"y": @0},
+      @{@"type": @"pointerDown", @"button": @0},
+      @{@"type": @"pointerUp", @"button": @0},
+    ]},
+    @{@"type": @"none", @"id": @"clock", @"actions": @[
+      @{@"type": @"pause"}, @{@"type": @"pause", @"duration": @250},
+    ]},
+  ];
+  NSError *error = nil;
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:actions elementCache:nil error:&error], @"%@", error);
+  NSArray *events = [self eventsFromPad:pad];
+  XCTAssertEqualObjects([events valueForKey:@"type"], (@[@"down", @"up"]));
+  // Allow for event timestamp quantization and delivery jitter.
+  double heldMs = [events.lastObject[@"timeMs"] doubleValue] - [events.firstObject[@"timeMs"] doubleValue];
+  XCTAssertGreaterThanOrEqual(heldMs, 200, @"%@", events);
+}
+
 - (void)testRecordedMouseClick
 {
   XCUIElement *pad = [self openActionsPad];

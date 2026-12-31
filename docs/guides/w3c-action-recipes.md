@@ -13,8 +13,30 @@ gesture must be constructed in order to be actually recognized by the operating 
 
     The Mac2 driver only has partial support for W3C Actions:
 
-    * Only the `pointer`, `key` and `wheel` input sources are supported
     * Only the `mouse` pointing device type (`pointerType`) is supported
+
+## Synchronizing input sources
+
+Use a `none` source to control timing without sending input. It accepts only `pause` actions.
+An omitted duration or a zero keeps the source aligned with the other actions in the same tick.
+When several sources pause together, the longest pause determines how long they wait.
+
+This example holds the left mouse button for 250 ms. The second pause shares a tick with
+`pointerDown`, so `pointerUp` waits for it to finish.
+
+```json
+[
+  {"type": "pointer", "id": "mouse", "actions": [
+    {"type": "pointerMove", "x": 100, "y": 100},
+    {"type": "pointerDown", "button": 0},
+    {"type": "pointerUp", "button": 0}
+  ]},
+  {"type": "none", "id": "clock", "actions": [
+    {"type": "pause"},
+    {"type": "pause", "duration": 250}
+  ]}
+]
+```
 
 ## Pointer Gestures
 

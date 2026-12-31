@@ -155,6 +155,63 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
                        message:@"is not supported"];
 }
 
+- (void)testNoneSourcesWaitForTheLongestPauseOfEachTickWithoutEvents
+{
+  NSArray *actions = @[
+    @{@"type": @"none", @"id": @"first", @"actions": @[
+      @{@"type": @"pause", @"duration": @200}, @{@"type": @"pause"}, @{@"type": @"pause", @"duration": @0}]},
+    @{@"type": @"none", @"id": @"second", @"actions": @[
+      @{@"type": @"pause", @"duration": @100}, @{@"type": @"pause", @"duration": @50}]},
+  ];
+  NSError *error = nil;
+  FBW3CActionsSynthesizer *synthesizer = nil;
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:&synthesizer error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCTAssertEqual(record.eventPaths.count, 0);
+  XCTAssertEqualWithAccuracy(synthesizer.trailingDelay, 0.25, 0.0001);
+}
+
+- (void)testStandaloneNoneSourceHonorsTheTimeBudget
+{
+  NSDictionary *clock = @{@"type": @"none", @"id": @"clock", @"actions": @[
+    @{@"type": @"pause", @"duration": @300001}]};
+  FBW3CActionsSynthesizer *synthesizer = nil;
+  NSError *error = nil;
+  XCTAssertNotNil([self recordForActions:@[clock] synthesizer:&synthesizer error:&error]);
+  XCTAssertEqualWithAccuracy(synthesizer.trailingDelay, 300.001, 0.0001);
+  XCTAssertFalse([synthesizer performActionsWithError:&error]);
+  XCTAssertNotNil(error);
+}
+
+- (void)testNoneSourceSuppliesScrollDuration
+{
+  NSArray *actions = @[
+    @{@"type": @"none", @"id": @"clock", @"actions": @[@{@"type": @"pause", @"duration": @250}]},
+    @{@"type": @"wheel", @"id": @"wheel", @"actions": @[
+      @{@"type": @"scroll", @"x": @10, @"y": @10, @"deltaX": @0, @"deltaY": @10}]},
+  ];
+  NSError *error = nil;
+  FBW3CActionsSynthesizer *synthesizer = nil;
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:&synthesizer error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCTAssertTrue(synthesizer.isWheelOnly);
+  XCTAssertEqual(record.eventPaths.count, 1);
+  XCPointerEvent *scroll = [self scrollEventsOfPath:record.eventPaths.firstObject].firstObject;
+  XCTAssertEqualWithAccuracy(scroll.duration, 0.25, 0.0001);
+}
+
+- (void)testNoneSourceRejectsMalformedPausesBeforeDispatch
+{
+  for (id item in @[@{@"type": @"pointerCancel"}, Scroll(@1, @1, @0, @1, @10), NSNull.null,
+                    @{@"type": @"pause", @"duration": @YES}, @{@"type": @"pause", @"duration": @-1},
+                    @{@"type": @"pause", @"duration": @2.5}, @{@"type": @"pause", @"duration": NSNull.null}]) {
+    NSArray *actions = @[@{@"type": @"none", @"id": @"clock", @"actions": @[@{@"type": @"pause"}, item]}];
+    NSError *error = nil;
+    XCTAssertNil([self recordForActions:actions synthesizer:nil error:&error]);
+    XCTAssertNotNil(error);
+  }
+}
+
 - (void)testPauseOnlyWheelIsValid
 {
   NSError *error;

@@ -43,6 +43,11 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
                                          error:(NSError **)error
 {
   NSArray *actions = @[@{@"type": @"key", @"id": @"keyboard", @"actions": items}];
+  return [self planForActions:actions error:error];
+}
+
+- (nullable NSArray<NSString *> *)planForActions:(NSArray *)actions error:(NSError **)error
+{
   FBW3CActionsSynthesizer *synthesizer = [[FBW3CActionsSynthesizer alloc] initWithActions:actions
                                                                            forApplication:(id)nil
                                                                              elementCache:nil
@@ -79,6 +84,22 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
   NSError *error;
   XCTAssertNil([self planForItems:items error:&error]);
   XCTAssertTrue([error.localizedDescription containsString:message], @"%@", error);
+}
+
+- (void)testNoneSourcePreservesHeldModifiersAndTrailingPauses
+{
+  NSString *shift = @"\uE008";
+  NSDictionary *keyboard = @{@"type": @"key", @"id": @"keyboard", @"actions": @[
+    Down(shift), Down(@"a"), Up(@"a"), @{@"type": @"pause", @"duration": @100}, Up(shift)]};
+  NSDictionary *clock = @{@"type": @"none", @"id": @"clock", @"actions": @[
+    @{@"type": @"pause", @"duration": @200}, @{@"type": @"pause"}, @{@"type": @"pause"},
+    @{@"type": @"pause", @"duration": @50}, @{@"type": @"pause"}, @{@"type": @"pause", @"duration": @300}]};
+  NSArray *expected = @[[NSString stringWithFormat:@"mod:%@", @(XCUIKeyModifierShift)], @"delay:0.2",
+                        [NSString stringWithFormat:@"a@%@", @(XCUIKeyModifierShift)], @"delay:0.1",
+                        @"mod:0", @"delay:0.3"];
+  NSError *error = nil;
+  XCTAssertEqualObjects(([self planForActions:@[clock, keyboard] error:&error]), expected, @"%@", error);
+  XCTAssertEqualObjects(([self planForActions:@[keyboard, clock] error:&error]), expected, @"%@", error);
 }
 
 - (void)testPlainKeysAreTypedOnKeyDown
