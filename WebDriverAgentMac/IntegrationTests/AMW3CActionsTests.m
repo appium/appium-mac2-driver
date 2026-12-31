@@ -550,6 +550,24 @@
   }
 }
 
+// A wheel-only sequence has no button release to mark completion. XCTest
+// can return while the last scroll samples are still missing from the AX
+// snapshot. Poll the recording without sending the gesture again.
+- (NSArray<NSDictionary *> *)scrollEventsFromPad:(XCUIElement *)pad
+                                         deltaX:(double)deltaX
+                                         deltaY:(double)deltaY
+{
+  FBRunLoopSpinner *spinner = [[[FBRunLoopSpinner new] timeout:1] interval:0.05];
+  NSPredicate *scroll = [NSPredicate predicateWithFormat:@"type == 'scroll'"];
+  __block NSArray *events;
+  [spinner spinUntilTrue:^BOOL{
+    events = [[self eventsFromPad:pad] filteredArrayUsingPredicate:scroll];
+    return fabs([[events valueForKeyPath:@"@sum.deltaX"] doubleValue] - deltaX) <= 1
+      && fabs([[events valueForKeyPath:@"@sum.deltaY"] doubleValue] - deltaY) <= 1;
+  }];
+  return events;
+}
+
 - (void)testWheelTargetsAndDurations
 {
   XCUIElement *pad = [self openActionsPad];
@@ -570,7 +588,7 @@
     ];
     NSError *error = nil;
     XCTAssertTrue([self.testedApplication fb_performW3CActions:sources elementCache:nil error:&error], @"%@", error);
-    NSArray *events = [self eventsFromPad:pad];
+    NSArray *events = [self scrollEventsFromPad:pad deltaX:-120 deltaY:80];
     NSArray *horizontal = [events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"deltaX != 0"]];
     NSArray *vertical = [events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"deltaY != 0"]];
     XCTAssertEqualWithAccuracy([[horizontal valueForKeyPath:@"@sum.deltaX"] doubleValue], -120, 1);
@@ -617,7 +635,9 @@
   for (NSArray *sequence in @[sources, [@[mouse] arrayByAddingObjectsFromArray:sources]]) {
     [self.testedApplication.buttons[@"Reset events"].firstMatch click];
     XCTAssertTrue([self.testedApplication fb_performW3CActions:sequence elementCache:nil error:&error], @"%@", error);
-    NSArray *events = sequence.count == 3 ? [self eventsFromPad:pad endingWith:@"up"] : [self eventsFromPad:pad];
+    NSArray *events = sequence.count == 3
+      ? [self eventsFromPad:pad endingWith:@"up"]
+      : [self scrollEventsFromPad:pad deltaX:-120 deltaY:80];
     NSArray *scrolls = [events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"type == 'scroll'"]];
     XCTAssertGreaterThan(scrolls.count, 0);
     XCTAssertEqualWithAccuracy([[scrolls valueForKeyPath:@"@sum.deltaX"] doubleValue], -120, 1);
