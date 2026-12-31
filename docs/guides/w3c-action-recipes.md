@@ -18,6 +18,7 @@ gesture must be constructed in order to be actually recognized by the operating 
 
 ## Pointer Gestures
 
+When specified, `pointerMove.duration` must be a non-negative JSON integer in milliseconds.
 A `pointerMove` without a `duration` uses the longest explicit duration in the same tick.
 Set `duration` to `0` to request the fastest move even if another source pauses.
 XCTest requires moves to last more than 1 ms, so Mac2 uses a minimum of 2 ms.

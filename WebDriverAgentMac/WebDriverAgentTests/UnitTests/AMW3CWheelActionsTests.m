@@ -242,7 +242,7 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
 
 - (void)testInvalidPointerMoveDurations
 {
-  for (id duration in @[@-1, @0.5, @YES, @"0", NSNull.null]) {
+  for (id duration in @[@-1, @2.5, @YES, @"10", NSNull.null]) {
     NSArray *actions = @[@{@"type": @"pointer", @"id": @"mouse", @"actions": @[
       @{@"type": @"pointerMove", @"x": @10, @"y": @10, @"duration": duration},
     ]}];
