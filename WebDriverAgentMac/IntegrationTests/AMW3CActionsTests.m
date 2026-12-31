@@ -289,11 +289,18 @@
 // accessibility. Keep measuring the native timestamps, not the polling time.
 - (NSArray<NSDictionary *> *)eventsFromPad:(XCUIElement *)pad endingWith:(NSString *)type
 {
+  return [self eventsFromPad:pad endingWith:type minimumCount:1];
+}
+
+- (NSArray<NSDictionary *> *)eventsFromPad:(XCUIElement *)pad
+                                endingWith:(NSString *)type
+                              minimumCount:(NSUInteger)minimumCount
+{
   NSError *error = nil;
   FBRunLoopSpinner *spinner = [[[FBRunLoopSpinner new] timeout:1] interval:0.05];
   NSArray *events = [spinner spinUntilNotNil:^id{
     NSArray *snapshot = [self eventsFromPad:pad];
-    return [snapshot.lastObject[@"type"] isEqual:type] ? snapshot : nil;
+    return snapshot.count >= minimumCount && [snapshot.lastObject[@"type"] isEqual:type] ? snapshot : nil;
   } error:&error];
   XCTAssertNotNil(events, @"Expected final event %@, got %@ (%@)", type, pad.value, error);
   return events;
@@ -426,15 +433,8 @@
   XCTAssertTrue([checkbox.value boolValue] == [value boolValue]);
 }
 
-- (void)testKeys
+- (void)performShiftedKeys
 {
-  [self switchToEditsTab];
-  XCUIElement *edit = self.testedApplication.textFields.firstMatch;
-  [edit click];
-  NSError *clearError;
-  XCTAssertTrue([edit am_clearTextWithError:&clearError]);
-  XCTAssertNil(clearError);
-
   NSArray<NSDictionary<NSString *, id> *> *gesture =
   @[@{
     @"type": @"key",
@@ -453,12 +453,49 @@
     ],
   },
   ];
-  NSError *error;
-  XCTAssertTrue([self.testedApplication fb_performW3CActions:gesture
-                                                elementCache:nil
-                                                       error:&error]);
-  XCTAssertNil(error);
+  NSError *error = nil;
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:gesture elementCache:nil error:&error], @"%@", error);
+}
+
+- (XCUIElement *)focusEmptyRomanKeyField
+{
+  [self openActionsPad];
+  XCUIElement *edit = self.testedApplication.textFields[@"romanKeyInput"].firstMatch;
+  [edit click];
+  NSError *error = nil;
+  XCTAssertTrue([edit am_clearTextWithError:&error], @"%@", error);
+  XCTAssertEqualObjects(edit.value, @"");
+  return edit;
+}
+
+- (void)testKeys
+{
+  XCUIElement *edit = [self focusEmptyRomanKeyField];
+  [self performShiftedKeys];
   XCTAssertEqualObjects(edit.value, @"NBA");
+}
+
+- (void)testRecordedShiftedKeys
+{
+  XCUIElement *pad = [self openActionsPad];
+  [self performShiftedKeys];
+  NSArray *expected = @[@"flagsChanged", @"keyDown", @"keyUp", @"keyDown", @"keyUp",
+                        @"keyDown", @"keyUp", @"flagsChanged"];
+  // The opening Shift press also emits flagsChanged.
+  NSArray *events = [self eventsFromPad:pad endingWith:@"flagsChanged" minimumCount:expected.count];
+  XCTAssertEqualObjects([events valueForKey:@"type"], expected, @"%@", events);
+  for (NSDictionary *event in events) {
+    BOOL shifted = ([event[@"modifiers"] unsignedIntegerValue] & NSEventModifierFlagShift) != 0;
+    XCTAssertEqual(shifted, event != events.lastObject, @"%@", events);
+  }
+  // Physical codes depend on the keyboard layout. Expect three distinct
+  // keys, each released before the next press.
+  NSMutableSet *codes = [NSMutableSet set];
+  for (NSUInteger i = 1; i + 1 < events.count; i += 2) {
+    [codes addObject:events[i][@"keyCode"]];
+    XCTAssertEqualObjects(events[i][@"keyCode"], events[i + 1][@"keyCode"], @"%@", events);
+  }
+  XCTAssertEqual(codes.count, 3U, @"%@", events);
 }
 
 - (void)testScrollAtDifferentTargetAfterOpeningMove
@@ -748,11 +785,8 @@
 
 - (void)testMixedKeysUseShiftAtKeyDown
 {
-  [self switchToEditsTab];
-  XCUIElement *edit = self.testedApplication.textFields.firstMatch;
-  [edit click];
+  XCUIElement *edit = [self focusEmptyRomanKeyField];
   NSError *error = nil;
-  XCTAssertTrue([edit am_clearTextWithError:&error], @"%@", error);
   NSDictionary *pause = @{@"type": @"pause", @"duration": @100};
   NSArray *actions = @[
     @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
