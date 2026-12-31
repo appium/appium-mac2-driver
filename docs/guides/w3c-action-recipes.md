@@ -50,6 +50,11 @@ This example holds the left mouse button for 250 ms. The second pause shares a t
 A mouse sequence can start or end with pauses, or contain only pauses. A leading pause
 does not set a cursor position. Use a viewport or element origin for the first move.
 
+Supply `x` and `y` together as JSON integers. A viewport move requires both coordinates.
+With `origin: "pointer"`, negative offsets move left or up from the preceding position.
+For `pointerDown` and `pointerUp`, use `button` values `0` (left), `1` (middle), or `2` (right).
+Omitting `button` selects the left button. Mac2 rejects unsupported values before sending input.
+
 When specified, `pointerMove.duration` must be a non-negative JSON integer in milliseconds.
 A `pointerMove` without a `duration` uses the longest explicit duration in the same tick.
 Set `duration` to `0` to request the fastest move even if another source pauses.

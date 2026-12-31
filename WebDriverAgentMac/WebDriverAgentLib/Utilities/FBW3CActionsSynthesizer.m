@@ -214,6 +214,15 @@ static NSTimeInterval FBMouseEventOffset(XCPointerEventPath *path, double offset
   return MAX(FBMillisToSeconds(offsetMs), last.offset + last.duration);
 }
 
+// On macOS, initialMouseLocation alone does not anchor a standalone drag or
+// button event. XCTest can start the path at the screen origin instead.
+static XCPointerEventPath *FBMousePathAtPosition(CGPoint start)
+{
+  XCPointerEventPath *path = [[XCPointerEventPath alloc] initForMouseEventsAtLocation:start];
+  [path moveMouseToPoint:start atOffset:0 duration:FB_MIN_EVENT_DURATION];
+  return path;
+}
+
 @implementation FBPointerDownItem
 
 
@@ -333,6 +342,11 @@ static BOOL FBValidateActionDuration(NSDictionary<NSString *, id> *actionItem, N
     return nil;
   }
 
+  if (nil != x && (!FBIsInteger(x) || !FBIsInteger(y))) {
+    [[FBErrorBuilder.builder withDescription:@"Both 'x' and 'y' must be integers for pointerMove"] buildError:error];
+    return nil;
+  }
+
   if (nil != element) {
     if (nil == x && nil == y) {
       return [self hitpointWithElement:element
@@ -340,13 +354,13 @@ static BOOL FBValidateActionDuration(NSDictionary<NSString *, id> *actionItem, N
                                  error:error];
     }
     return [self hitpointWithElement:element
-                      positionOffset:[NSValue am_valueWithCGPoint:CGPointMake(x.floatValue, y.floatValue)]
+                      positionOffset:[NSValue am_valueWithCGPoint:CGPointMake(x.doubleValue, y.doubleValue)]
                                error:error];
   }
 
   if ([origin isKindOfClass:NSString.class] && [origin isEqualToString:FB_ORIGIN_TYPE_VIEWPORT]) {
     return [self hitpointWithElement:nil
-                      positionOffset:[NSValue am_valueWithCGPoint:CGPointMake(x.floatValue, y.floatValue)]
+                      positionOffset:[NSValue am_valueWithCGPoint:CGPointMake(x.doubleValue, y.doubleValue)]
                                error:error];
   }
 
@@ -359,7 +373,7 @@ static BOOL FBValidateActionDuration(NSDictionary<NSString *, id> *actionItem, N
     return nil;
   }
   CGPoint recentPosition = self.previousItem.atPosition;
-  CGPoint offsetRelativeToRecentPosition = (nil == x && nil == y) ? CGPointMake(0.0, 0.0) : CGPointMake(x.floatValue, y.floatValue);
+  CGPoint offsetRelativeToRecentPosition = (nil == x && nil == y) ? CGPointMake(0.0, 0.0) : CGPointMake(x.doubleValue, y.doubleValue);
   return [NSValue am_valueWithCGPoint:CGPointMake(recentPosition.x + offsetRelativeToRecentPosition.x, recentPosition.y + offsetRelativeToRecentPosition.y)];
 }
 
@@ -1107,11 +1121,9 @@ static void FBTickSchedule(NSArray<NSDictionary<NSString *, id> *> *sources,
     } else if ([item isKindOfClass:FBW3CGestureItem.class]) {
       FBW3CGestureItem *gesture = (FBW3CGestureItem *)item;
       if ([item isKindOfClass:FBPointerDownItem.class] || [item isKindOfClass:FBPointerUpItem.class]) {
-        // A standalone button event otherwise lands at the screen origin.
-        path = [[XCPointerEventPath alloc] initForMouseEventsAtLocation:gesture.atPosition];
-        [path moveMouseToPoint:gesture.atPosition atOffset:0 duration:FB_MIN_EVENT_DURATION];
+        path = FBMousePathAtPosition(gesture.atPosition);
       } else if ([item isKindOfClass:FBPointerMoveItem.class] && gesture.previousItem) {
-        path = [[XCPointerEventPath alloc] initForMouseEventsAtLocation:gesture.previousItem.atPosition];
+        path = FBMousePathAtPosition(gesture.previousItem.atPosition);
       }
       NSArray *newPaths = [item addToEventPath:path allItems:chain.items currentItemIndex:i error:error];
       if (nil == newPaths) {
@@ -1206,6 +1218,13 @@ static void FBTickSchedule(NSArray<NSDictionary<NSString *, id> *> *sources,
       return nil;
     }
 
+    if (gestureItemClass == FBPointerDownItem.class || gestureItemClass == FBPointerUpItem.class) {
+      id button = actionItem[FB_ACTION_ITEM_KEY_BUTTON];
+      if (nil != button && (!FBIsInteger(button) || [button doubleValue] < 0 || [button doubleValue] > 2)) {
+        [[FBErrorBuilder.builder withDescription:@"Mouse button must be 0 (left), 1 (middle) or 2 (right)"] buildError:error];
+        return nil;
+      }
+    }
     // Leading pauses advance the clock but cannot provide a position for a later relative move.
     if (chain.items.count == 0 && gestureItemClass == FBPointerPauseItem.class) {
       tick++;
@@ -1794,8 +1813,7 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
   CGPoint position = CGEventGetLocation(cursor);
   CFRelease(cursor);
   for (NSNumber *button in buttons) {
-    XCPointerEventPath *path = [[XCPointerEventPath alloc] initForMouseEventsAtLocation:position];
-    [path moveMouseToPoint:position atOffset:0 duration:FB_MIN_EVENT_DURATION];
+    XCPointerEventPath *path = FBMousePathAtPosition(position);
     [path releaseButton:button.unsignedIntValue atOffset:FB_MIN_EVENT_DURATION clickCount:1];
     NSError *releaseError = nil;
     if (![self dispatchPath:path timeout:1 error:&releaseError]) {

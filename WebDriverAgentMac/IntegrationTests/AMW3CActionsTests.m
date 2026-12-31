@@ -463,6 +463,58 @@
   XCTAssertGreaterThan([events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"deltaY < 0"]].count, 0);
 }
 
+- (void)testInvalidButtonDoesNotClick
+{
+  XCUIElement *pad = [self openActionsPad];
+  NSArray *actions = @[@{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pointerMove", @"origin": pad, @"x": @0, @"y": @0},
+    @{@"type": @"pointerDown", @"button": @3},
+    @{@"type": @"pointerUp", @"button": @3},
+  ]}];
+  NSError *error = nil;
+  XCTAssertFalse([self.testedApplication fb_performW3CActions:actions elementCache:nil error:&error]);
+  XCTAssertNotNil(error);
+  XCTAssertEqualObjects([self eventsFromPad:pad], @[]);
+}
+
+- (void)testMixedRelativeDragInheritsTickDuration
+{
+  XCUIElement *pad = [self openActionsPad];
+  NSDictionary *pause = @{@"type": @"pause"};
+  NSArray *actions = @[
+    @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+      @{@"type": @"pointerMove", @"origin": pad, @"x": @0, @"y": @0},
+      @{@"type": @"pointerDown", @"button": @0},
+      @{@"type": @"pointerMove", @"origin": @"pointer", @"x": @(-80), @"y": @0},
+      @{@"type": @"pointerUp", @"button": @0},
+    ]},
+    @{@"type": @"key", @"id": @"keyboard", @"actions": @[
+      pause, pause, @{@"type": @"pause", @"duration": @300},
+      @{@"type": @"keyDown", @"value": @"a"}, @{@"type": @"keyUp", @"value": @"a"},
+    ]},
+  ];
+  NSError *error = nil;
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:actions elementCache:nil error:&error], @"%@", error);
+  NSArray *events = [self eventsFromPad:pad];
+  NSArray *drags = [events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"type == 'drag'"]];
+  XCTAssertGreaterThan(drags.count, 1);
+  XCTAssertEqualObjects(events.firstObject[@"type"], @"down");
+  NSPredicate *nonDrag = [NSPredicate predicateWithFormat:@"type != 'drag'"];
+  XCTAssertEqualObjects([[events filteredArrayUsingPredicate:nonDrag] valueForKey:@"type"],
+                        (@[@"down", @"up", @"keyDown", @"keyUp"]));
+  double startX = [events.firstObject[@"x"] doubleValue];
+  double startY = [events.firstObject[@"y"] doubleValue];
+  for (NSDictionary *drag in drags) {
+    double x = [drag[@"x"] doubleValue];
+    XCTAssertGreaterThanOrEqual(x, startX - 82);
+    XCTAssertLessThanOrEqual(x, startX + 2);
+    XCTAssertEqualWithAccuracy([drag[@"y"] doubleValue], startY, 2);
+  }
+  XCTAssertEqualWithAccuracy([drags.lastObject[@"x"] doubleValue], startX - 80, 2);
+  // Allow for event timestamp quantization and delivery jitter.
+  XCTAssertGreaterThanOrEqual([drags.lastObject[@"timeMs"] doubleValue] - [events.firstObject[@"timeMs"] doubleValue], 240);
+}
+
 - (void)testInterleavedMouseAndKeys
 {
   XCUIElement *pad = [self openActionsPad];

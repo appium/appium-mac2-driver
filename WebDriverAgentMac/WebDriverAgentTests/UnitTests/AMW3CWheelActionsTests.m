@@ -388,6 +388,35 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
   XCTAssertEqualWithAccuracy(move.duration, 0.25, 0.0001);
 }
 
+- (void)testPointerRejectsInvalidButtonsBeforeDispatch
+{
+  NSDictionary *move = @{@"type": @"pointerMove", @"x": @10, @"y": @20};
+  for (id button in @[@3, @(-1), @1.5, @YES, @"2", NSNull.null, @[], @{}, @4294967296]) {
+    for (NSString *type in @[@"pointerDown", @"pointerUp"]) {
+      NSArray *actions = @[@{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+        move, @{@"type": type, @"button": button},
+      ]}];
+      NSError *error = nil;
+      XCTAssertNil([self recordForActions:actions synthesizer:nil error:&error], @"%@", actions);
+      XCTAssertTrue([error.localizedDescription containsString:@"button"], @"%@", error);
+    }
+  }
+}
+
+- (void)testPointerRejectsNonIntegerCoordinates
+{
+  for (id value in @[@YES, @"10", @0.5, NSNull.null, @[], @{}, @(INFINITY), @(NAN), @9007199254740992]) {
+    for (NSString *axis in @[@"x", @"y"]) {
+      NSMutableDictionary *move = [@{@"type": @"pointerMove", @"x": @10, @"y": @20} mutableCopy];
+      move[axis] = value;
+      NSArray *actions = @[@{@"type": @"pointer", @"id": @"mouse", @"actions": @[move]}];
+      NSError *error = nil;
+      XCTAssertNil([self recordForActions:actions synthesizer:nil error:&error], @"%@", actions);
+      XCTAssertTrue([error.localizedDescription containsString:@"integers"], @"%@", error);
+    }
+  }
+}
+
 - (void)testInvalidPointerMoveDurations
 {
   for (id duration in @[@-1, @2.5, @YES, @"10", NSNull.null]) {
