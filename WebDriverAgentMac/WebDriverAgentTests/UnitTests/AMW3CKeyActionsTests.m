@@ -86,6 +86,25 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
   XCTAssertTrue([error.localizedDescription containsString:message], @"%@", error);
 }
 
+- (void)testEmptyNoneSourceDoesNotSuppressKeyEvents
+{
+  NSDictionary *keyboard = @{@"type": @"key", @"id": @"keyboard", @"actions": @[Down(@"a"), Up(@"a")]};
+  NSDictionary *empty = @{@"type": @"none", @"id": @"clock", @"actions": @[]};
+  NSError *error = nil;
+  NSArray *actions = @[empty, keyboard];
+  XCTAssertEqualObjects([self planForActions:actions error:&error], @[@"a@0"], @"%@", error);
+}
+
+- (void)testInvalidKeyPauseIsRejectedBeforeMerging
+{
+  for (id duration in @[@250.5, @YES, @"10", NSNull.null, @-1]) {
+    NSDictionary *pause = @{@"type": @"pause", @"duration": duration};
+    NSError *error = nil;
+    XCTAssertNil([self planForItems:@[pause] error:&error]);
+    XCTAssertNotNil(error);
+  }
+}
+
 - (void)testNoneSourcePreservesHeldModifiersAndTrailingPauses
 {
   NSString *shift = @"\uE008";

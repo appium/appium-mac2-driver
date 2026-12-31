@@ -282,6 +282,34 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
   }
 }
 
+- (void)testMalformedSourcesFailBeforeScheduling
+{
+  for (id source in @[NSNull.null, @{@"type": @"key", @"id": @"k", @"actions": NSNull.null},
+                      @{@"type": @"pointer", @"id": @"m", @"actions": @[NSNull.null]},
+                      @{@"type": @"wheel", @"id": @"w", @"actions": @[@{@"type": @1}]}]) {
+    NSError *error = nil;
+    FBW3CActionsSynthesizer *synthesizer = nil;
+    XCTAssertNil([self recordForActions:@[source] synthesizer:&synthesizer error:&error]);
+    XCTAssertNotNil(error);
+    XCTAssertFalse([synthesizer performActionsWithError:&error]);
+  }
+}
+
+- (void)testInvalidPauseIsReportedBeforeMoveDurationInheritance
+{
+  NSDictionary *move = @{@"type": @"pointerMove", @"x": @10, @"y": @10};
+  NSDictionary *mouse = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[move]};
+  NSDictionary *pause = @{@"type": @"pause", @"duration": @250.5};
+  for (NSString *source in @[@"key", @"pointer"]) {
+    NSArray *items = [source isEqual:@"pointer"] ? @[move, pause] : @[pause];
+    NSDictionary *other = @{@"type": source, @"id": @"other", @"actions": items};
+    NSArray *actions = @[mouse, other];
+    NSError *error = nil;
+    XCTAssertNil([self recordForActions:actions synthesizer:nil error:&error]);
+    XCTAssertTrue([error.localizedDescription containsString:@"pause"], @"%@", error);
+  }
+}
+
 - (void)testPointerMoveInheritsKeyPauseWithoutWheel
 {
   NSArray *actions = @[

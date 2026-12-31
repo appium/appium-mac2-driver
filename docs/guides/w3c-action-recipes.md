@@ -18,6 +18,7 @@ gesture must be constructed in order to be actually recognized by the operating 
 ## Synchronizing input sources
 
 Use a `none` source to control timing without sending input. It accepts only `pause` actions.
+For all sources, specify pause durations as non-negative JSON integers in milliseconds.
 An omitted duration or a zero keeps the source aligned with the other actions in the same tick.
 When several sources pause together, the longest pause determines how long they wait.
 

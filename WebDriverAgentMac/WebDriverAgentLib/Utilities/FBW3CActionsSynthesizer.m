@@ -1384,6 +1384,9 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
 {
   NSUInteger keyboards = 0;
   for (NSDictionary *action in self.actions) {
+    if (![action isKindOfClass:NSDictionary.class]) {
+      return NO;
+    }
     if ([action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_KEY]) {
       keyboards++;
     } else if (![action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_NONE]) {
@@ -1445,16 +1448,13 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
 
 // Preserve the dedicated key dispatcher and its held modifiers. A pause concurrent with a
 // key extends the tick after that key. Concurrent pauses contribute only their maximum.
-- (nullable NSDictionary *)keyActionWithPauses:(NSDictionary *)keyAction error:(NSError **)error
+- (NSDictionary *)keyActionWithPauses:(NSDictionary *)keyAction
 {
   NSArray *items = [self preprocessedActionItemsWith:keyAction[FB_KEY_ACTIONS]];
   NSMutableArray *merged = [NSMutableArray array];
   for (NSUInteger tick = 0; tick < self.tickBaseDurations.count; tick++) {
     NSDictionary *item = tick < items.count ? items[tick] : nil;
     BOOL isPause = [item[FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_PAUSE];
-    if (isPause && !FBValidateActionDuration(item, error)) {
-      return nil;
-    }
     if (nil != item && !isPause) {
       [merged addObject:item];
     }
@@ -1487,12 +1487,12 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
         break;
       }
     }
-    keyAction = [self keyActionWithPauses:keyAction error:error];
-    if (nil == keyAction) {
-      return nil;
-    }
-    if (0 == [keyAction[FB_KEY_ACTIONS] count]) {
-      return @[];
+    // Empty none sources are skipped during validation and leave no schedule to merge.
+    if (nil != self.tickBaseDurations) {
+      keyAction = [self keyActionWithPauses:keyAction];
+      if (0 == [keyAction[FB_KEY_ACTIONS] count]) {
+        return @[];
+      }
     }
   }
   FBW3CKeyItemsChain *chain = [self keyItemsChainWithKeyAction:keyAction
@@ -1634,6 +1634,10 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
 {
   NSMutableArray<NSString *> *actionIds = [NSMutableArray new];
   for (NSDictionary<NSString *, id> *action in self.actions) {
+    if (![action isKindOfClass:NSDictionary.class]) {
+      [[FBErrorBuilder.builder withDescription:@"Expected an input source object"] buildError:error];
+      return nil;
+    }
     id actionId = [action objectForKey:FB_KEY_ID];
     if (![actionId isKindOfClass:NSString.class] || 0 == [actionId length]) {
       if (error) {
@@ -1657,16 +1661,20 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
       }
       return nil;
     }
-    if ([action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_NONE]) {
-      // Check raw items before preprocessing can remove a pointerCancel and its predecessor.
-      for (NSDictionary *item in actionItems) {
-        if (![item isKindOfClass:NSDictionary.class] || ![item[FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_PAUSE]) {
-          [[FBErrorBuilder.builder withDescriptionFormat:@"Only pause is allowed for none source '%@'", actionId] buildError:error];
-          return nil;
-        }
-        if (!FBValidateActionDuration(item, error)) {
-          return nil;
-        }
+    // Reject malformed pauses at their source before a move or scroll inherits their duration.
+    BOOL isNone = [action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_NONE];
+    for (NSDictionary *item in actionItems) {
+      if (![item isKindOfClass:NSDictionary.class] || ![item[FB_ACTION_ITEM_KEY_TYPE] isKindOfClass:NSString.class]) {
+        [[FBErrorBuilder.builder withDescriptionFormat:@"Expected a typed action for source '%@'", actionId] buildError:error];
+        return nil;
+      }
+      BOOL isPause = [item[FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_PAUSE];
+      if (isNone && !isPause) {
+        [[FBErrorBuilder.builder withDescriptionFormat:@"Only pause is allowed for none source '%@'", actionId] buildError:error];
+        return nil;
+      }
+      if (isPause && !FBValidateActionDuration(item, error)) {
+        return nil;
       }
     }
     if (0 == actionItems.count) {
@@ -1799,6 +1807,9 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
 {
   BOOL hasWheel = NO;
   for (NSDictionary *action in self.actions) {
+    if (![action isKindOfClass:NSDictionary.class]) {
+      return NO;
+    }
     if ([action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_WHEEL]) {
       hasWheel = YES;
     } else if (![action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_NONE]) {
