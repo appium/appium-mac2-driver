@@ -16,7 +16,9 @@
 
 #import <Cocoa/Cocoa.h>
 
-// Only events delivered to this view are recorded. No global event monitor is needed.
+// Record only events AppKit delivers to this view. Menu shortcuts can consume
+// keyDown:, and AppKit can suppress keyUp: while Command is held. A missing
+// event in such a chord does not establish that synthesis failed.
 @interface AMActionsPad : NSView
 @property (nonatomic, strong) NSMutableArray<NSDictionary *> *events;
 @end
@@ -89,7 +91,7 @@
 - (void)drawRect:(NSRect)dirtyRect
 {
   [NSColor.textBackgroundColor setFill];
-  NSRectFill(dirtyRect);
+  NSRectFill(self.bounds);
   NSDictionary *style = @{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular],
                           NSForegroundColorAttributeName: NSColor.labelColor};
   if (self.events.count == 0) {
