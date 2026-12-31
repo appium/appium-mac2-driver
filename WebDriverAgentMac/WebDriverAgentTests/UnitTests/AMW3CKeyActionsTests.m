@@ -121,6 +121,56 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
   XCTAssertEqualObjects(([self planForActions:@[keyboard, clock] error:&error]), expected, @"%@", error);
 }
 
+- (nullable XCSynthesizedEventRecord *)mixedRecordForKeys:(NSArray *)keys error:(NSError **)error
+{
+  NSDictionary *pause = @{@"type": @"pause", @"duration": @100};
+  NSArray *actions = @[
+    @{@"type": @"pointer", @"id": @"mouse", @"actions": @[pause, pause, pause, pause]},
+    @{@"type": @"key", @"id": @"keyboard", @"actions": keys},
+  ];
+  FBW3CActionsSynthesizer *synthesizer = [[FBW3CActionsSynthesizer alloc] initWithActions:actions
+                                                                           forApplication:(id)nil
+                                                                             elementCache:nil
+                                                                                    error:error];
+  return [synthesizer synthesizeWithError:error];
+}
+
+- (void)testMixedKeysUseThePressTickAndItsModifiers
+{
+  NSString *shift = @"\uE008";
+  NSError *error = nil;
+  NSArray *keys = @[Down(shift), Down(@"a"), Up(shift), Up(@"a")];
+  XCSynthesizedEventRecord *record = [self mixedRecordForKeys:keys error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCPointerEventPath *path = record.eventPaths.firstObject;
+  XCPointerEvent *event = path.pointerEvents.firstObject;
+  XCTAssertEqualObjects(event.key, @"a");
+  XCTAssertEqual(event.keyModifierFlags, XCUIKeyModifierShift);
+  XCTAssertEqualWithAccuracy(event.offset, 0.1, 0.0001);
+}
+
+- (void)testMixedRepeatedKeyDownNeedsOneRelease
+{
+  NSError *error = nil;
+  NSArray *keys = @[Down(@"a"), Down(@"a"), Up(@"a")];
+  XCSynthesizedEventRecord *record = [self mixedRecordForKeys:keys error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCTAssertEqual(record.eventPaths.count, 1);
+  XCPointerEventPath *path = record.eventPaths.firstObject;
+  XCTAssertEqualObjects([path.pointerEvents valueForKey:@"key"], (@[@"a", @"a"]));
+  XCPointerEvent *last = path.pointerEvents.lastObject;
+  XCTAssertEqualWithAccuracy(last.offset, 0.1, 0.0001);
+}
+
+- (void)testMixedUnbalancedKeyActionsAreRejected
+{
+  for (NSArray *keys in @[@[Down(@"a")], @[Down(@"a"), Up(@"a"), Up(@"a")]]) {
+    NSError *error = nil;
+    XCTAssertNil([self mixedRecordForKeys:keys error:&error]);
+    XCTAssertNotNil(error);
+  }
+}
+
 - (void)testPlainKeysAreTypedOnKeyDown
 {
   [self assertItems:@[Down(@"a"), Up(@"a"), Down(@"b"), Up(@"b")] plan:@[@"a@0", @"b@0"]];

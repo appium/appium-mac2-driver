@@ -110,8 +110,6 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
 
 @property (nullable, readonly, nonatomic) FBW3CKeyItem *previousItem;
 
-- (NSUInteger)calculateModifiersForChain:(NSArray *)allItems
-                          lastItemIndex:(NSUInteger)lastItemIndex;
 - (XCPointerEventPath *)typeKey:(NSString *)value
                     inEventPath:(nullable XCPointerEventPath *)eventPath
                       modifiers:(NSUInteger)modifiers;
@@ -656,29 +654,6 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
   return self;
 }
 
-- (NSUInteger)calculateModifiersForChain:(NSArray *)allItems
-                          lastItemIndex:(NSUInteger)lastItemIndex
-{
-  NSUInteger result = 0;
-  NSMutableSet<NSString *> *pressedKeys = [NSMutableSet set];
-  for (NSUInteger index = 0; index <= lastItemIndex; index++) {
-    FBW3CKeyItem *item = [allItems objectAtIndex:index];
-    NSNumber *modifier = nil;
-    NSString *value = nil;
-    BOOL isKeyDown = [item isKindOfClass:FBKeyDownItem.class];
-    BOOL isKeyUp = !isKeyDown && [item isKindOfClass:FBKeyUpItem.class];
-    if (isKeyDown || isKeyUp) {
-      value = [item performSelector:@selector(value)];
-      modifier = AMToMetaModifier(value);
-    }
-    if (nil == modifier) {
-      continue;
-    }
-    result = FBApplyModifier(pressedKeys, value, modifier, isKeyDown);
-  }
-  return result;
-}
-
 - (XCPointerEventPath *)typeKey:(NSString *)value
                     inEventPath:(nullable XCPointerEventPath *)eventPath
                       modifiers:(NSUInteger)modifiers
@@ -752,52 +727,6 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
   return FB_ACTION_ITEM_TYPE_KEY_UP;
 }
 
-- (BOOL)hasDownPairInItems:(NSArray *)allItems
-          currentItemIndex:(NSUInteger)currentItemIndex
-{
-  NSInteger balance = 1;
-  for (NSInteger index = currentItemIndex - 1; index >= 0; index--) {
-    FBW3CKeyItem *item = [allItems objectAtIndex:index];
-    BOOL isKeyDown = [item isKindOfClass:FBKeyDownItem.class];
-    BOOL isKeyUp = !isKeyDown && [item isKindOfClass:FBKeyUpItem.class];
-    if (!isKeyUp && !isKeyDown) {
-      continue;
-    }
-
-    NSString *value = [item performSelector:@selector(value)];
-    if (isKeyDown && [value isEqualToString:self.value]) {
-      balance--;
-    }
-    if (isKeyUp && [value isEqualToString:self.value]) {
-      balance++;
-    }
-  }
-  return 0 == balance;
-}
-
-- (NSArray<XCPointerEventPath *> *)addToEventPath:(XCPointerEventPath *)eventPath
-                                         allItems:(NSArray *)allItems
-                                 currentItemIndex:(NSUInteger)currentItemIndex
-                                            error:(NSError **)error
-{
-  if (![self hasDownPairInItems:allItems currentItemIndex:currentItemIndex]) {
-    NSString *description = [NSString stringWithFormat:@"Key Up action '%@' is not balanced with a preceding Key Down one in '%@'", self.value, self.actionItem];
-    if (error) {
-      *error = [[FBErrorBuilder.builder withDescription:description] build];
-    }
-    return nil;
-  }
-
-  NSNumber *modifier = AMToMetaModifier(self.value);
-  if (nil != modifier) {
-    return @[];
-  }
-
-  return @[[self typeKey:self.value
-             inEventPath:eventPath
-               modifiers:[self calculateModifiersForChain:allItems lastItemIndex:currentItemIndex]]];
-}
-
 @end
 
 @implementation FBKeyDownItem : FBW3CKeyItem
@@ -828,45 +757,6 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
   return FB_ACTION_ITEM_TYPE_KEY_DOWN;
 }
 
-- (BOOL)hasUpPairInItems:(NSArray *)allItems
-        currentItemIndex:(NSUInteger)currentItemIndex
-{
-  NSInteger balance = 1;
-  for (NSUInteger index = currentItemIndex + 1; index < allItems.count; index++) {
-    FBW3CKeyItem *item = [allItems objectAtIndex:index];
-    BOOL isKeyDown = [item isKindOfClass:FBKeyDownItem.class];
-    BOOL isKeyUp = !isKeyDown && [item isKindOfClass:FBKeyUpItem.class];
-    if (!isKeyUp && !isKeyDown) {
-      continue;
-    }
-
-    NSString *value = [item performSelector:@selector(value)];
-    if (isKeyUp && [value isEqualToString:self.value]) {
-      balance--;
-    }
-    if (isKeyDown && [value isEqualToString:self.value]) {
-      balance++;
-    }
-  }
-  return 0 == balance;
-}
-
-- (NSArray<XCPointerEventPath *> *)addToEventPath:(XCPointerEventPath *)eventPath
-                                         allItems:(NSArray *)allItems
-                                 currentItemIndex:(NSUInteger)currentItemIndex
-                                            error:(NSError **)error
-{
-  if (![self hasUpPairInItems:allItems currentItemIndex:currentItemIndex]) {
-    NSString *description = [NSString stringWithFormat:@"Key Down action '%@' must have a closing Key Up successor in '%@'", self.value, self.actionItem];
-    if (error) {
-      *error = [[FBErrorBuilder.builder withDescription:description] build];
-    }
-    return nil;
-  }
-
-  return @[];
-}
-
 @end
 
 @implementation FBKeyPauseItem
@@ -895,14 +785,6 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
 + (NSString *)actionName
 {
   return FB_ACTION_ITEM_TYPE_PAUSE;
-}
-
-- (NSArray<XCPointerEventPath *> *)addToEventPath:(XCPointerEventPath *)eventPath
-                                         allItems:(NSArray *)allItems
-                                 currentItemIndex:(NSUInteger)currentItemIndex
-                                            error:(NSError **)error
-{
-  return @[];
 }
 
 @end
@@ -951,6 +833,29 @@ static NSUInteger FBApplyModifier(NSMutableSet<NSString *> *pressedKeys, NSStrin
     self.durationOffset += ((FBKeyPauseItem *)item).duration;
   }
   [self.items addObject:item];
+}
+
+// Mixed input sources share a single XCTest record. Track modifier changes in tick
+// order and type each regular key at its down offset, including repeated presses.
+- (NSArray<XCPointerEventPath *> *)asEventPathsWithError:(NSError **)error
+{
+  NSMutableSet<NSString *> *pressedModifiers = [NSMutableSet set];
+  NSUInteger flags = 0;
+  XCPointerEventPath *path = nil;
+  for (FBW3CKeyItem *item in self.items) {
+    if ([item isKindOfClass:FBKeyPauseItem.class]) {
+      continue;
+    }
+    BOOL isDown = [item isKindOfClass:FBKeyDownItem.class];
+    NSString *value = isDown ? ((FBKeyDownItem *)item).value : ((FBKeyUpItem *)item).value;
+    NSNumber *modifier = AMToMetaModifier(value);
+    if (nil != modifier) {
+      flags = FBApplyModifier(pressedModifiers, value, modifier, isDown);
+    } else if (isDown) {
+      path = [item typeKey:value inEventPath:path modifiers:flags];
+    }
+  }
+  return path.pointerEvents.count > 0 ? @[path] : @[];
 }
 
 @end
@@ -1179,7 +1084,7 @@ static void FBTickSchedule(NSArray<NSDictionary<NSString *, id> *> *sources,
     [chain addItem:keyItem];
   }
 
-  return chain;
+  return [self verifyPairedKeyItems:chain.items error:error] ? chain : nil;
 }
 
 - (nullable NSArray<XCPointerEventPath *> *)eventPathsWithKeyAction:(NSDictionary<NSString *, id> *)actionDescription
@@ -1518,9 +1423,6 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
     return nil;
   }
   NSArray<FBW3CKeyItem *> *items = chain.items.copy;
-  if (![self verifyPairedKeyItems:items error:error]) {
-    return nil;
-  }
 
   // Every key is typed in its own record, because XCTest calculates modifier key events for the whole
   // record upfront, which makes multi-key records unreliable. Held modifiers survive between the records

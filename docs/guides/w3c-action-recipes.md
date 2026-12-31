@@ -159,18 +159,13 @@ A `keyUp` event for a key that is not pressed is rejected, and every pressed key
 at the end. The only exception is a modifier released by the `NULL` key: `Shift↓ NULL↓ NULL↑ Shift↑`
 is valid, as the trailing `keyUp` of Shift is still accepted.
 
-It is recommended to specify key presses in a standalone action instead of combining them with a
-`pointer` source in the same request. While combining sources is supported, this slightly changes
-the action behavior and may result in key modifiers not being reliably kept pressed between the
-keys:
+Mac2 types regular keys on `keyDown`, including when a `pointer` or `wheel` source shares
+the request. Each repeated `keyDown` types the key again. A single `keyUp` releases it.
+For example, `Shift↓ a↓ Shift↑ a↑` types `A` because Shift was down when the letter was pressed.
 
-* In `key`-only requests, regular keys are typed when their `keyDown` event is processed.
-  In combinations with a `pointer` source, regular keys are typed when their `keyUp` event is
-  processed instead.
-* In `key`-only requests, repeated `keyDown` events for the same key trigger a repeated press, and
-  a single `keyUp` releases all of them. In combinations with a `pointer` source, every `keyDown`
-  must have a matching `keyUp`. This means that sequencces like `a↓ a↓ a↑` are only accepted in
-  standalone action requests.
+Use a single keyboard source, optionally with `none` sources, to hold modifiers between
+events. When combining keyboard and mouse input, Mac2 applies the active modifiers to
+individual keystrokes. It does not hold them across mouse events.
 
 ## Scrolling
 

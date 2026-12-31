@@ -446,6 +446,29 @@
   XCTAssertEqualObjects(edit.value, @"NBA");
 }
 
+- (void)testMixedKeysUseShiftAtKeyDown
+{
+  [self switchToEditsTab];
+  XCUIElement *edit = self.testedApplication.textFields.firstMatch;
+  [edit click];
+  NSError *error = nil;
+  XCTAssertTrue([edit am_clearTextWithError:&error], @"%@", error);
+  NSDictionary *pause = @{@"type": @"pause", @"duration": @100};
+  NSArray *actions = @[
+    @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+      @{@"type": @"pointerMove", @"origin": edit, @"x": @0, @"y": @0}, pause, pause, pause,
+    ]},
+    @{@"type": @"key", @"id": @"keyboard", @"actions": @[
+      @{@"type": @"keyDown", @"value": @"\uE008"},
+      @{@"type": @"keyDown", @"value": @"a"},
+      @{@"type": @"keyUp", @"value": @"\uE008"},
+      @{@"type": @"keyUp", @"value": @"a"},
+    ]},
+  ];
+  XCTAssertTrue([self.testedApplication fb_performW3CActions:actions elementCache:nil error:&error], @"%@", error);
+  XCTAssertEqualObjects(edit.value, @"A");
+}
+
 - (void)testKeysWithEmptyActions
 {
   [self switchToEditsTab];
