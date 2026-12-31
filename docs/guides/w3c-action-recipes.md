@@ -22,7 +22,7 @@ For all sources, specify pause durations as non-negative JSON integers in millis
 An omitted duration or a zero keeps the source aligned with the other actions in the same tick.
 When several sources pause together, the longest pause determines how long they wait.
 
-When multiple sources emit input, Mac2 sends each action in a separate XCTest record.
+When multiple sources emit input, Mac2 sends one native input path per XCTest record.
 On macOS, XCTest can report success while delivering only the first input path in a record.
 Within a tick, Mac2 sends keys before scrolls and mouse moves longer than 2 ms.
 For example, a key sharing a tick with a 500 ms drag is sent before the drag starts,
@@ -30,7 +30,8 @@ even if the mouse source comes first. Keys keep their relative order and never c
 a mouse button press, release, or immediate move (2 ms or less). To type after the
 drag finishes, put the key in the next tick.
 
-Moves and scrolls still run one at a time in source order. The next tick waits for all
+Mac2 combines compatible mouse actions as described under [Scrolling](#scrolling).
+Other moves and scrolls run in source order. The next tick waits for all
 input and any remaining pause time. Mac2 rejects requests whose combined motion time,
 including scroll setup, would exceed the 300-second command budget. Pauses that overlap
 those actions count only for the extra time they add.
@@ -212,9 +213,20 @@ behavior. Note that the [`macos: scroll`](../reference/execute-methods.md#macos-
 method uses the raw XCTest deltas instead, where the directions are opposite.
 
 Duration values must be non-negative integers. A `scroll` without a `duration` lasts as
-long as the longest item of its tick. In both cases, the full duration of the action is increased
-by an extra 200ms, which is the time it takes to move the macOS cursor to the specified `x`/`y`
-position.
+long as the longest item of its tick. Normally XCTest spends an extra 200 ms moving the
+cursor to the target and letting it settle.
+
+Mac2 can share work between adjacent actions within the same tick:
+
+- A horizontal scroll and a vertical scroll at the same viewport coordinates with equal
+  durations produce a single diagonal scroll. Omitted durations are resolved first.
+  Scrolls with element origins, overlapping axes, different positions or different
+  durations stay separate. Opposite deltas on one axis are both delivered.
+- An initial `pointerMove` followed by a scroll at its destination supplies the positioning
+  move. Scrolling starts at least 200 ms after the move starts and at least 100 ms after
+  it ends. Later pointer moves, including drags, keep their own paths.
+
+Put the two axes in separate ticks if the app needs to receive them in sequence.
 
 Wheel actions can be combined with `pointer` sources, but not with held `key` modifiers. In
 `scroll`-only requests, the position of an `origin` element is resolved when its scroll starts, so

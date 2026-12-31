@@ -217,6 +217,67 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
   XCTAssertEqual(([self pathsUntilFailure:1 actions:@[mouse, keys]].count), 0);
 }
 
+- (void)testWheelAxesShareOneDispatchAndTimeoutBudget
+{
+  NSDictionary *horizontal = @{@"type": @"wheel", @"id": @"x", @"actions": @[
+    @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @80, @"deltaY": @0, @"duration": @160000},
+  ]};
+  NSDictionary *vertical = @{@"type": @"wheel", @"id": @"y", @"actions": @[
+    @{@"type": @"scroll", @"origin": @"viewport", @"x": @10, @"y": @20, @"deltaX": @0, @"deltaY": @(-40)},
+  ]};
+  // Two separate paths would exceed 300 s. The implicit duration must inherit before combining.
+  for (NSArray *sources in @[@[horizontal, vertical], @[vertical, horizontal]]) {
+    NSArray *paths = [self pathsUntilFailure:1 actions:sources];
+    XCTAssertEqual(paths.count, 1);
+    XCPointerEventPath *path = paths.firstObject;
+    XCPointerEvent *scroll = path.pointerEvents.lastObject;
+    XCTAssertEqual(scroll.deltaVector.dx, -80);
+    XCTAssertEqual(scroll.deltaVector.dy, 40);
+    XCTAssertEqualWithAccuracy(scroll.duration, 160, 0.0001);
+  }
+}
+
+- (void)testWheelAxesWithDifferentTargetsOrDurationsStaySeparate
+{
+  NSDictionary *horizontal = @{@"type": @"wheel", @"id": @"x", @"actions": @[
+    @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @80, @"deltaY": @0, @"duration": @100},
+  ]};
+  for (NSDictionary *item in @[
+    @{@"type": @"scroll", @"x": @11, @"y": @20, @"deltaX": @0, @"deltaY": @40, @"duration": @100},
+    @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @0, @"deltaY": @40, @"duration": @0},
+    @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @5, @"deltaY": @40, @"duration": @100},
+  ]) {
+    NSDictionary *other = @{@"type": @"wheel", @"id": @"other", @"actions": @[item]};
+    NSArray<XCPointerEventPath *> *paths = [self pathsUntilFailure:2 actions:@[horizontal, other]];
+    XCTAssertEqual(paths.count, 2);
+    XCPointerEvent *first = paths.firstObject.pointerEvents.lastObject;
+    XCPointerEvent *last = paths.lastObject.pointerEvents.lastObject;
+    XCTAssertEqual(first.deltaVector.dy, 0);
+    XCTAssertEqual(last.deltaVector.dy, -40);
+  }
+}
+
+- (void)testSharedWheelPositioningKeepsMoveAndSettleTime
+{
+  NSDictionary *mouse = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pointerMove", @"x": @10, @"y": @20, @"duration": @350},
+  ]};
+  NSDictionary *wheel = @{@"type": @"wheel", @"id": @"wheel", @"actions": @[
+    @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @0, @"deltaY": @40, @"duration": @150},
+  ]};
+  XCPointerEventPath *path = [self pathsUntilFailure:1 actions:@[mouse, wheel]].firstObject;
+  XCPointerEvent *move = path.pointerEvents.firstObject;
+  XCPointerEvent *scroll = path.pointerEvents.lastObject;
+  XCTAssertEqualWithAccuracy(move.duration, 0.35, 0.0001);
+  XCTAssertEqualWithAccuracy(scroll.offset, 0.45, 0.0001);
+  XCTAssertEqualWithAccuracy(scroll.duration, 0.15, 0.0001);
+  XCTAssertEqual(scroll.deltaVector.dy, -40);
+  // A wheel listed first still uses its own normal positioning move.
+  path = [self pathsUntilFailure:1 actions:@[wheel, mouse]].firstObject;
+  scroll = path.pointerEvents.lastObject;
+  XCTAssertEqualWithAccuracy(scroll.offset, 0.2, 0.0001);
+}
+
 - (void)testSerialMotionsOverBudgetFailBeforeAnyInput
 {
   NSDictionary *scroll = @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @0, @"deltaY": @1,

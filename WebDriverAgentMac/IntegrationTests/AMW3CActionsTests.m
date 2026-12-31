@@ -446,6 +446,47 @@
   XCTAssertEqualObjects(edit.value, @"NBA");
 }
 
+- (void)testSameTickWheelAxes
+{
+  XCUIElement *pad = [self openActionsPad];
+  CGRect frame = pad.frame;
+  NSNumber *x = @(floor(CGRectGetMidX(frame)));
+  NSNumber *y = @(floor(CGRectGetMidY(frame)));
+  NSArray *sources = @[
+    @{@"type": @"wheel", @"id": @"horizontal", @"actions": @[
+      @{@"type": @"scroll", @"x": x, @"y": y, @"deltaX": @120, @"deltaY": @0, @"duration": @400},
+    ]},
+    @{@"type": @"wheel", @"id": @"vertical", @"actions": @[
+      @{@"type": @"scroll", @"x": x, @"y": y, @"deltaX": @0, @"deltaY": @(-80)},
+    ]},
+  ];
+  NSError *error = nil;
+  NSDictionary *mouse = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pointerMove", @"x": x, @"y": y, @"duration": @100},
+    @{@"type": @"pointerDown", @"button": @0},
+    @{@"type": @"pointerUp", @"button": @0},
+  ]};
+  for (NSArray *sequence in @[sources, [@[mouse] arrayByAddingObjectsFromArray:sources]]) {
+    [self.testedApplication.buttons[@"Reset events"].firstMatch click];
+    XCTAssertTrue([self.testedApplication fb_performW3CActions:sequence elementCache:nil error:&error], @"%@", error);
+    NSArray *events = [self eventsFromPad:pad];
+    NSArray *scrolls = [events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"type == 'scroll'"]];
+    XCTAssertGreaterThan(scrolls.count, 0);
+    XCTAssertEqualWithAccuracy([[scrolls valueForKeyPath:@"@sum.deltaX"] doubleValue], -120, 1);
+    XCTAssertEqualWithAccuracy([[scrolls valueForKeyPath:@"@sum.deltaY"] doubleValue], 80, 1);
+    NSPredicate *diagonal = [NSPredicate predicateWithFormat:@"deltaX != 0 AND deltaY != 0"];
+    XCTAssertGreaterThan([scrolls filteredArrayUsingPredicate:diagonal].count, 0);
+    if (sequence.count == 3) {
+      NSPredicate *buttons = [NSPredicate predicateWithFormat:@"type != 'scroll'"];
+      NSArray *click = [events filteredArrayUsingPredicate:buttons];
+      XCTAssertEqualObjects([click valueForKey:@"type"], (@[@"down", @"up"]));
+      XCTAssertEqualObjects(events.lastObject[@"type"], @"up");
+      XCTAssertEqualWithAccuracy([click.firstObject[@"x"] doubleValue], CGRectGetWidth(frame) / 2, 2);
+      XCTAssertEqualWithAccuracy([click.firstObject[@"y"] doubleValue], CGRectGetHeight(frame) / 2, 2);
+    }
+  }
+}
+
 - (void)testTwoWheelsInOneTick
 {
   XCUIElement *pad = [self openActionsPad];
