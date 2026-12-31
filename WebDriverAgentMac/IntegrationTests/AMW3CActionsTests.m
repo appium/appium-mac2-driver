@@ -34,6 +34,10 @@
   dispatch_once(&onceToken, ^{
     [self launchApplication];
   });
+  // A lost test app must not strand later cases or XCTest retries.
+  if (self.testedApplication.state == XCUIApplicationStateNotRunning) {
+    [self launchApplication];
+  }
 }
 
 - (void)testErroneousGestures
@@ -262,13 +266,20 @@
   }
 }
 
+- (void)restoreButtonsTabAfterTest
+{
+  __weak typeof(self) weakSelf = self;
+  [self addTeardownBlock:^{
+    if (weakSelf.testedApplication.state != XCUIApplicationStateNotRunning) {
+      [weakSelf switchToButtonsTab];
+    }
+  }];
+}
+
 - (XCUIElement *)openActionsPad
 {
   [self.testedApplication.radioButtons[@"Actions"].firstMatch click];
-  __weak typeof(self) weakSelf = self;
-  [self addTeardownBlock:^{
-    [weakSelf switchToButtonsTab];
-  }];
+  [self restoreButtonsTabAfterTest];
   XCUIElement *pad = self.testedApplication.groups[@"actionsPad"].firstMatch;
   XCTAssertTrue([pad waitForExistenceWithTimeout:5]);
   [self.testedApplication.buttons[@"Reset events"].firstMatch click];
@@ -866,9 +877,7 @@
 {
   [self switchToWebViewTab];
   // The other tests expect the Buttons tab
-  [self addTeardownBlock:^{
-    [self switchToButtonsTab];
-  }];
+  [self restoreButtonsTabAfterTest];
   NSPredicate *predicate = [NSPredicate predicateWithFormat:@"label BEGINSWITH 'scrollY:' OR value BEGINSWITH 'scrollY:'"];
   XCUIElement *readout = [self.testedApplication.staticTexts matchingPredicate:predicate].firstMatch;
   XCTAssertTrue([readout waitForExistenceWithTimeout:10]);
@@ -911,9 +920,7 @@
 - (void)testWheelTrailingPauseDelaysTheCompletion
 {
   [self switchToWebViewTab];
-  [self addTeardownBlock:^{
-    [self switchToButtonsTab];
-  }];
+  [self restoreButtonsTabAfterTest];
   CGRect frame = self.testedApplication.windows.firstMatch.frame;
   NSArray<NSDictionary<NSString *, id> *> *gesture =
   @[@{
