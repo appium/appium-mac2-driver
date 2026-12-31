@@ -224,13 +224,13 @@
     },
     ],
 
-    // Chain element where move duration is less than 1 ms
+    // Chain element where move duration is negative
     @[@{
         @"type": @"pointer",
         @"id": @"finger1",
         @"parameters": @{@"pointerType": @"mouse"},
         @"actions": @[
-            @{@"type": @"pointerMove", @"duration": @0, @"x": @1, @"y": @1},
+            @{@"type": @"pointerMove", @"duration": @-1, @"x": @1, @"y": @1},
             @{@"type": @"pointerDown"},
             @{@"type": @"pause", @"duration": @100},
             @{@"type": @"pointerUp"},
@@ -330,7 +330,8 @@
   NSArray *gesture = @[@{
     @"type": @"pointer", @"id": @"mouse", @"parameters": @{@"pointerType": @"mouse"},
     @"actions": @[
-      @{@"type": @"pointerMove", @"origin": pad, @"duration": @10, @"x": @0, @"y": @0},
+      @{@"type": @"pointerMove", @"origin": pad, @"x": @-30, @"y": @0},
+      @{@"type": @"pointerMove", @"origin": @"pointer", @"duration": @0, @"x": @30, @"y": @0},
       @{@"type": @"pointerDown", @"button": @0},
       @{@"type": @"pause", @"duration": @150},
       @{@"type": @"pointerUp", @"button": @0},

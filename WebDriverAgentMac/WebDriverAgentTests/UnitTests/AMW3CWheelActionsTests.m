@@ -197,6 +197,61 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
   XCTAssertEqualWithAccuracy(0.4, synthesizer.trailingDelay, 0.0001);
 }
 
+- (void)testPointerMoveInheritsOnlyAnOmittedDuration
+{
+  NSDictionary *pause = @{@"type": @"pause", @"duration": @500};
+  NSArray *actions = @[
+    @{@"type": @"wheel", @"id": @"wheel", @"actions": @[pause, pause, pause]},
+    @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+      @{@"type": @"pointerMove", @"x": @10, @"y": @10},
+      @{@"type": @"pointerMove", @"x": @20, @"y": @10, @"duration": @0},
+      @{@"type": @"pointerMove", @"x": @30, @"y": @10, @"duration": @1},
+    ]},
+  ];
+  NSError *error = nil;
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:nil error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCPointerEventPath *path = record.eventPaths.lastObject;
+  // XCTest also inserts instantaneous events at the ends of moves.
+  NSPredicate *timed = [NSPredicate predicateWithFormat:@"duration > 0"];
+  NSArray<XCPointerEvent *> *moves = [path.pointerEvents filteredArrayUsingPredicate:timed];
+  XCTAssertEqual(moves.count, 3);
+  if (moves.count == 3) {
+    XCTAssertEqualWithAccuracy(moves[0].duration, 0.5, 0.0001);
+    XCTAssertEqualWithAccuracy(moves[1].offset, 0.5, 0.0001);
+    XCTAssertEqualWithAccuracy(moves[1].duration, 0.002, 0.0001);
+    XCTAssertEqualWithAccuracy(moves[2].offset, 1.0, 0.0001);
+    XCTAssertEqualWithAccuracy(moves[2].duration, 0.002, 0.0001);
+  }
+}
+
+- (void)testPointerMoveInheritsKeyPauseWithoutWheel
+{
+  NSArray *actions = @[
+    @{@"type": @"key", @"id": @"keyboard", @"actions": @[@{@"type": @"pause", @"duration": @250}]},
+    @{@"type": @"pointer", @"id": @"mouse", @"actions": @[@{@"type": @"pointerMove", @"x": @10, @"y": @10}]},
+  ];
+  NSError *error = nil;
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:nil error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCPointerEventPath *path = record.eventPaths.lastObject;
+  NSPredicate *timed = [NSPredicate predicateWithFormat:@"duration > 0"];
+  XCPointerEvent *move = [path.pointerEvents filteredArrayUsingPredicate:timed].firstObject;
+  XCTAssertEqualWithAccuracy(move.duration, 0.25, 0.0001);
+}
+
+- (void)testInvalidPointerMoveDurations
+{
+  for (id duration in @[@-1, @0.5, @YES, @"0", NSNull.null]) {
+    NSArray *actions = @[@{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+      @{@"type": @"pointerMove", @"x": @10, @"y": @10, @"duration": duration},
+    ]}];
+    NSError *error = nil;
+    XCTAssertNil([self recordForActions:actions synthesizer:nil error:&error]);
+    XCTAssertNotNil(error);
+  }
+}
+
 - (void)testPointerWaitsForTheScrollInTheSameTick
 {
   NSError *error;
