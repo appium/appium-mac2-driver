@@ -64,7 +64,8 @@ For `pointerDown` and `pointerUp`, use `button` values `0` (left), `1` (middle),
 Omitting `button` selects the left button. Mac2 rejects unsupported values before sending input.
 
 When specified, `pointerMove.duration` must be a non-negative JSON integer in milliseconds.
-A `pointerMove` without a `duration` uses the longest explicit duration in the same tick.
+A `pointerMove` without a `duration` uses the longest explicit duration among pauses, moves and scrolls in the same tick.
+Mac2 ignores extra `duration` fields on button presses and releases. To hold a button, insert a pause between `pointerDown` and `pointerUp`.
 Set `duration` to `0` to request the fastest move even if another source pauses.
 XCTest requires moves to last more than 1 ms, so Mac2 uses a minimum of 2 ms.
 

@@ -345,9 +345,41 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
   }
 }
 
+- (void)testButtonDurationsDoNotExtendConcurrentMoves
+{
+  NSDictionary *move = @{@"type": @"pointerMove", @"x": @10, @"y": @10};
+  NSArray *actions = @[
+    @{@"type": @"pointer", @"id": @"buttons", @"actions": @[
+      move, @{@"type": @"pointerDown", @"duration": @500}, @{@"type": @"pointerUp", @"duration": @600},
+    ]},
+    @{@"type": @"pointer", @"id": @"motion", @"actions": @[@{@"type": @"pause"}, move, move]},
+  ];
+  NSError *error = nil;
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:nil error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCPointerEventPath *path = record.eventPaths.lastObject;
+  NSArray *moves = [path.pointerEvents filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"duration > 0"]];
+  XCTAssertEqualObjects([moves valueForKey:@"duration"], (@[@0.002, @0.002]));
+  XCTAssertEqualObjects([moves valueForKey:@"offset"], (@[@0.002, @0.004]));
+}
+
+- (void)testButtonActionsIgnoreNonNumericDuration
+{
+  NSDictionary *mouse = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pointerMove", @"x": @10, @"y": @10},
+    @{@"type": @"pointerDown", @"duration": NSNull.null},
+    @{@"type": @"pointerUp", @"duration": @{}},
+  ]};
+  NSError *error = nil;
+  XCTAssertNotNil([self recordForActions:@[mouse] synthesizer:nil error:&error], @"%@", error);
+}
+
 - (void)testMalformedSourcesFailBeforeScheduling
 {
-  for (id source in @[NSNull.null, @{@"type": @"key", @"id": @"k", @"actions": NSNull.null},
+  for (id source in @[NSNull.null, @{@"id": @"missing", @"actions": @[]},
+                      @{@"type": @"invalid", @"id": @"unknown", @"actions": @[]},
+                      @{@"type": @"key", @"id": @"k", @"actions": @[@{@"type": @"pause"}, @{@"type": @"pointerCancel"}]},
+                      @{@"type": @"key", @"id": @"k", @"actions": NSNull.null},
                       @{@"type": @"pointer", @"id": @"m", @"actions": @[NSNull.null]},
                       @{@"type": @"wheel", @"id": @"w", @"actions": @[@{@"type": @1}]}]) {
     NSError *error = nil;

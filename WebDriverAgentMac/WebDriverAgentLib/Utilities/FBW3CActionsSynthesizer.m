@@ -162,6 +162,15 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
 @end
 
 
+// WebDriver only assigns durations to pauses, moves and scrolls. Ignore
+// extra duration fields on instantaneous actions even if they are not numbers.
+static BOOL FBHasDuration(NSDictionary *item)
+{
+  id type = item[FB_ACTION_ITEM_KEY_TYPE];
+  return [type isEqual:FB_ACTION_ITEM_TYPE_PAUSE] || [type isEqual:FB_ACTION_ITEM_TYPE_POINTER_MOVE]
+    || [type isEqual:FB_ACTION_ITEM_TYPE_SCROLL];
+}
+
 @implementation FBW3CGestureItem
 
 - (nullable instancetype)initWithActionItem:(NSDictionary<NSString *, id> *)actionItem
@@ -176,7 +185,7 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
     self.application = application;
     self.offset = offset;
     _previousItem = previousItem;
-    NSNumber *durationObj = FBOptDuration(actionItem, @0, error);
+    NSNumber *durationObj = FBHasDuration(actionItem) ? FBOptDuration(actionItem, @0, error) : @0;
     if (nil == durationObj) {
       return nil;
     }
@@ -914,15 +923,9 @@ static BOOL FBValidateWheelItem(NSDictionary<NSString *, id> *actionItem, NSErro
     : [FBWheelPauseItem validateActionItem:actionItem error:error];
 }
 
-static BOOL FBIsScrollItem(NSDictionary<NSString *, id> *actionItem, BOOL isWheel)
+static double FBExplicitDurationMs(NSDictionary<NSString *, id> *actionItem)
 {
-  return isWheel && [[actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_SCROLL];
-}
-
-// Only the pauses take time in key sources, and the omitted durations are zero here
-static double FBExplicitDurationMs(NSDictionary<NSString *, id> *actionItem, BOOL isKey)
-{
-  if (isKey && ![[actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_PAUSE]) {
+  if (!FBHasDuration(actionItem)) {
     return 0;
   }
   id duration = [actionItem objectForKey:FB_ACTION_ITEM_KEY_DURATION];
@@ -931,14 +934,14 @@ static double FBExplicitDurationMs(NSDictionary<NSString *, id> *actionItem, BOO
 
 // The scroll moves the cursor first and settles, so it takes longer than its own duration.
 // A scroll without a duration lasts as long as the longest item of its tick
-static double FBTickItemDurationMs(NSDictionary<NSString *, id> *actionItem, BOOL isWheel, BOOL isKey, double tickBaseMs)
+static double FBTickItemDurationMs(NSDictionary<NSString *, id> *actionItem, double tickBaseMs)
 {
-  double result = FBExplicitDurationMs(actionItem, isKey);
-  if (!isWheel && !isKey && [actionItem[FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_POINTER_MOVE]) {
+  double result = FBExplicitDurationMs(actionItem);
+  if ([actionItem[FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_POINTER_MOVE]) {
     double duration = actionItem[FB_ACTION_ITEM_KEY_DURATION] ? result : tickBaseMs;
     return MAX(duration, FB_MIN_EVENT_DURATION * 1000);
   }
-  if (FBIsScrollItem(actionItem, isWheel)) {
+  if ([actionItem[FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_SCROLL]) {
     if (nil == [actionItem objectForKey:FB_ACTION_ITEM_KEY_DURATION]) {
       result = tickBaseMs;
     }
@@ -960,28 +963,23 @@ static NSDictionary<NSString *, id> *FBItemWithInheritedDuration(NSDictionary<NS
 }
 
 /**
- Calculates the W3C ticks of the sources, where every source is a dictionary of `items`, `wheel` and `key` values.
+ Calculates the W3C ticks from the action lists of the input sources.
  The base duration of a tick is the longest explicit duration in it, and its offsets also include the scroll setup.
  */
-static void FBTickSchedule(NSArray<NSDictionary<NSString *, id> *> *sources,
+static void FBTickSchedule(NSArray<NSArray<NSDictionary<NSString *, id> *> *> *sources,
                            NSArray<NSNumber *> **baseDurations,
                            NSArray<NSNumber *> **offsets)
 {
   NSMutableArray<NSNumber *> *bases = [NSMutableArray array];
   NSMutableArray<NSNumber *> *lengths = [NSMutableArray array];
   for (NSUInteger pass = 0; pass < 2; ++pass) {
-    for (NSDictionary<NSString *, id> *source in sources) {
-      BOOL isWheel = [[source objectForKey:@"wheel"] boolValue];
-      BOOL isKey = [[source objectForKey:@"key"] boolValue];
+    for (NSArray<NSDictionary *> *items in sources) {
       NSUInteger tick = 0;
-      for (id item in [source objectForKey:@"items"]) {
-        if (![item isKindOfClass:NSDictionary.class]) {
-          continue;
-        }
+      for (NSDictionary *item in items) {
         NSMutableArray<NSNumber *> *target = 0 == pass ? bases : lengths;
         double duration = 0 == pass
-          ? FBExplicitDurationMs(item, isKey)
-          : FBTickItemDurationMs(item, isWheel, isKey, bases[tick].doubleValue);
+          ? FBExplicitDurationMs(item)
+          : FBTickItemDurationMs(item, bases[tick].doubleValue);
         if (tick < target.count) {
           target[tick] = @(MAX(duration, target[tick].doubleValue));
         } else {
@@ -1335,7 +1333,7 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
     // Already validated. Wheel pauses use the same timing and never dispatch input.
     return actionItems;
   }
-  // The types must be checked before the preprocessing, which treats pointerCancel in its own way
+  // Check wheel types before resolving element origins.
   for (NSDictionary<NSString *, id> *actionItem in actionItems) {
     id actionItemType = [actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE];
     if (![actionItemType isKindOfClass:NSString.class] || nil == [FBWheelItemsMapping() objectForKey:actionItemType]) {
@@ -1390,15 +1388,6 @@ static NSDictionary<NSString *, Class> *FBWheelItemsMapping(void)
     // All pauses are already accounted for in the tick schedule.
     return @[];
   }
-  NSArray<NSString *> *supportedTypes = @[FB_ACTION_TYPE_POINTER, FB_ACTION_TYPE_KEY, FB_ACTION_TYPE_WHEEL, FB_ACTION_TYPE_NONE];
-  if (![actionType isKindOfClass:NSString.class] || ![supportedTypes containsObject:actionType]) {
-    NSString *description = [NSString stringWithFormat:@"Only actions of '%@' types are supported. '%@' is given instead for action with id '%@'", supportedTypes, actionType, actionId];
-    if (error) {
-      *error = [[FBErrorBuilder.builder withDescription:description] build];
-    }
-    return nil;
-  }
-
   if ([actionType isEqualToString:FB_ACTION_TYPE_POINTER]) {
     return [self eventPathsWithGestureAction:actionDescription forActionId:actionId error:error];
   }
@@ -1701,6 +1690,42 @@ static XCPointerEventPath *FBKeyPressPath(NSArray<FBW3CKeyItem *> *items, NSUInt
   }
 }
 
+static BOOL FBValidateSourceItems(NSDictionary *source, NSError **error)
+{
+  NSString *actionId = source[FB_KEY_ID];
+  id actionType = source[FB_KEY_TYPE];
+  NSArray *supportedTypes = @[FB_ACTION_TYPE_POINTER, FB_ACTION_TYPE_KEY, FB_ACTION_TYPE_WHEEL, FB_ACTION_TYPE_NONE];
+  if (![actionType isKindOfClass:NSString.class] || ![supportedTypes containsObject:actionType]) {
+    return [[FBErrorBuilder.builder withDescriptionFormat:@"Unsupported source type '%@' for '%@'", actionType, actionId]
+            buildError:error];
+  }
+  NSArray *items = source[FB_KEY_ACTIONS];
+  if (![items isKindOfClass:NSArray.class]) {
+    return [[FBErrorBuilder.builder withDescriptionFormat:@"Expected an actions array for source '%@'", actionId] buildError:error];
+  }
+  for (NSDictionary *item in items) {
+    id type = [item isKindOfClass:NSDictionary.class] ? item[FB_ACTION_ITEM_KEY_TYPE] : nil;
+    if (![type isKindOfClass:NSString.class]) {
+      return [[FBErrorBuilder.builder withDescriptionFormat:@"Expected a typed action for source '%@'", actionId] buildError:error];
+    }
+    // Reject cancellation before preprocessing can remove a preceding action.
+    if ([type isEqual:FB_ACTION_ITEM_TYPE_POINTER_CANCEL] && ![actionType isEqual:FB_ACTION_TYPE_POINTER]) {
+      return [[FBErrorBuilder.builder withDescriptionFormat:@"pointerCancel is not supported for source '%@'", actionId]
+              buildError:error];
+    }
+    BOOL isPause = [type isEqual:FB_ACTION_ITEM_TYPE_PAUSE];
+    if ([actionType isEqual:FB_ACTION_TYPE_NONE] && !isPause) {
+      return [[FBErrorBuilder.builder withDescriptionFormat:@"Only pause is allowed for none source '%@'", actionId]
+              buildError:error];
+    }
+    // Reject malformed pauses before a move or scroll inherits their duration.
+    if (isPause && !FBValidateActionDuration(item, error)) {
+      return NO;
+    }
+  }
+  return YES;
+}
+
 - (nullable NSArray<NSString *> *)validatedActionIdsWithMapping:(NSMutableDictionary<NSString *, NSDictionary<NSString *, id> *> *)actionsMapping
                                                           error:(NSError **)error
 {
@@ -1725,33 +1750,12 @@ static XCPointerEventPath *FBKeyPressPath(NSArray<FBW3CKeyItem *> *items, NSUInt
       }
       return nil;
     }
-    NSArray<NSDictionary<NSString *, id> *> *actionItems = [action objectForKey:FB_KEY_ACTIONS];
-    if (![actionItems isKindOfClass:NSArray.class]) {
-      NSString *description = [NSString stringWithFormat:@"Expected an actions array for source '%@'", actionId];
-      if (error) {
-        *error = [[FBErrorBuilder.builder withDescription:description] build];
-      }
+    if (!FBValidateSourceItems(action, error)) {
       return nil;
-    }
-    // Reject malformed pauses at their source before a move or scroll inherits their duration.
-    BOOL isNone = [action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_NONE];
-    for (NSDictionary *item in actionItems) {
-      if (![item isKindOfClass:NSDictionary.class] || ![item[FB_ACTION_ITEM_KEY_TYPE] isKindOfClass:NSString.class]) {
-        [[FBErrorBuilder.builder withDescriptionFormat:@"Expected a typed action for source '%@'", actionId] buildError:error];
-        return nil;
-      }
-      BOOL isPause = [item[FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_PAUSE];
-      if (isNone && !isPause) {
-        [[FBErrorBuilder.builder withDescriptionFormat:@"Only pause is allowed for none source '%@'", actionId] buildError:error];
-        return nil;
-      }
-      if (isPause && !FBValidateActionDuration(item, error)) {
-        return nil;
-      }
     }
     // Empty sources still reserve their id even though they contribute no ticks.
     actionsMapping[actionId] = action;
-    if (0 == actionItems.count) {
+    if (0 == [action[FB_KEY_ACTIONS] count]) {
       [FBLogger logFmt:@"Action items in the action id '%@' had an empty array. Skipping the action.", actionId];
       continue;
     }
@@ -1811,20 +1815,13 @@ static XCPointerEventPath *FBKeyPressPath(NSArray<FBW3CKeyItem *> *items, NSUInt
                                    actionIds:(NSArray<NSString *> *)actionIds
 {
   BOOL needsSchedule = NO;
-  NSMutableArray<NSDictionary<NSString *, id> *> *sources = [NSMutableArray array];
+  NSMutableArray<NSArray<NSDictionary<NSString *, id> *> *> *sources = [NSMutableArray array];
   for (NSString *actionId in actionIds) {
-    NSDictionary<NSString *, id> *action = [actionsMapping objectForKey:actionId];
-    id actionType = [action objectForKey:FB_KEY_TYPE];
-    BOOL isWheel = [actionType isEqual:FB_ACTION_TYPE_WHEEL];
-    BOOL isKey = [actionType isEqual:FB_ACTION_TYPE_KEY];
-    id actionItems = [action objectForKey:FB_KEY_ACTIONS];
-    BOOL isNone = [actionType isEqual:FB_ACTION_TYPE_NONE];
-    if ((!isNone && !isWheel && !isKey && ![actionType isEqual:FB_ACTION_TYPE_POINTER]) || ![actionItems isKindOfClass:NSArray.class]) {
-      continue;
-    }
-    needsSchedule |= !isKey;
-    NSArray *items = isNone ? actionItems : [self preprocessedActionItemsWith:actionItems];
-    [sources addObject:@{@"items": items, @"wheel": @(isWheel), @"key": @(isKey)}];
+    NSDictionary *action = actionsMapping[actionId];
+    BOOL isPointer = [action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_POINTER];
+    needsSchedule |= ![action[FB_KEY_TYPE] isEqual:FB_ACTION_TYPE_KEY];
+    NSArray *items = action[FB_KEY_ACTIONS];
+    [sources addObject:isPointer ? [self preprocessedActionItemsWith:items] : items];
   }
   self.tickOffsets = nil;
   self.tickBaseDurations = nil;
@@ -2240,7 +2237,7 @@ static NSArray<NSArray<FBWheelPlan *> *> *FBWheelTicks(NSArray<NSArray<NSDiction
   }
   for (NSArray *items in sources) {
     for (NSUInteger i = 0; i < items.count; i++) {
-      if (!FBIsScrollItem(items[i], YES)) {
+      if (![items[i][FB_ACTION_ITEM_KEY_TYPE] isEqual:FB_ACTION_ITEM_TYPE_SCROLL]) {
         continue;
       }
       NSDictionary *scroll = FBItemWithInheritedDuration(items[i], tickBases[i].doubleValue);
@@ -2277,12 +2274,8 @@ static double FBMinimumWheelDurationMs(NSArray<NSArray<FBWheelPlan *> *> *ticks,
   if (!sources) {
     return NO;
   }
-  NSMutableArray<NSDictionary<NSString *, id> *> *scheduleSources = [NSMutableArray array];
-  for (NSArray<NSDictionary<NSString *, id> *> *items in sources) {
-    [scheduleSources addObject:@{@"items": items, @"wheel": @YES, @"key": @NO}];
-  }
   NSArray<NSNumber *> *tickBases, *tickOffsets;
-  FBTickSchedule(scheduleSources, &tickBases, &tickOffsets);
+  FBTickSchedule(sources, &tickBases, &tickOffsets);
   NSArray<NSArray<FBWheelPlan *> *> *ticks = FBWheelTicks(sources, tickBases);
   if (![self verifyTotalDurationMs:FBMinimumWheelDurationMs(ticks, tickOffsets) error:error]) {
     return NO;
