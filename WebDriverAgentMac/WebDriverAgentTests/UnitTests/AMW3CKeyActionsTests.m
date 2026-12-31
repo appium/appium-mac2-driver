@@ -237,7 +237,63 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
   }
 }
 
-- (void)testWheelAxesWithDifferentTargetsOrDurationsStaySeparate
+- (void)testUnequalWheelAxesFinishAtTheirOwnDurations
+{
+  NSDictionary *horizontal = @{@"type": @"wheel", @"id": @"x", @"actions": @[
+    @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @(-13), @"deltaY": @0, @"duration": @500},
+  ]};
+  NSDictionary *vertical = @{@"type": @"wheel", @"id": @"y", @"actions": @[
+    @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @0, @"deltaY": @40, @"duration": @200},
+  ]};
+  NSDictionary *mouse = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pointerMove", @"x": @10, @"y": @20, @"duration": @100},
+  ]};
+  for (NSArray *sources in @[@[horizontal, vertical], @[vertical, horizontal], @[mouse, vertical, horizontal]]) {
+    XCPointerEventPath *path = [self pathsUntilFailure:1 actions:sources].firstObject;
+    NSPredicate *scroll = [NSPredicate predicateWithBlock:^BOOL(XCPointerEvent *event, NSDictionary *bindings) {
+      return event.deltaVector.dx != 0 || event.deltaVector.dy != 0;
+    }];
+    NSArray<XCPointerEvent *> *events = [path.pointerEvents filteredArrayUsingPredicate:scroll];
+    XCTAssertEqual(events.count, 2);
+    XCTAssertEqualWithAccuracy(events.firstObject.offset, 0.2, 0.0001);
+    XCTAssertEqualWithAccuracy(events.firstObject.duration, 0.2, 0.0001);
+    XCTAssertEqual(events.firstObject.deltaVector.dx, 5);
+    XCTAssertEqual(events.firstObject.deltaVector.dy, -40);
+    XCTAssertEqualWithAccuracy(events.lastObject.offset, 0.4, 0.0001);
+    XCTAssertEqualWithAccuracy(events.lastObject.duration, 0.3, 0.0001);
+    XCTAssertEqual(events.lastObject.deltaVector.dx, 8);
+    XCTAssertEqual(events.lastObject.deltaVector.dy, 0);
+  }
+}
+
+- (void)testUnequalVerticalWheelUsesOneTimeoutBudget
+{
+  NSDictionary *horizontal = @{@"type": @"wheel", @"id": @"x", @"actions": @[
+    @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @5, @"deltaY": @0, @"duration": @120000},
+  ]};
+  NSDictionary *vertical = @{@"type": @"wheel", @"id": @"y", @"actions": @[
+    @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @0, @"deltaY": @(-50), @"duration": @200000},
+  ]};
+  XCPointerEventPath *path = [self pathsUntilFailure:1 actions:@[horizontal, vertical]].firstObject;
+  XCPointerEvent *last = path.pointerEvents.lastObject;
+  XCTAssertEqual(last.deltaVector.dy, 20);
+  XCTAssertEqualWithAccuracy(last.offset, 120.2, 0.0001);
+  XCTAssertEqualWithAccuracy(last.duration, 80, 0.0001);
+}
+
+- (void)testWheelRetargetingIsIncludedInPreflight
+{
+  NSDictionary *a = @{@"type": @"wheel", @"id": @"a", @"actions": @[
+    @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @5, @"deltaY": @0, @"duration": @149750},
+  ]};
+  NSDictionary *b = @{@"type": @"wheel", @"id": @"b", @"actions": @[
+    @{@"type": @"scroll", @"x": @10, @"y": @25, @"deltaX": @0, @"deltaY": @50, @"duration": @149750},
+  ]};
+  // 299500 ms of scrolling plus 200 ms and 350 ms of positioning.
+  XCTAssertEqual(([self pathsUntilFailure:1 actions:@[a, b]].count), 0);
+}
+
+- (void)testIncompatibleWheelAxesStaySeparate
 {
   NSDictionary *horizontal = @{@"type": @"wheel", @"id": @"x", @"actions": @[
     @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @80, @"deltaY": @0, @"duration": @100},
@@ -246,6 +302,8 @@ static NSDictionary<NSString *, id> *Up(NSString *value) { return @{@"type": @"k
     @{@"type": @"scroll", @"x": @11, @"y": @20, @"deltaX": @0, @"deltaY": @40, @"duration": @100},
     @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @0, @"deltaY": @40, @"duration": @0},
     @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @5, @"deltaY": @40, @"duration": @100},
+    @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @0, @"deltaY": @40, @"duration": @99},
+    @{@"type": @"scroll", @"x": @10, @"y": @20, @"deltaX": @0, @"deltaY": @40, @"duration": @20000},
   ]) {
     NSDictionary *other = @{@"type": @"wheel", @"id": @"other", @"actions": @[item]};
     NSArray<XCPointerEventPath *> *paths = [self pathsUntilFailure:2 actions:@[horizontal, other]];

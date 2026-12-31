@@ -218,10 +218,17 @@ cursor to the target and letting it settle.
 
 Mac2 can share work between adjacent actions within the same tick:
 
-- A horizontal scroll and a vertical scroll at the same viewport coordinates with equal
-  durations produce a single diagonal scroll. Omitted durations are resolved first.
-  Scrolls with element origins, overlapping axes, different positions or different
-  durations stay separate. Opposite deltas on one axis are both delivered.
+- A horizontal scroll and a vertical scroll at the same viewport coordinates start
+  together. The shorter axis stops first. For example, a 500 ms horizontal scroll of
+  120 pixels and a 200 ms vertical scroll of 80 pixels move 48 pixels horizontally and
+  80 vertically in the first 200 ms. The remaining 72 horizontal pixels take 300 ms.
+  Mac2 resolves omitted durations before splitting the deltas.
+- If a split would require a phase shorter than 2 ms or leave no whole pixels for
+  one part of the longer axis, the two scrolls run separately. Scrolls with element
+  origins or overlapping axes also stay separate. Opposite deltas are both delivered.
+- Different viewport positions use the same macOS cursor in source order. When the
+  target changes between adjacent scrolls, Mac2 allows 350 ms for positioning
+  instead of 200 ms because macOS can still route events to the previous target.
 - An initial `pointerMove` followed by a scroll at its destination supplies the positioning
   move. Scrolling starts at least 200 ms after the move starts and at least 100 ms after
   it ends. Later pointer moves, including drags, keep their own paths.

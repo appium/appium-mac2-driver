@@ -33,6 +33,8 @@ static const NSTimeInterval FB_MIN_EVENT_DURATION = 0.002;
 // The values used by XCTest itself for the native scroll (see _XCUIScrollAtPointEvent)
 static const NSTimeInterval FB_SCROLL_MOVE_DURATION = 0.1;
 static const NSTimeInterval FB_SCROLL_SETTLE_OFFSET = 0.2;
+// With a shorter gap macOS can still deliver the next scroll at the previous target.
+static const NSTimeInterval FB_SCROLL_RETARGET_OFFSET = 0.35;
 
 static NSString *const FB_KEY_TYPE = @"type";
 static NSString *const FB_ACTION_TYPE_POINTER = @"pointer";
@@ -92,9 +94,25 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
 
 @end
 
+// Plan before resolving elements so preflight and dispatch use the same durations.
+@interface FBWheelPlan : NSObject
+@property (nonatomic) NSDictionary *action;
+@property (nonatomic) NSTimeInterval setup;
+@property (nonatomic) BOOL anchorAtTarget;
+@property (nonatomic) BOOL paired;
+@property (nonatomic) CGVector firstDelta;
+@property (nonatomic) CGVector remainingDelta;
+@property (nonatomic) NSTimeInterval firstDuration;
+@property (nonatomic) NSTimeInterval remainingDuration;
+@end
+
+@implementation FBWheelPlan
+@end
+
 @interface FBWheelScrollItem : FBW3CGestureItem
 
 @property (readonly, nonatomic) CGVector delta;
+@property (nullable, nonatomic) FBWheelPlan *plan;
 
 - (void)appendScrollToPath:(XCPointerEventPath *)path atOffset:(NSTimeInterval)offset;
 
@@ -583,25 +601,35 @@ static BOOL FBValidateActionDuration(NSDictionary<NSString *, id> *actionItem, N
   XCPointerEventPath *result = eventPath;
   NSTimeInterval offset = FBMillisToSeconds(self.offset);
   if (nil == result) {
-    // Same as XCUIElement/XCUICoordinate scrollByDeltaX:deltaY: - start at the real cursor position
-    CGEventRef cursorEvent = CGEventCreate(NULL);
-    CGPoint cursor = CGEventGetLocation(cursorEvent);
-    CFRelease(cursorEvent);
+    CGPoint cursor = self.atPosition;
+    if (!self.plan.anchorAtTarget) {
+      CGEventRef cursorEvent = CGEventCreate(NULL);
+      if (cursorEvent) {
+        cursor = CGEventGetLocation(cursorEvent);
+        CFRelease(cursorEvent);
+      }
+    }
     result = [[XCPointerEventPath alloc] initForMouseEventsAtLocation:cursor];
   }
   // The wheel scrolls whatever is under the cursor, which other sources could have moved,
   // so XCTest moves it first and lets it settle
   [result moveMouseToPoint:self.atPosition atOffset:offset duration:FB_SCROLL_MOVE_DURATION];
-  [self appendScrollToPath:result atOffset:offset + FB_SCROLL_SETTLE_OFFSET];
+  [self appendScrollToPath:result atOffset:offset + (self.plan ? self.plan.setup : FB_SCROLL_SETTLE_OFFSET)];
   return nil == eventPath ? @[result] : @[];
 }
 
 - (void)appendScrollToPath:(XCPointerEventPath *)path atOffset:(NSTimeInterval)offset
 {
-  // XCTest scrolls in the opposite direction to W3C: positive deltas scroll up and left there
-  [path scrollWithDeltaVector:CGVectorMake(-round(self.delta.dx), -round(self.delta.dy))
-                     atOffset:offset
-                     duration:MAX(FBMillisToSeconds(self.duration), FB_MIN_EVENT_DURATION)];
+  // XCTest scrolls in the opposite direction to W3C.
+  CGVector delta = self.plan.paired ? self.plan.firstDelta : self.delta;
+  NSTimeInterval duration = self.plan.paired ? self.plan.firstDuration : MAX(FBMillisToSeconds(self.duration), FB_MIN_EVENT_DURATION);
+  [path scrollWithDeltaVector:CGVectorMake(-delta.dx, -delta.dy) atOffset:offset duration:duration];
+  if (self.plan.remainingDuration > 0) {
+    CGVector rest = self.plan.remainingDelta;
+    [path scrollWithDeltaVector:CGVectorMake(-rest.dx, -rest.dy)
+                       atOffset:offset + duration
+                       duration:self.plan.remainingDuration];
+  }
 }
 
 @end
@@ -1862,33 +1890,71 @@ static NSArray<FBW3CTickStep *> *FBStepsInDispatchOrder(NSArray<FBW3CTickStep *>
   return ordered;
 }
 
-// A single diagonal event can represent two independent axes with the same
-// clock and target. Never sum or cancel deltas on the same axis.
-static NSDictionary *FBCombinedScroll(NSDictionary *first, NSDictionary *second)
+// Dispatch the common part diagonally, then finish only the longer axis.
+// Round once and subtract to conserve the exact signed integer delta.
+static BOOL FBPairWheelAxes(FBWheelPlan *plan, NSDictionary *second)
 {
-  if (!first || ![(first[FB_ACTION_ITEM_KEY_ORIGIN] ?: FB_ORIGIN_TYPE_VIEWPORT) isEqual:FB_ORIGIN_TYPE_VIEWPORT]
-      || ![(second[FB_ACTION_ITEM_KEY_ORIGIN] ?: FB_ORIGIN_TYPE_VIEWPORT) isEqual:FB_ORIGIN_TYPE_VIEWPORT]
-      || ![first[FB_ACTION_ITEM_KEY_X] isEqual:second[FB_ACTION_ITEM_KEY_X]]
-      || ![first[FB_ACTION_ITEM_KEY_Y] isEqual:second[FB_ACTION_ITEM_KEY_Y]]
-      || ![first[FB_ACTION_ITEM_KEY_DURATION] isEqual:second[FB_ACTION_ITEM_KEY_DURATION]]) {
-    return nil;
+  NSDictionary *first = plan.action;
+  double x1 = [first[FB_ACTION_ITEM_KEY_DELTA_X] doubleValue];
+  double y1 = [first[FB_ACTION_ITEM_KEY_DELTA_Y] doubleValue];
+  double x2 = [second[FB_ACTION_ITEM_KEY_DELTA_X] doubleValue];
+  double y2 = [second[FB_ACTION_ITEM_KEY_DELTA_Y] doubleValue];
+  if (plan.paired || (x1 == 0) == (y1 == 0) || (x2 == 0) == (y2 == 0) || (x1 == 0) == (x2 == 0)) {
+    return NO;
   }
-  BOOL x1 = [first[FB_ACTION_ITEM_KEY_DELTA_X] doubleValue] != 0;
-  BOOL y1 = [first[FB_ACTION_ITEM_KEY_DELTA_Y] doubleValue] != 0;
-  BOOL x2 = [second[FB_ACTION_ITEM_KEY_DELTA_X] doubleValue] != 0;
-  BOOL y2 = [second[FB_ACTION_ITEM_KEY_DELTA_Y] doubleValue] != 0;
-  if (x1 == y1 || x2 == y2 || x1 == x2) {
-    return nil;
+  double firstMs = [first[FB_ACTION_ITEM_KEY_DURATION] doubleValue];
+  double secondMs = [second[FB_ACTION_ITEM_KEY_DURATION] doubleValue];
+  double commonMs = MIN(firstMs, secondMs);
+  double extraMs = fabs(firstMs - secondMs);
+  CGVector total = CGVectorMake(x1 + x2, y1 + y2);
+  CGVector shared = total;
+  if (extraMs > 0) {
+    if (FBMillisToSeconds(MIN(commonMs, extraMs)) < FB_MIN_EVENT_DURATION) {
+      return NO;
+    }
+    BOOL longerX = (firstMs > secondMs) == (x1 != 0);
+    double *axis = longerX ? &shared.dx : &shared.dy;
+    double full = *axis;
+    *axis = round(full * (commonMs / MAX(firstMs, secondMs)));
+    if (*axis == 0 || *axis == full) {
+      return NO;
+    }
   }
-  NSMutableDictionary *combined = first.mutableCopy;
-  NSString *axis = x2 ? FB_ACTION_ITEM_KEY_DELTA_X : FB_ACTION_ITEM_KEY_DELTA_Y;
-  combined[axis] = second[axis];
-  return combined;
+  plan.paired = YES;
+  plan.firstDelta = shared;
+  plan.remainingDelta = CGVectorMake(total.dx - shared.dx, total.dy - shared.dy);
+  plan.firstDuration = MAX(FBMillisToSeconds(commonMs), FB_MIN_EVENT_DURATION);
+  plan.remainingDuration = FBMillisToSeconds(extraMs);
+  return YES;
 }
 
-- (nullable FBW3CTickStep *)wheelStepForScroll:(NSDictionary *)scroll error:(NSError **)error
+// Only viewport coordinates can be compared before resolving element origins.
+// A nil result means that the previous plan absorbed this action.
+static FBWheelPlan *FBNextWheelPlan(FBWheelPlan *previous, NSDictionary *action)
 {
-  FBWheelScrollItem *item = [[FBWheelScrollItem alloc] initWithActionItem:scroll
+  FBWheelPlan *plan = [FBWheelPlan new];
+  plan.action = action;
+  plan.setup = FB_SCROLL_SETTLE_OFFSET;
+  NSDictionary *prior = previous.action;
+  if (!prior || ![(prior[FB_ACTION_ITEM_KEY_ORIGIN] ?: FB_ORIGIN_TYPE_VIEWPORT) isEqual:FB_ORIGIN_TYPE_VIEWPORT]
+      || ![(action[FB_ACTION_ITEM_KEY_ORIGIN] ?: FB_ORIGIN_TYPE_VIEWPORT) isEqual:FB_ORIGIN_TYPE_VIEWPORT]) {
+    return plan;
+  }
+  if (![prior[FB_ACTION_ITEM_KEY_X] isEqual:action[FB_ACTION_ITEM_KEY_X]]
+      || ![prior[FB_ACTION_ITEM_KEY_Y] isEqual:action[FB_ACTION_ITEM_KEY_Y]]) {
+    previous.anchorAtTarget = YES;
+    plan.anchorAtTarget = YES;
+    plan.setup = FB_SCROLL_RETARGET_OFFSET;
+  } else if (FBPairWheelAxes(previous, action)) {
+    previous.anchorAtTarget = YES;
+    return nil;
+  }
+  return plan;
+}
+
+- (nullable FBW3CTickStep *)wheelStepForPlan:(FBWheelPlan *)plan error:(NSError **)error
+{
+  FBWheelScrollItem *item = [[FBWheelScrollItem alloc] initWithActionItem:plan.action
                                                             application:self.application
                                                            previousItem:nil
                                                                  offset:0
@@ -1896,6 +1962,7 @@ static NSDictionary *FBCombinedScroll(NSDictionary *first, NSDictionary *second)
   if (!item) {
     return nil;
   }
+  item.plan = plan;
   FBW3CTickStep *step = [FBW3CTickStep new];
   step.item = item;
   step.path = [item addToEventPath:nil allItems:@[item] currentItemIndex:0 error:error].firstObject;
@@ -1934,21 +2001,30 @@ static void FBShareWheelPositioning(NSMutableArray<FBW3CTickStep *> *steps)
     }
     NSArray *ordered = FBStepsInDispatchOrder(tick);
     [tick removeAllObjects];
+    FBWheelPlan *previous = nil;
     for (FBW3CTickStep *step in ordered) {
-      FBBaseActionItem *previous = tick.lastObject.item;
-      if ([previous isKindOfClass:FBWheelScrollItem.class] && [step.item isKindOfClass:FBWheelScrollItem.class]) {
-        NSDictionary *combined = FBCombinedScroll(previous.actionItem, step.item.actionItem);
-        if (combined) {
-          FBW3CTickStep *diagonal = [self wheelStepForScroll:combined error:error];
-          if (!diagonal) {
-            return NO;
-          }
-          [tick removeLastObject];
-          [tick addObject:diagonal];
+      if ([step.item isKindOfClass:FBWheelScrollItem.class]) {
+        FBWheelPlan *plan = FBNextWheelPlan(previous, step.item.actionItem);
+        if (!plan) {
           continue;
         }
+        ((FBWheelScrollItem *)step.item).plan = plan;
+        previous = plan;
+      } else {
+        previous = nil;
       }
       [tick addObject:step];
+    }
+    for (FBW3CTickStep *step in tick) {
+      if ([step.item isKindOfClass:FBWheelScrollItem.class]) {
+        FBWheelScrollItem *wheel = (FBWheelScrollItem *)step.item;
+        if (wheel.plan.anchorAtTarget) {
+          step.path = [wheel addToEventPath:nil allItems:@[wheel] currentItemIndex:0 error:error].firstObject;
+          if (!step.path) {
+            return NO;
+          }
+        }
+      }
     }
     FBShareWheelPositioning(tick);
   }
@@ -2087,10 +2163,10 @@ static void FBShareWheelPositioning(NSMutableArray<FBW3CTickStep *> *steps)
 
 // Keep element origins unresolved until their tick. Pauses are already in the
 // schedule and never separate two scrolls within the same tick.
-static NSArray<NSArray<NSDictionary *> *> *FBWheelTicks(NSArray<NSArray<NSDictionary *> *> *sources,
+static NSArray<NSArray<FBWheelPlan *> *> *FBWheelTicks(NSArray<NSArray<NSDictionary *> *> *sources,
                                                         NSArray<NSNumber *> *tickBases)
 {
-  NSMutableArray<NSMutableArray<NSDictionary *> *> *ticks = [NSMutableArray array];
+  NSMutableArray<NSMutableArray<FBWheelPlan *> *> *ticks = [NSMutableArray array];
   for (NSUInteger i = 0; i < tickBases.count; i++) {
     [ticks addObject:[NSMutableArray array]];
   }
@@ -2101,23 +2177,24 @@ static NSArray<NSArray<NSDictionary *> *> *FBWheelTicks(NSArray<NSArray<NSDictio
       }
       NSDictionary *scroll = FBItemWithInheritedDuration(items[i], tickBases[i].doubleValue);
       NSMutableArray *tick = ticks[i];
-      NSDictionary *combined = FBCombinedScroll(tick.lastObject, scroll);
-      if (combined) {
-        [tick removeLastObject];
+      FBWheelPlan *plan = FBNextWheelPlan(tick.lastObject, scroll);
+      if (plan) {
+        [tick addObject:plan];
       }
-      [tick addObject:combined ?: scroll];
     }
   }
   return ticks;
 }
 
-static double FBMinimumWheelDurationMs(NSArray<NSArray<NSDictionary *> *> *ticks, NSArray<NSNumber *> *offsets)
+static double FBMinimumWheelDurationMs(NSArray<NSArray<FBWheelPlan *> *> *ticks, NSArray<NSNumber *> *offsets)
 {
   double total = 0;
   for (NSUInteger i = 0; i < ticks.count; i++) {
     double dispatchMs = 0;
-    for (NSDictionary *scroll in ticks[i]) {
-      dispatchMs += FBTickItemDurationMs(scroll, YES, NO, 0);
+    for (FBWheelPlan *plan in ticks[i]) {
+      double duration = plan.paired ? plan.firstDuration + plan.remainingDuration
+        : MAX(FBMillisToSeconds([plan.action[FB_ACTION_ITEM_KEY_DURATION] doubleValue]), FB_MIN_EVENT_DURATION);
+      dispatchMs += (plan.setup + duration) * 1000;
     }
     total += MAX(dispatchMs, offsets[i + 1].doubleValue - offsets[i].doubleValue);
   }
@@ -2138,7 +2215,7 @@ static double FBMinimumWheelDurationMs(NSArray<NSArray<NSDictionary *> *> *ticks
   }
   NSArray<NSNumber *> *tickBases, *tickOffsets;
   FBTickSchedule(scheduleSources, &tickBases, &tickOffsets);
-  NSArray<NSArray<NSDictionary *> *> *ticks = FBWheelTicks(sources, tickBases);
+  NSArray<NSArray<FBWheelPlan *> *> *ticks = FBWheelTicks(sources, tickBases);
   if (![self verifyTotalDurationMs:FBMinimumWheelDurationMs(ticks, tickOffsets) error:error]) {
     return NO;
   }
@@ -2146,8 +2223,8 @@ static double FBMinimumWheelDurationMs(NSArray<NSArray<NSDictionary *> *> *ticks
   NSTimeInterval deadline = NSProcessInfo.processInfo.systemUptime + MAX_KEY_ACTIONS_DURATION_SEC;
   for (NSUInteger tick = 0; tick < ticks.count; ++tick) {
     NSMutableArray<FBW3CTickStep *> *steps = [NSMutableArray array];
-    for (NSDictionary *scroll in ticks[tick]) {
-      FBW3CTickStep *step = [self wheelStepForScroll:scroll error:error];
+    for (FBWheelPlan *plan in ticks[tick]) {
+      FBW3CTickStep *step = [self wheelStepForPlan:plan error:error];
       if (!step) {
         return NO;
       }

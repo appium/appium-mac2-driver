@@ -17,6 +17,7 @@
 #import <XCTest/XCTest.h>
 
 #import "AMIntegrationTestCase.h"
+#import "FBRunLoopSpinner.h"
 #import "XCUIApplication+FBW3CActions.h"
 #import "XCUIElement+AMEditable.h"
 
@@ -284,6 +285,20 @@
   return events;
 }
 
+// XCTest can finish dispatch before the pad publishes its last event through
+// accessibility. Keep measuring the native timestamps, not the polling time.
+- (NSArray<NSDictionary *> *)eventsFromPad:(XCUIElement *)pad endingWith:(NSString *)type
+{
+  NSError *error = nil;
+  FBRunLoopSpinner *spinner = [[[FBRunLoopSpinner new] timeout:1] interval:0.05];
+  NSArray *events = [spinner spinUntilNotNil:^id{
+    NSArray *snapshot = [self eventsFromPad:pad];
+    return [snapshot.lastObject[@"type"] isEqual:type] ? snapshot : nil;
+  } error:&error];
+  XCTAssertNotNil(events, @"Expected final event %@, got %@ (%@)", type, pad.value, error);
+  return events;
+}
+
 - (void)testRecordedKeysAndScroll
 {
   XCUIElement *pad = [self openActionsPad];
@@ -293,7 +308,7 @@
   }];
   NSError *error = nil;
   XCTAssertTrue([self.testedApplication fb_performW3CActions:keys elementCache:nil error:&error], @"%@", error);
-  NSArray *events = [self eventsFromPad:pad];
+  NSArray *events = [self eventsFromPad:pad endingWith:@"keyUp"];
   XCTAssertTrue([[events valueForKey:@"type"] containsObject:@"keyDown"], @"%@", events);
   XCTAssertTrue([[events valueForKey:@"type"] containsObject:@"keyUp"], @"%@", events);
 
@@ -324,7 +339,7 @@
   ];
   NSError *error = nil;
   XCTAssertTrue([self.testedApplication fb_performW3CActions:actions elementCache:nil error:&error], @"%@", error);
-  NSArray *events = [self eventsFromPad:pad];
+  NSArray *events = [self eventsFromPad:pad endingWith:@"up"];
   XCTAssertEqualObjects([events valueForKey:@"type"], (@[@"down", @"up"]));
   // Allow for event timestamp quantization and delivery jitter.
   double heldMs = [events.lastObject[@"timeMs"] doubleValue] - [events.firstObject[@"timeMs"] doubleValue];
@@ -347,7 +362,7 @@
   }];
   NSError *error = nil;
   XCTAssertTrue([self.testedApplication fb_performW3CActions:gesture elementCache:nil error:&error], @"%@", error);
-  NSArray *events = [self eventsFromPad:pad];
+  NSArray *events = [self eventsFromPad:pad endingWith:@"up"];
   XCTAssertEqualObjects([events valueForKey:@"type"], (@[@"down", @"up"]));
   XCTAssertEqualObjects(events.firstObject[@"button"], @0);
   XCTAssertEqualWithAccuracy([events.firstObject[@"x"] doubleValue], CGRectGetWidth(pad.frame) / 2, 2);
@@ -446,6 +461,50 @@
   XCTAssertEqualObjects(edit.value, @"NBA");
 }
 
+- (void)testWheelTargetsAndDurations
+{
+  XCUIElement *pad = [self openActionsPad];
+  CGRect frame = pad.frame;
+  double center = floor(CGRectGetMidX(frame));
+  NSNumber *y = @(floor(CGRectGetMidY(frame)));
+  for (NSNumber *distance in @[@0, @180]) {
+    [self.testedApplication.buttons[@"Reset events"].firstMatch click];
+    double left = center - distance.doubleValue / 2;
+    double right = center + distance.doubleValue / 2;
+    NSArray *sources = @[
+      @{@"type": @"wheel", @"id": @"horizontal", @"actions": @[
+        @{@"type": @"scroll", @"x": @(left), @"y": y, @"deltaX": @120, @"deltaY": @0, @"duration": @500},
+      ]},
+      @{@"type": @"wheel", @"id": @"vertical", @"actions": @[
+        @{@"type": @"scroll", @"x": @(right), @"y": y, @"deltaX": @0, @"deltaY": @(-80), @"duration": @200},
+      ]},
+    ];
+    NSError *error = nil;
+    XCTAssertTrue([self.testedApplication fb_performW3CActions:sources elementCache:nil error:&error], @"%@", error);
+    NSArray *events = [self eventsFromPad:pad];
+    NSArray *horizontal = [events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"deltaX != 0"]];
+    NSArray *vertical = [events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"deltaY != 0"]];
+    XCTAssertEqualWithAccuracy([[horizontal valueForKeyPath:@"@sum.deltaX"] doubleValue], -120, 1);
+    XCTAssertEqualWithAccuracy([[vertical valueForKeyPath:@"@sum.deltaY"] doubleValue], 80, 1);
+    for (NSDictionary *event in horizontal) {
+      XCTAssertEqualWithAccuracy([event[@"x"] doubleValue], left - CGRectGetMinX(frame), 2);
+    }
+    for (NSDictionary *event in vertical) {
+      XCTAssertEqualWithAccuracy([event[@"x"] doubleValue], right - CGRectGetMinX(frame), 2);
+    }
+    double endX = [horizontal.lastObject[@"timeMs"] doubleValue];
+    double startY = [vertical.firstObject[@"timeMs"] doubleValue];
+    if (distance.doubleValue == 0) {
+      NSPredicate *both = [NSPredicate predicateWithFormat:@"deltaX != 0 AND deltaY != 0"];
+      XCTAssertGreaterThan([events filteredArrayUsingPredicate:both].count, 0);
+      // Allow for coalesced native events on the two axes.
+      XCTAssertGreaterThan(endX - [vertical.lastObject[@"timeMs"] doubleValue], 200);
+    } else {
+      XCTAssertGreaterThan(startY, endX);
+    }
+  }
+}
+
 - (void)testSameTickWheelAxes
 {
   XCUIElement *pad = [self openActionsPad];
@@ -469,7 +528,7 @@
   for (NSArray *sequence in @[sources, [@[mouse] arrayByAddingObjectsFromArray:sources]]) {
     [self.testedApplication.buttons[@"Reset events"].firstMatch click];
     XCTAssertTrue([self.testedApplication fb_performW3CActions:sequence elementCache:nil error:&error], @"%@", error);
-    NSArray *events = [self eventsFromPad:pad];
+    NSArray *events = sequence.count == 3 ? [self eventsFromPad:pad endingWith:@"up"] : [self eventsFromPad:pad];
     NSArray *scrolls = [events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"type == 'scroll'"]];
     XCTAssertGreaterThan(scrolls.count, 0);
     XCTAssertEqualWithAccuracy([[scrolls valueForKeyPath:@"@sum.deltaX"] doubleValue], -120, 1);
@@ -555,7 +614,7 @@
     [self.testedApplication.buttons[@"Reset events"].firstMatch click];
     NSError *error = nil;
     XCTAssertTrue([self.testedApplication fb_performW3CActions:sources elementCache:nil error:&error], @"%@", error);
-    NSArray *events = [self eventsFromPad:pad];
+    NSArray *events = [self eventsFromPad:pad endingWith:@"up"];
     NSArray *types = [events valueForKey:@"type"];
     NSUInteger key = [types indexOfObject:@"keyDown"];
     NSUInteger drag = [types indexOfObject:@"drag"];
@@ -592,7 +651,7 @@
   ];
   NSError *error = nil;
   XCTAssertTrue([self.testedApplication fb_performW3CActions:actions elementCache:nil error:&error], @"%@", error);
-  NSArray *events = [self eventsFromPad:pad];
+  NSArray *events = [self eventsFromPad:pad endingWith:@"keyUp"];
   NSArray *drags = [events filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"type == 'drag'"]];
   XCTAssertGreaterThan(drags.count, 1);
   XCTAssertEqualObjects(events.firstObject[@"type"], @"down");
@@ -626,7 +685,7 @@
     NSError *error = nil;
     BOOL success = [self.testedApplication fb_performW3CActions:sequence elementCache:nil error:&error];
     XCTAssertTrue(success, @"%@", error);
-    NSArray *events = [self eventsFromPad:pad];
+    NSArray *events = [self eventsFromPad:pad endingWith:@"up"];
     XCTAssertEqualObjects([events valueForKey:@"type"], (@[@"down", @"keyDown", @"keyUp", @"up"]), @"%@", events);
     XCTAssertEqualObjects(events.firstObject[@"x"], events.lastObject[@"x"], @"%@", events);
     XCTAssertEqualObjects(events.firstObject[@"y"], events.lastObject[@"y"], @"%@", events);
