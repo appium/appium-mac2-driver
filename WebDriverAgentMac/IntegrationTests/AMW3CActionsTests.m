@@ -302,6 +302,15 @@
 - (void)testRecordedKeysAndScroll
 {
   XCUIElement *pad = [self openActionsPad];
+  // Use XCTest directly as the reference. The physical code for "a" is
+  // 0 on ABC, but it can differ on other keyboard layouts.
+  [pad typeKey:@"a" modifierFlags:XCUIKeyModifierNone];
+  NSArray *reference = [self eventsFromPad:pad];
+  XCTAssertEqualObjects([reference valueForKey:@"type"], (@[@"keyDown", @"keyUp"]), @"%@", reference);
+  NSNumber *aKeyCode = reference.firstObject[@"keyCode"];
+  XCTAssertNotNil(aKeyCode);
+  [self.testedApplication.buttons[@"Reset events"].firstMatch click];
+
   NSArray *keys = @[@{
     @"type": @"key", @"id": @"keyboard",
     @"actions": @[@{@"type": @"keyDown", @"value": @"a"}, @{@"type": @"keyUp", @"value": @"a"}],
@@ -309,8 +318,9 @@
   NSError *error = nil;
   XCTAssertTrue([self.testedApplication fb_performW3CActions:keys elementCache:nil error:&error], @"%@", error);
   NSArray *events = [self eventsFromPad:pad];
-  XCTAssertTrue([[events valueForKey:@"type"] containsObject:@"keyDown"], @"%@", events);
-  XCTAssertTrue([[events valueForKey:@"type"] containsObject:@"keyUp"], @"%@", events);
+  XCTAssertEqualObjects([events valueForKey:@"type"], (@[@"keyDown", @"keyUp"]), @"%@", events);
+  XCTAssertEqualObjects(events.firstObject[@"keyCode"], aKeyCode, @"%@", events);
+  XCTAssertEqualObjects(events.lastObject[@"keyCode"], aKeyCode, @"%@", events);
 
   CGRect frame = pad.frame;
   NSArray *wheel = @[@{
@@ -322,6 +332,10 @@
   NSPredicate *scroll = [NSPredicate predicateWithFormat:@"type == 'scroll' AND deltaY != 0"];
   NSArray *scrolls = [[self eventsFromPad:pad] filteredArrayUsingPredicate:scroll];
   XCTAssertGreaterThan(scrolls.count, 0);
+  // W3C positive Y maps to negative native scroll deltas.
+  for (NSDictionary *event in scrolls) {
+    XCTAssertLessThan([event[@"deltaY"] doubleValue], 0.0, @"%@", scrolls);
+  }
 }
 
 - (void)testRecordedMouseClick
