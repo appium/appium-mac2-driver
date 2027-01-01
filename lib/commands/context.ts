@@ -194,17 +194,10 @@ export async function macosGetContexts(
  * @returns The capabilities to start the WDA session with and the port, if web views are enabled
  */
 export async function prepareWebviewLaunch<T extends {arguments?: unknown}>(
-  caps: T & {webviewEnabled?: boolean; webviewDevtoolsPort?: number; noReset?: boolean},
+  caps: T & {webviewEnabled?: boolean; webviewDevtoolsPort?: number},
 ): Promise<{caps: T; port: number | null}> {
   if (!caps.webviewEnabled) {
     return {caps, port: null};
-  }
-  // The arguments are ignored if the already running app is just activated
-  if (caps.noReset && !caps.webviewDevtoolsPort) {
-    throw new errors.InvalidArgumentError(
-      `'webviewDevtoolsPort' capability must be set along with 'noReset', since the app arguments ` +
-        `might be ignored and the debugging port cannot be chosen by the driver`,
-    );
   }
   const port =
     caps.webviewDevtoolsPort ?? (await net.getFreePort({port: [PORT_RANGE_START, PORT_RANGE_END], host: CDP_HOST}));

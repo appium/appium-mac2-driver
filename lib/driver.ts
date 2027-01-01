@@ -6,15 +6,15 @@ import type {
   InitialOpts,
   StringRecord,
   ExternalDriver,
-  DriverCaps,
-  DriverOpts,
-  W3CDriverCaps,
   TimeoutValue,
 } from '@appium/types';
 import {Chromedriver} from 'appium-chromedriver';
 import type {ChromedriverOpts} from 'appium-chromedriver';
 import {BaseDriver, DeviceSettings, errors} from 'appium/driver.js';
 
+import {MAC2_CONSTRAINTS, type Mac2Constraints} from './capabilities/constraints.js';
+import {isAppleScriptCapability, validateSessionCapabilities} from './capabilities/session.js';
+import type {AppleScriptCapability, Mac2DriverCaps, Mac2DriverOpts, W3CMac2DriverCaps} from './capabilities/types.js';
 import {macosLaunchApp, macosActivateApp, macosTerminateApp, macosQueryAppState} from './commands/app-management.js';
 import {macosExecAppleScript} from './commands/applescript.js';
 import {macosPerformAccessibilityAudit} from './commands/audit.js';
@@ -64,7 +64,6 @@ import {
 import {macosScreenshots} from './commands/screenshots.js';
 import {macosSource} from './commands/source.js';
 import {getWindowHandle, getWindowHandles, macosListWindows, macosAdjustWindow} from './commands/windows.js';
-import {MAC2_CONSTRAINTS, type Mac2Constraints} from './constraints.js';
 import {executeMethodMap} from './execute-method-map.js';
 import {log} from './logger.js';
 import {newMethodMap} from './method-map.js';
@@ -96,20 +95,6 @@ const WEBVIEW_NO_PROXY: RouteMatcher[] = [
   ['POST', new RegExp('^/session/[^/]+/timeouts$')],
 ];
 
-interface PrerunCapability {
-  command?: string;
-  script?: string;
-}
-
-interface PostrunCapability {
-  command?: string;
-  script?: string;
-}
-
-type Mac2DriverOpts = DriverOpts<Mac2Constraints>;
-
-type Mac2DriverCaps = DriverCaps<Mac2Constraints>;
-type W3CMac2DriverCaps = W3CDriverCaps<Mac2Constraints>;
 export class Mac2Driver
   extends BaseDriver<Mac2Constraints, StringRecord>
   implements ExternalDriver<Mac2Constraints, string, StringRecord>
@@ -313,6 +298,14 @@ export class Mac2Driver
     return await this.wda.proxy.command('/window/rect', 'GET');
   }
 
+  override validateDesiredCaps(caps: any): caps is Mac2DriverCaps {
+    if (!super.validateDesiredCaps(caps)) {
+      return false;
+    }
+    validateSessionCapabilities(caps as Mac2DriverCaps);
+    return true;
+  }
+
   override async createSession(
     w3cCapabilities: W3CMac2DriverCaps,
   ): Promise<DefaultCreateSessionResult<Mac2Constraints>> {
@@ -333,11 +326,8 @@ export class Mac2Driver
         await sessionClaimHandler.registerActiveSession(this);
         await sessionClaimHandler.claimHost(this);
         this._hasClaimedHost = true;
-        const prerun = caps.prerun as PrerunCapability | undefined;
+        const prerun = caps.prerun as AppleScriptCapability | undefined;
         if (prerun) {
-          if (typeof prerun.command !== 'string' && typeof prerun.script !== 'string') {
-            throw new Error(`'prerun' capability value must either contain 'script' or 'command' entry of string type`);
-          }
           log.info('Executing prerun AppleScript');
           const output = await this.macosExecAppleScript(prerun.script, undefined, prerun.command);
           if (output.trim()) {
@@ -385,9 +375,9 @@ export class Mac2Driver
     }
 
     // Skip postrun if the host was never acquired, as the previous session might still be using it
-    const postrun = this._hasClaimedHost ? (this.opts.postrun as PostrunCapability | undefined) : undefined;
+    const postrun = this._hasClaimedHost ? (this.opts.postrun as AppleScriptCapability | undefined) : undefined;
     if (postrun) {
-      if (typeof postrun.command !== 'string' && typeof postrun.script !== 'string') {
+      if (!isAppleScriptCapability(postrun)) {
         log.error(`'postrun' capability value must either contain 'script' or 'command' entry of string type`);
       } else {
         log.info('Executing postrun AppleScript');

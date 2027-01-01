@@ -15,9 +15,9 @@ model {
       description 'Generic helpers (process tree, paths, objects); imports nothing.'
       metadata { paths 'lib/utils.ts' }
     }
-    constraints = component 'constraints' {
-      description 'Capability constraints of the driver; imports nothing.'
-      metadata { paths 'lib/constraints.ts' }
+    capabilities = component 'capabilities' {
+      description 'Capability constraints, types and the session capability checks; imports nothing.'
+      metadata { paths 'lib/capabilities/**' }
     }
     bidi-events = component 'bidi-events' {
       description 'BiDi event names and payload factories that the commands emit.'
@@ -63,8 +63,8 @@ model {
   appium-mac2-driver.commands -> appium-mac2-driver.logger
   appium-mac2-driver.commands -> appium-mac2-driver.types
   appium-mac2-driver.commands -> appium-mac2-driver.utils
+  appium-mac2-driver.driver -> appium-mac2-driver.capabilities
   appium-mac2-driver.driver -> appium-mac2-driver.commands
-  appium-mac2-driver.driver -> appium-mac2-driver.constraints
   appium-mac2-driver.driver -> appium-mac2-driver.logger
   appium-mac2-driver.driver -> appium-mac2-driver.method-maps
   appium-mac2-driver.driver -> appium-mac2-driver.session-claim

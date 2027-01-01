@@ -13,6 +13,13 @@ describe('Mac2Driver', () => {
     assert.equal(driver.settings.getSettings().elementsCacheOverflowPolicy, 'truncate');
   });
 
+  it('should reject invalid capabilities before a session is created', async () => {
+    const driver = new Mac2Driver({} as any);
+    const caps = {platformName: 'mac', 'appium:automationName': 'Mac2', 'appium:prerun': {}};
+    await assert.rejects(driver.createSession({alwaysMatch: caps, firstMatch: [{}]} as any), /'prerun' capability/);
+    assert.equal(driver.sessionId, null);
+  });
+
   describe('postrun', () => {
     function makeDriver(hasClaimedHost: boolean) {
       const driver = new Mac2Driver({} as any);
