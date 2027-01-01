@@ -219,8 +219,10 @@ export class ScreenRecorder {
         })();
       });
 
-      this._process?.proc?.stdin?.write('q');
-      this._process?.proc?.stdin?.end();
+      const stdin = this._process?.proc?.stdin;
+      stdin?.once('error', () => {});
+      stdin?.write('q');
+      stdin?.end();
     });
   }
 
@@ -300,8 +302,8 @@ export async function macosStartRecordingScreen(
       return;
     }
     this.log.debug('Forcing the active screen recording to stop');
-    await this._screenRecorder.stop(true);
   }
+  await this._screenRecorder?.stop(true);
   this._screenRecorder = null;
 
   const videoPath = await tempDir.path({
@@ -384,6 +386,7 @@ export async function macosStopRecordingScreen(
   this.log.debug('Retrieving the resulting video data');
   const videoPath = await this._screenRecorder.stop();
   if (!videoPath) {
+    this._screenRecorder = null;
     this.log.debug('No video data is found. Returning an empty string');
     return '';
   }
@@ -395,7 +398,10 @@ export async function macosStopRecordingScreen(
     fileFieldName,
     formFields,
   };
-  return await uploadRecordedMedia.bind(this)(videoPath, remotePath ?? null, options);
+  const result = await uploadRecordedMedia.bind(this)(videoPath, remotePath ?? null, options);
+  this._screenRecorder = null;
+  await fs.rimraf(videoPath);
+  return result;
 }
 
 /**
