@@ -133,6 +133,17 @@
   [reset sizeToFit];
   [reset setFrameOrigin:NSMakePoint(12, 10)];
   [self.view addSubview:reset];
+
+  // Keep IME composition out of literal Shift-key checks without changing
+  // the unrestricted fields on the Edits tab or the system input settings.
+  NSTextField *field = [NSTextField textFieldWithString:@""];
+  field.placeholderString = @"Roman keyboard input";
+  [field setAccessibilityIdentifier:@"romanKeyInput"];
+  [(NSTextFieldCell *)field.cell setAllowedInputSourceLocales:@[NSAllRomanInputSourcesLocaleIdentifier]];
+  CGFloat x = NSMaxX(reset.frame) + 12;
+  field.frame = NSMakeRect(x, NSMidY(reset.frame) - 11, NSMaxX(self.pad.frame) - x, 22);
+  field.autoresizingMask = NSViewWidthSizable;
+  [self.view addSubview:field];
 }
 
 - (void)viewDidAppear

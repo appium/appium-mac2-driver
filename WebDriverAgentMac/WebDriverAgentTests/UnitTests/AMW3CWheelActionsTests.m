@@ -155,6 +155,126 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
                        message:@"is not supported"];
 }
 
+- (void)testDuplicateSourceIdsAreRejectedEvenWhenOneSourceIsEmpty
+{
+  NSDictionary *empty = @{@"type": @"none", @"id": @"shared", @"actions": @[]};
+  NSDictionary *other = @{@"type": @"none", @"id": @"shared", @"actions": @[@{@"type": @"pause"}]};
+  for (NSArray *sources in @[@[empty, other], @[other, empty], @[empty, empty]]) {
+    NSError *error = nil;
+    XCTAssertNil([self recordForActions:sources synthesizer:nil error:&error]);
+    XCTAssertNotNil(error);
+  }
+}
+
+- (void)testPointerPausesBeforeAndAfterMovement
+{
+  NSDictionary *pause = @{@"type": @"pause", @"duration": @150};
+  NSDictionary *move = @{@"type": @"pointerMove", @"x": @100, @"y": @200, @"duration": @50};
+  NSArray *actions = @[@{@"type": @"pointer", @"id": @"mouse", @"actions": @[pause, pause, move, pause]}];
+  NSError *error = nil;
+  FBW3CActionsSynthesizer *synthesizer = nil;
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:&synthesizer error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCPointerEventPath *path = record.eventPaths.firstObject;
+  NSPredicate *timed = [NSPredicate predicateWithFormat:@"duration > 0"];
+  XCPointerEvent *event = [path.pointerEvents filteredArrayUsingPredicate:timed].firstObject;
+  XCTAssertEqualWithAccuracy(event.offset, 0.3, 0.0001);
+  for (XCPointerEvent *pointerEvent in path.pointerEvents) {
+    XCTAssertGreaterThanOrEqual(pointerEvent.offset, 0.3 - 0.0001);
+  }
+  XCTAssertEqualWithAccuracy(synthesizer.trailingDelay, 0.15, 0.0001);
+}
+
+- (void)testConsecutiveMovesAfterPauseKeepMonotonicOffsets
+{
+  NSArray *actions = @[@{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pause", @"duration": @50},
+    @{@"type": @"pointerMove", @"x": @50, @"y": @10},
+    @{@"type": @"pointerMove", @"x": @60, @"y": @10, @"duration": @0},
+    @{@"type": @"pointerDown", @"button": @0}, @{@"type": @"pointerUp", @"button": @0},
+  ]}];
+  NSError *error = nil;
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:nil error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCPointerEventPath *path = record.eventPaths.firstObject;
+  XCPointerEvent *last = path.pointerEvents.lastObject;
+  XCTAssertEqualWithAccuracy(last.offset, 0.054, 0.0001);
+}
+
+- (void)testPointerPausesDoNotCreateAPosition
+{
+  NSDictionary *pause = @{@"type": @"pause", @"duration": @150};
+  NSArray *actions = @[@{@"type": @"pointer", @"id": @"mouse", @"actions": @[pause]}];
+  NSError *error = nil;
+  FBW3CActionsSynthesizer *synthesizer = nil;
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:&synthesizer error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCTAssertEqual(record.eventPaths.count, 0);
+  XCTAssertEqualWithAccuracy(synthesizer.trailingDelay, 0.15, 0.0001);
+
+  NSDictionary *relative = @{@"type": @"pointerMove", @"origin": @"pointer", @"x": @5, @"y": @10};
+  NSArray *invalid = @[@{@"type": @"pointer", @"id": @"mouse", @"actions": @[pause, relative]}];
+  XCTAssertNil([self recordForActions:invalid synthesizer:nil error:&error]);
+  XCTAssertNotNil(error);
+}
+
+- (void)testNoneSourcesWaitForTheLongestPauseOfEachTickWithoutEvents
+{
+  NSArray *actions = @[
+    @{@"type": @"none", @"id": @"first", @"actions": @[
+      @{@"type": @"pause", @"duration": @200}, @{@"type": @"pause"}, @{@"type": @"pause", @"duration": @0}]},
+    @{@"type": @"none", @"id": @"second", @"actions": @[
+      @{@"type": @"pause", @"duration": @100}, @{@"type": @"pause", @"duration": @50}]},
+  ];
+  NSError *error = nil;
+  FBW3CActionsSynthesizer *synthesizer = nil;
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:&synthesizer error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCTAssertEqual(record.eventPaths.count, 0);
+  XCTAssertEqualWithAccuracy(synthesizer.trailingDelay, 0.25, 0.0001);
+}
+
+- (void)testStandaloneNoneSourceHonorsTheTimeBudget
+{
+  NSDictionary *clock = @{@"type": @"none", @"id": @"clock", @"actions": @[
+    @{@"type": @"pause", @"duration": @300001}]};
+  FBW3CActionsSynthesizer *synthesizer = nil;
+  NSError *error = nil;
+  XCTAssertNotNil([self recordForActions:@[clock] synthesizer:&synthesizer error:&error]);
+  XCTAssertEqualWithAccuracy(synthesizer.trailingDelay, 300.001, 0.0001);
+  XCTAssertFalse([synthesizer performActionsWithError:&error]);
+  XCTAssertNotNil(error);
+}
+
+- (void)testNoneSourceSuppliesScrollDuration
+{
+  NSArray *actions = @[
+    @{@"type": @"none", @"id": @"clock", @"actions": @[@{@"type": @"pause", @"duration": @250}]},
+    @{@"type": @"wheel", @"id": @"wheel", @"actions": @[
+      @{@"type": @"scroll", @"x": @10, @"y": @10, @"deltaX": @0, @"deltaY": @10}]},
+  ];
+  NSError *error = nil;
+  FBW3CActionsSynthesizer *synthesizer = nil;
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:&synthesizer error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCTAssertTrue(synthesizer.isWheelOnly);
+  XCTAssertEqual(record.eventPaths.count, 1);
+  XCPointerEvent *scroll = [self scrollEventsOfPath:record.eventPaths.firstObject].firstObject;
+  XCTAssertEqualWithAccuracy(scroll.duration, 0.25, 0.0001);
+}
+
+- (void)testNoneSourceRejectsMalformedPausesBeforeDispatch
+{
+  for (id item in @[@{@"type": @"pointerCancel"}, Scroll(@1, @1, @0, @1, @10), NSNull.null,
+                    @{@"type": @"pause", @"duration": @YES}, @{@"type": @"pause", @"duration": @-1},
+                    @{@"type": @"pause", @"duration": @2.5}, @{@"type": @"pause", @"duration": NSNull.null}]) {
+    NSArray *actions = @[@{@"type": @"none", @"id": @"clock", @"actions": @[@{@"type": @"pause"}, item]}];
+    NSError *error = nil;
+    XCTAssertNil([self recordForActions:actions synthesizer:nil error:&error]);
+    XCTAssertNotNil(error);
+  }
+}
+
 - (void)testPauseOnlyWheelIsValid
 {
   NSError *error;
@@ -195,6 +315,150 @@ static NSDictionary<NSString *, id> *Scroll(NSNumber *x, NSNumber *y, NSNumber *
   XCTAssertFalse(synthesizer.isWheelOnly);
   XCTAssertEqual(1, record.eventPaths.count);
   XCTAssertEqualWithAccuracy(0.4, synthesizer.trailingDelay, 0.0001);
+}
+
+- (void)testPointerMoveInheritsOnlyAnOmittedDuration
+{
+  NSDictionary *pause = @{@"type": @"pause", @"duration": @500};
+  NSArray *actions = @[
+    @{@"type": @"wheel", @"id": @"wheel", @"actions": @[pause, pause, pause]},
+    @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+      @{@"type": @"pointerMove", @"x": @10, @"y": @10},
+      @{@"type": @"pointerMove", @"x": @20, @"y": @10, @"duration": @0},
+      @{@"type": @"pointerMove", @"x": @30, @"y": @10, @"duration": @1},
+    ]},
+  ];
+  NSError *error = nil;
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:nil error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCPointerEventPath *path = record.eventPaths.lastObject;
+  // XCTest also inserts instantaneous events at the ends of moves.
+  NSPredicate *timed = [NSPredicate predicateWithFormat:@"duration > 0"];
+  NSArray<XCPointerEvent *> *moves = [path.pointerEvents filteredArrayUsingPredicate:timed];
+  XCTAssertEqual(moves.count, 3);
+  if (moves.count == 3) {
+    XCTAssertEqualWithAccuracy(moves[0].duration, 0.5, 0.0001);
+    XCTAssertEqualWithAccuracy(moves[1].offset, 0.5, 0.0001);
+    XCTAssertEqualWithAccuracy(moves[1].duration, 0.002, 0.0001);
+    XCTAssertEqualWithAccuracy(moves[2].offset, 1.0, 0.0001);
+    XCTAssertEqualWithAccuracy(moves[2].duration, 0.002, 0.0001);
+  }
+}
+
+- (void)testButtonDurationsDoNotExtendConcurrentMoves
+{
+  NSDictionary *move = @{@"type": @"pointerMove", @"x": @10, @"y": @10};
+  NSArray *actions = @[
+    @{@"type": @"pointer", @"id": @"buttons", @"actions": @[
+      move, @{@"type": @"pointerDown", @"duration": @500}, @{@"type": @"pointerUp", @"duration": @600},
+    ]},
+    @{@"type": @"pointer", @"id": @"motion", @"actions": @[@{@"type": @"pause"}, move, move]},
+  ];
+  NSError *error = nil;
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:nil error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCPointerEventPath *path = record.eventPaths.lastObject;
+  NSArray *moves = [path.pointerEvents filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"duration > 0"]];
+  XCTAssertEqualObjects([moves valueForKey:@"duration"], (@[@0.002, @0.002]));
+  XCTAssertEqualObjects([moves valueForKey:@"offset"], (@[@0.002, @0.004]));
+}
+
+- (void)testButtonActionsIgnoreNonNumericDuration
+{
+  NSDictionary *mouse = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+    @{@"type": @"pointerMove", @"x": @10, @"y": @10},
+    @{@"type": @"pointerDown", @"duration": NSNull.null},
+    @{@"type": @"pointerUp", @"duration": @{}},
+  ]};
+  NSError *error = nil;
+  XCTAssertNotNil([self recordForActions:@[mouse] synthesizer:nil error:&error], @"%@", error);
+}
+
+- (void)testMalformedSourcesFailBeforeScheduling
+{
+  for (id source in @[NSNull.null, @{@"id": @"missing", @"actions": @[]},
+                      @{@"type": @"invalid", @"id": @"unknown", @"actions": @[]},
+                      @{@"type": @"key", @"id": @"k", @"actions": @[@{@"type": @"pause"}, @{@"type": @"pointerCancel"}]},
+                      @{@"type": @"key", @"id": @"k", @"actions": NSNull.null},
+                      @{@"type": @"pointer", @"id": @"m", @"actions": @[NSNull.null]},
+                      @{@"type": @"wheel", @"id": @"w", @"actions": @[@{@"type": @1}]}]) {
+    NSError *error = nil;
+    FBW3CActionsSynthesizer *synthesizer = nil;
+    XCTAssertNil([self recordForActions:@[source] synthesizer:&synthesizer error:&error]);
+    XCTAssertNotNil(error);
+    XCTAssertFalse([synthesizer performActionsWithError:&error]);
+  }
+}
+
+- (void)testInvalidPauseIsReportedBeforeMoveDurationInheritance
+{
+  NSDictionary *move = @{@"type": @"pointerMove", @"x": @10, @"y": @10};
+  NSDictionary *mouse = @{@"type": @"pointer", @"id": @"mouse", @"actions": @[move]};
+  NSDictionary *pause = @{@"type": @"pause", @"duration": @250.5};
+  for (NSString *source in @[@"key", @"pointer"]) {
+    NSArray *items = [source isEqual:@"pointer"] ? @[move, pause] : @[pause];
+    NSDictionary *other = @{@"type": source, @"id": @"other", @"actions": items};
+    NSArray *actions = @[mouse, other];
+    NSError *error = nil;
+    XCTAssertNil([self recordForActions:actions synthesizer:nil error:&error]);
+    XCTAssertTrue([error.localizedDescription containsString:@"pause"], @"%@", error);
+  }
+}
+
+- (void)testPointerMoveInheritsKeyPauseWithoutWheel
+{
+  NSArray *actions = @[
+    @{@"type": @"key", @"id": @"keyboard", @"actions": @[@{@"type": @"pause", @"duration": @250}]},
+    @{@"type": @"pointer", @"id": @"mouse", @"actions": @[@{@"type": @"pointerMove", @"x": @10, @"y": @10}]},
+  ];
+  NSError *error = nil;
+  XCSynthesizedEventRecord *record = [self recordForActions:actions synthesizer:nil error:&error];
+  XCTAssertNotNil(record, @"%@", error);
+  XCPointerEventPath *path = record.eventPaths.lastObject;
+  NSPredicate *timed = [NSPredicate predicateWithFormat:@"duration > 0"];
+  XCPointerEvent *move = [path.pointerEvents filteredArrayUsingPredicate:timed].firstObject;
+  XCTAssertEqualWithAccuracy(move.duration, 0.25, 0.0001);
+}
+
+- (void)testPointerRejectsInvalidButtonsBeforeDispatch
+{
+  NSDictionary *move = @{@"type": @"pointerMove", @"x": @10, @"y": @20};
+  for (id button in @[@3, @(-1), @1.5, @YES, @"2", NSNull.null, @[], @{}, @4294967296]) {
+    for (NSString *type in @[@"pointerDown", @"pointerUp"]) {
+      NSArray *actions = @[@{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+        move, @{@"type": type, @"button": button},
+      ]}];
+      NSError *error = nil;
+      XCTAssertNil([self recordForActions:actions synthesizer:nil error:&error], @"%@", actions);
+      XCTAssertTrue([error.localizedDescription containsString:@"button"], @"%@", error);
+    }
+  }
+}
+
+- (void)testPointerRejectsNonIntegerCoordinates
+{
+  for (id value in @[@YES, @"10", @0.5, NSNull.null, @[], @{}, @(INFINITY), @(NAN), @9007199254740992]) {
+    for (NSString *axis in @[@"x", @"y"]) {
+      NSMutableDictionary *move = [@{@"type": @"pointerMove", @"x": @10, @"y": @20} mutableCopy];
+      move[axis] = value;
+      NSArray *actions = @[@{@"type": @"pointer", @"id": @"mouse", @"actions": @[move]}];
+      NSError *error = nil;
+      XCTAssertNil([self recordForActions:actions synthesizer:nil error:&error], @"%@", actions);
+      XCTAssertTrue([error.localizedDescription containsString:@"integers"], @"%@", error);
+    }
+  }
+}
+
+- (void)testInvalidPointerMoveDurations
+{
+  for (id duration in @[@-1, @2.5, @YES, @"10", NSNull.null]) {
+    NSArray *actions = @[@{@"type": @"pointer", @"id": @"mouse", @"actions": @[
+      @{@"type": @"pointerMove", @"x": @10, @"y": @10, @"duration": duration},
+    ]}];
+    NSError *error = nil;
+    XCTAssertNil([self recordForActions:actions synthesizer:nil error:&error]);
+    XCTAssertNotNil(error);
+  }
 }
 
 - (void)testPointerWaitsForTheScrollInTheSameTick

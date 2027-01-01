@@ -13,7 +13,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface FBW3CActionsSynthesizer : FBBaseActionsSynthesizer
 
-/*! YES if the actions consist of a single key input source only */
+/*! YES if the actions consist of one keyboard and optional none sources */
 @property (readonly, nonatomic) BOOL isKeyOnly;
 
 /**
@@ -22,7 +22,7 @@ NS_ASSUME_NONNULL_BEGIN
  */
 - (BOOL)performKeyActionsWithError:(NSError **)error;
 
-/*! YES if the actions consist of wheel input sources only */
+/*! YES if the actions consist of wheel sources and optional none sources */
 @property (readonly, nonatomic) BOOL isWheelOnly;
 
 /**
