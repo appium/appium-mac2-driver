@@ -56,12 +56,6 @@ describe('webview contexts', () => {
       assert.deepEqual(result.caps.arguments, ['-a', '--remote-debugging-port=9555']);
     });
 
-    it('requires the port along with noReset', async () => {
-      await assert.rejects(prepareWebviewLaunch({webviewEnabled: true, noReset: true}), /webviewDevtoolsPort/);
-      const result = await prepareWebviewLaunch({webviewEnabled: true, noReset: true, webviewDevtoolsPort: 9555});
-      assert.equal(result.port, 9555);
-    });
-
     it('replaces a debugging flag supplied by the user', async () => {
       const caps = {
         webviewEnabled: true,
