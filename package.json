@@ -61,6 +61,8 @@
     "install-docs-deps": "appium-docs init --no-mkdocs",
     "prepare": "npm run build",
     "test": "node --enable-source-maps --test --test-timeout=60000 \"build/test/unit/**/*.test.js\"",
+    "pretest:coverage": "npm run build",
+    "test:coverage": "node --enable-source-maps --test --test-timeout=60000 --experimental-test-coverage \"--test-coverage-include=lib/**\" \"--test-coverage-include=build/lib/**\" \"build/test/unit/**/*.test.js\"",
     "e2e-test": "npm run build && node --enable-source-maps --test --test-concurrency=1 --test-timeout=600000 \"build/test/functional/**/*.test.js\""
   },
   "dependencies": {
