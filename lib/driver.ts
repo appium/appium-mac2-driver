@@ -112,6 +112,8 @@ export class Mac2Driver
   private _foundChromedriver: {browser: string; executable: string} | null = null;
   /** Replaced Chromedrivers that are being stopped in the background */
   private readonly _stoppingChromedrivers = new Set<Promise<void>>();
+  /** Context switches currently starting or configuring a Chromedriver */
+  private readonly _inFlightContextSwitches = new Set<Promise<void>>();
   private _contextSwitchGeneration = 0;
   private _isDeletingSession = false;
   _webviewDevtoolsPort: number | null = null;
@@ -226,16 +228,52 @@ export class Mac2Driver
 
   /**
    * Stops Chromedriver, if any, and routes the commands back to WebDriverAgentMac.
-   * Also waits for the replaced Chromedrivers that are being stopped in the background.
+   * Also waits (bounded) for in-flight context switches and background Chromedriver stops.
    */
   async stopChromedriver(): Promise<void> {
     this._beginContextSwitch();
     const cd = this.chromedriver;
     this.resetWebviewState();
     await this.stopChromedriverQuietly(cd);
+    if (this._inFlightContextSwitches.size > 0) {
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        await Promise.race([
+          Promise.all(this._inFlightContextSwitches),
+          new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, 5000);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
     while (this._stoppingChromedrivers.size > 0) {
       await Promise.all(this._stoppingChromedrivers);
     }
+  }
+
+  /** @internal Throws if session teardown has begun */
+  _assertNotDeleting(): void {
+    if (this._isDeletingSession) {
+      throw new errors.NoSuchDriverError('Session has been terminated');
+    }
+  }
+
+  /** @internal Tracks an in-flight context switch so teardown can wait for it to clean up */
+  _trackContextSwitch<T>(work: Promise<T>): Promise<T> {
+    let tracked!: Promise<void>;
+    tracked = (async () => {
+      try {
+        await work;
+      } catch {
+        // Callers receive the original rejection from `work`
+      } finally {
+        this._inFlightContextSwitches.delete(tracked);
+      }
+    })();
+    this._inFlightContextSwitches.add(tracked);
+    return work;
   }
 
   /** @internal Begins a context switch and returns its generation token */

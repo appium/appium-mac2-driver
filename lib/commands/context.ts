@@ -65,15 +65,10 @@ export async function setContext(this: Mac2Driver, name?: string | null): Promis
   }
 
   this.assertWebviewEnabled();
-  const generation = this._beginContextSwitch();
-  if (shouldAbortContextSwitch(this, generation)) {
-    return;
-  }
+  this._assertNotDeleting();
   const pageId = name.startsWith(WEBVIEW_PREFIX) ? name.slice(WEBVIEW_PREFIX.length) : name;
   const details = await this.getWebViewDetails();
-  if (shouldAbortContextSwitch(this, generation)) {
-    return;
-  }
+  this._assertNotDeleting();
   const page = details.pages.find((p) => p.id === pageId);
   if (!page) {
     throw new errors.InvalidArgumentError(`Web view not found: ${name}`);
@@ -86,6 +81,7 @@ export async function setContext(this: Mac2Driver, name?: string | null): Promis
     throw new errors.InvalidArgumentError(`Web view '${name}' does not expose a debugger address`);
   }
 
+  const generation = this._beginContextSwitch();
   const contextName = `${WEBVIEW_PREFIX}${page.id}`;
   const running = this.chromedriver;
   if (running) {
@@ -113,13 +109,13 @@ export async function setContext(this: Mac2Driver, name?: string | null): Promis
   }
 
   // The replacement starts first, so a failed switch keeps the current context
-  const cd = await startChromedriver.call(this, details, debuggerAddress, page.id, generation);
+  const cd = await this._trackContextSwitch(
+    startChromedriver.call(this, details, debuggerAddress, page.id, generation),
+  );
   if (!cd) {
     return;
   }
-  if (this._getContextSwitchState(generation) !== 'current') {
-    await this._trackChromedriverStop(cd);
-    shouldAbortContextSwitch(this, generation);
+  if (await discardIfStale(this, cd, generation)) {
     return;
   }
   this._replaceChromedriver(cd, contextName, details.info?.Browser);
@@ -230,15 +226,6 @@ export async function prepareWebviewLaunch<T extends {arguments?: unknown}>(
   return {caps: {...caps, arguments: [...userArgs, `${DEBUGGING_PORT_FLAG}=${port}`]}, port};
 }
 
-/**
- * Starts a Chromedriver attached to the browser of the app, switched to the page and given the session timeouts.
- * The executable resolved earlier for the browser is tried first; if Chromedriver does not start with it, the
- * lookup is done again. A failure after the start is not about the executable, so it is not retried.
- *
- * @param details - The web view details
- * @param debuggerAddress - The `host:port` of the debugging endpoint
- * @param pageId - The CDP target id of the page to switch to
- */
 function shouldAbortContextSwitch(driver: Mac2Driver, generation: number): boolean {
   const state = driver._getContextSwitchState(generation);
   if (state === 'deleting') {
@@ -247,6 +234,26 @@ function shouldAbortContextSwitch(driver: Mac2Driver, generation: number): boole
   return state === 'superseded';
 }
 
+async function discardIfStale(driver: Mac2Driver, cd: Chromedriver, generation: number): Promise<boolean> {
+  if (driver._getContextSwitchState(generation) === 'current') {
+    return false;
+  }
+  await driver._trackChromedriverStop(cd);
+  shouldAbortContextSwitch(driver, generation);
+  return true;
+}
+
+/**
+ * Starts a Chromedriver attached to the browser of the app, switched to the page and given the session timeouts.
+ * The executable resolved earlier for the browser is tried first; if Chromedriver does not start with it, the
+ * lookup is done again. A failure after the start is not about the executable, so it is not retried.
+ *
+ * @param details - The web view details
+ * @param debuggerAddress - The `host:port` of the debugging endpoint
+ * @param pageId - The CDP target id of the page to switch to
+ * @param generation - The context-switch generation token to guard against deletion or superseding switches
+ * @returns The started Chromedriver, or `null` if superseded before installation
+ */
 async function startChromedriver(
   this: Mac2Driver,
   details: WebViewDetails,
@@ -271,29 +278,48 @@ async function startChromedriver(
       }
       this.log.warn(`Chromedriver '${cached}' cannot start, looking for another one: ${e.message}`);
       this._forgetCachedChromedriverExecutable();
-      cd = await bootChromedriver.call(this, opts, debuggerAddress);
+      try {
+        cd = await bootChromedriver.call(this, opts, debuggerAddress);
+      } catch (retryErr) {
+        if (shouldAbortContextSwitch(this, generation)) {
+          return null;
+        }
+        throw retryErr;
+      }
     }
   } else {
-    cd = await bootChromedriver.call(this, opts, debuggerAddress);
+    try {
+      cd = await bootChromedriver.call(this, opts, debuggerAddress);
+    } catch (e) {
+      if (shouldAbortContextSwitch(this, generation)) {
+        return null;
+      }
+      throw e;
+    }
   }
-  if (this._getContextSwitchState(generation) !== 'current') {
-    await this._trackChromedriverStop(cd);
-    shouldAbortContextSwitch(this, generation);
+  if (await discardIfStale(this, cd, generation)) {
     return null;
   }
   try {
     await switchToPage(cd, pageId);
-    if (this._getContextSwitchState(generation) !== 'current') {
-      await this._trackChromedriverStop(cd);
-      shouldAbortContextSwitch(this, generation);
+  } catch (e) {
+    await this._trackChromedriverStop(cd);
+    if (shouldAbortContextSwitch(this, generation)) {
       return null;
     }
+    throw e;
+  }
+  if (await discardIfStale(this, cd, generation)) {
+    return null;
+  }
+  try {
     // Timeouts belong to the session, but a new Chromedriver session starts with its defaults
     await cd.jwproxy.command('/timeouts', 'POST', getSessionTimeouts.call(this));
   } catch (e) {
-    try {
-      await cd.stop();
-    } catch {}
+    await this._trackChromedriverStop(cd);
+    if (shouldAbortContextSwitch(this, generation)) {
+      return null;
+    }
     throw e;
   }
   return cd;
@@ -316,9 +342,7 @@ async function bootChromedriver(
   try {
     await cd.start({'goog:chromeOptions': {debuggerAddress}});
   } catch (e) {
-    try {
-      await cd.stop();
-    } catch {}
+    await this._trackChromedriverStop(cd);
     throw e;
   }
   return cd;
