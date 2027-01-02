@@ -65,8 +65,15 @@ export async function setContext(this: Mac2Driver, name?: string | null): Promis
   }
 
   this.assertWebviewEnabled();
+  const generation = this._beginContextSwitch();
+  if (shouldAbortContextSwitch(this, generation)) {
+    return;
+  }
   const pageId = name.startsWith(WEBVIEW_PREFIX) ? name.slice(WEBVIEW_PREFIX.length) : name;
   const details = await this.getWebViewDetails();
+  if (shouldAbortContextSwitch(this, generation)) {
+    return;
+  }
   const page = details.pages.find((p) => p.id === pageId);
   if (!page) {
     throw new errors.InvalidArgumentError(`Web view not found: ${name}`);
@@ -86,11 +93,17 @@ export async function setContext(this: Mac2Driver, name?: string | null): Promis
     // current page, as the window may have been changed through the window commands.
     try {
       await switchToPage(running, page.id);
+      if (shouldAbortContextSwitch(this, generation)) {
+        return;
+      }
       if (this.chromedriver === running) {
         this._currentContext = contextName;
         return;
       }
     } catch (e: any) {
+      if (shouldAbortContextSwitch(this, generation)) {
+        return;
+      }
       // Another Chromedriver would not see the page either
       if (e instanceof errors.NoSuchWindowError) {
         throw e;
@@ -100,7 +113,15 @@ export async function setContext(this: Mac2Driver, name?: string | null): Promis
   }
 
   // The replacement starts first, so a failed switch keeps the current context
-  const cd = await startChromedriver.call(this, details, debuggerAddress, page.id);
+  const cd = await startChromedriver.call(this, details, debuggerAddress, page.id, generation);
+  if (!cd) {
+    return;
+  }
+  if (this._getContextSwitchState(generation) !== 'current') {
+    await this._trackChromedriverStop(cd);
+    shouldAbortContextSwitch(this, generation);
+    return;
+  }
   this._replaceChromedriver(cd, contextName, details.info?.Browser);
 }
 
@@ -218,21 +239,36 @@ export async function prepareWebviewLaunch<T extends {arguments?: unknown}>(
  * @param debuggerAddress - The `host:port` of the debugging endpoint
  * @param pageId - The CDP target id of the page to switch to
  */
+function shouldAbortContextSwitch(driver: Mac2Driver, generation: number): boolean {
+  const state = driver._getContextSwitchState(generation);
+  if (state === 'deleting') {
+    throw new errors.NoSuchDriverError('Session has been terminated');
+  }
+  return state === 'superseded';
+}
+
 async function startChromedriver(
   this: Mac2Driver,
   details: WebViewDetails,
   debuggerAddress: string,
   pageId: string,
-): Promise<Chromedriver> {
+  generation: number,
+): Promise<Chromedriver | null> {
   const opts = getChromedriverOpts.call(this, details);
   // Each Chromedriver has its own port, as the previous one may still be running
   opts.port = String(await net.getFreePort({host: CDP_HOST}));
+  if (shouldAbortContextSwitch(this, generation)) {
+    return null;
+  }
   const cached = opts.executable ? undefined : this._getCachedChromedriverExecutable(details.info?.Browser);
   let cd: Chromedriver;
   if (cached) {
     try {
       cd = await bootChromedriver.call(this, {...opts, executable: cached}, debuggerAddress);
     } catch (e: any) {
+      if (shouldAbortContextSwitch(this, generation)) {
+        return null;
+      }
       this.log.warn(`Chromedriver '${cached}' cannot start, looking for another one: ${e.message}`);
       this._forgetCachedChromedriverExecutable();
       cd = await bootChromedriver.call(this, opts, debuggerAddress);
@@ -240,8 +276,18 @@ async function startChromedriver(
   } else {
     cd = await bootChromedriver.call(this, opts, debuggerAddress);
   }
+  if (this._getContextSwitchState(generation) !== 'current') {
+    await this._trackChromedriverStop(cd);
+    shouldAbortContextSwitch(this, generation);
+    return null;
+  }
   try {
     await switchToPage(cd, pageId);
+    if (this._getContextSwitchState(generation) !== 'current') {
+      await this._trackChromedriverStop(cd);
+      shouldAbortContextSwitch(this, generation);
+      return null;
+    }
     // Timeouts belong to the session, but a new Chromedriver session starts with its defaults
     await cd.jwproxy.command('/timeouts', 'POST', getSessionTimeouts.call(this));
   } catch (e) {

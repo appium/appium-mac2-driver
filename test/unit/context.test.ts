@@ -333,6 +333,138 @@ describe('webview contexts', () => {
         driver._replaceChromedriver(new FakeChromedriver() as any, 'WEBVIEW_B');
         await driver.stopChromedriver();
       });
+
+      it('stops a Chromedriver that finishes starting after deleteSession begins', async () => {
+        const {driver, created} = makeWebviewDriver();
+        const startGate = Promise.withResolvers<void>();
+        const started = Promise.withResolvers<void>();
+        const stopGate = Promise.withResolvers<void>();
+        let stopCompleted = false;
+        const create = driver._createChromedriver.bind(driver);
+        driver._createChromedriver = ((opts: Record<string, any>) => {
+          const cd = create(opts) as unknown as FakeChromedriver;
+          const origStart = cd.start.bind(cd);
+          cd.start = async () => {
+            started.resolve();
+            await startGate.promise;
+            await origStart();
+          };
+          cd.stop = async () => {
+            cd.stopCalls++;
+            await stopGate.promise;
+            stopCompleted = true;
+          };
+          return cd as any;
+        }) as any;
+
+        const switching = setContext.call(driver, 'WEBVIEW_A');
+        await started.promise;
+        await driver.deleteSession();
+        startGate.resolve();
+        await Promise.resolve();
+        assert.equal(stopCompleted, false);
+        stopGate.resolve();
+
+        await assert.rejects(switching, {name: 'NoSuchDriverError'});
+        assert.equal(created.length, 1);
+        assert.equal(created[0].stopCalls, 1);
+        assert.equal(stopCompleted, true);
+        assert.equal(created[0].commands.length, 0);
+        assert.equal(driver.chromedriver, null);
+        assert.equal(await driver.getCurrentContext(), 'NATIVE_APP');
+      });
+
+      it('stops a Chromedriver that finishes starting after switching back to NATIVE_APP', async () => {
+        const {driver, created} = makeWebviewDriver();
+        const startGate = Promise.withResolvers<void>();
+        const started = Promise.withResolvers<void>();
+        const create = driver._createChromedriver.bind(driver);
+        driver._createChromedriver = ((opts: Record<string, any>) => {
+          const cd = create(opts) as unknown as FakeChromedriver;
+          const origStart = cd.start.bind(cd);
+          cd.start = async () => {
+            started.resolve();
+            await startGate.promise;
+            await origStart();
+          };
+          return cd as any;
+        }) as any;
+
+        const switching = setContext.call(driver, 'WEBVIEW_A');
+        await started.promise;
+        await setContext.call(driver, 'NATIVE_APP');
+        startGate.resolve();
+        await switching;
+
+        assert.equal(created.length, 1);
+        assert.equal(created[0].stopCalls, 1);
+        assert.equal(driver.chromedriver, null);
+        assert.equal(await driver.getCurrentContext(), 'NATIVE_APP');
+      });
+
+      it('discards an older WEBVIEW switch that finishes after a newer one', async () => {
+        const {driver, created} = makeWebviewDriver();
+        const firstGate = Promise.withResolvers<void>();
+        const firstStarted = Promise.withResolvers<void>();
+        const secondStarted = Promise.withResolvers<void>();
+        const create = driver._createChromedriver.bind(driver);
+        driver._createChromedriver = ((opts: Record<string, any>) => {
+          const index = created.length;
+          const cd = create(opts) as unknown as FakeChromedriver;
+          const origStart = cd.start.bind(cd);
+          cd.start = async () => {
+            if (index === 0) {
+              firstStarted.resolve();
+              await firstGate.promise;
+            } else {
+              secondStarted.resolve();
+            }
+            await origStart();
+          };
+          return cd as any;
+        }) as any;
+
+        const firstSwitch = setContext.call(driver, 'WEBVIEW_A');
+        await firstStarted.promise;
+        const secondSwitch = setContext.call(driver, 'WEBVIEW_B');
+        await secondStarted.promise;
+        await secondSwitch;
+        firstGate.resolve();
+        await firstSwitch;
+
+        assert.equal(created.length, 2);
+        assert.equal(created[0].stopCalls, 1);
+        assert.equal(created[0].commands.length, 0);
+        assert.equal(created[1].stopCalls, 0);
+        assert.equal(driver.chromedriver, created[1]);
+        assert.equal(await driver.getCurrentContext(), 'WEBVIEW_B');
+      });
+
+      it('does not forget the cached executable or retry when a superseded start fails', async () => {
+        const {driver, created} = await inPageA();
+        await setContext.call(driver, 'NATIVE_APP');
+        const failGate = Promise.withResolvers<void>();
+        const failedStart = Promise.withResolvers<void>();
+        const create = driver._createChromedriver.bind(driver);
+        driver._createChromedriver = ((opts: Record<string, any>) => {
+          const cd = create(opts) as unknown as FakeChromedriver;
+          cd.start = async () => {
+            failedStart.resolve();
+            await failGate.promise;
+            throw new Error('stale start failed');
+          };
+          return cd as any;
+        }) as any;
+
+        const switching = setContext.call(driver, 'WEBVIEW_B');
+        await failedStart.promise;
+        await setContext.call(driver, 'NATIVE_APP');
+        failGate.resolve();
+        await switching;
+
+        assert.equal(created.length, 2);
+        assert.equal(driver._getCachedChromedriverExecutable(BROWSER), '/found/chromedriver');
+      });
     });
 
     it('stops Chromedriver and switches the proxy back on NATIVE_APP', async () => {
